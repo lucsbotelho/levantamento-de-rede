@@ -94,9 +94,11 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 .tape-stroke { stroke-dasharray: 1; stroke-dashoffset: 0; animation: extend-tape 1s ease-out both; }
 @keyframes extend-tape { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .tape-stroke { animation: none; } }
-.layout-guide { height: auto; max-height: 195px; display: block; }
-#layout-form fieldset { margin: 0 0 12px; }
-#layout-form small { display: block; }
+#corridor-form fieldset { margin: 0 0 12px; }
+#corridor-form small { display: block; }
+#corridor-rooms fieldset { margin: 0 0 10px; }
+#corridor-rooms button { margin-bottom: 8px; }
+#floor-plan-2d svg { height: auto; background: #f4f7fa; border-radius: 10px; }
 .distance-card button { margin: 4px 8px 0 0; }
 .connection-form { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 .connection-form h3, #floor-plan h3 { margin-top: 0; }
@@ -170,45 +172,27 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 </section>
 <section id="floor-plan" hidden>
 <h2>Pavimento 3D</h2>
-<p>Posicione dois ambientes e o espaço entre eles. Use as portas da parede A–B como referência. A montagem atual mostra um par de ambientes por vez.</p>
+<p>Monte o corredor e encaixe os ambientes nele. Cada ambiente fica de um lado, com a porta da parede A–B voltada para o corredor. Ambientes do mesmo lado ficam lado a lado.</p>
 <p id="layout-from-distance" class="plan-state" hidden></p>
 <div class="grid">
-<form id="layout-form">
-<fieldset><legend>1. Escolha os ambientes</legend>
-<label>Ambiente onde você está<select id="layout-first" required></select></label>
-<label>O que há à frente da porta A–B?<select id="layout-kind"><option value="corredor">Corredor</option><option value="parede">Parede</option><option value="espaco">Espaço aberto</option><option value="porta">Porta de outro ambiente</option></select></label>
-<label>Ambiente do outro lado da passagem<select id="layout-second"></select></label>
+<form id="corridor-form">
+<fieldset><legend>1. O corredor</legend>
+<label>Largura entre as paredes (m)<input id="corridor-width" type="number" min="0" max="200" step="0.01" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
+<small id="corridor-width-help">Meça de uma parede à outra, atravessando o corredor. Os ambientes ficam nos dois lados dele.</small>
+<label>Altura do piso ao teto (m)<input id="corridor-height" type="number" min="0.01" max="30" step="0.01" placeholder="Ex. 2,70"></label>
 </fieldset>
-<fieldset><legend>2. Posicione as portas</legend>
-<svg class="layout-guide" viewBox="0 0 360 195" role="img" aria-labelledby="layout-guide-title">
-<title id="layout-guide-title">Vista de cima. Meça a largura do corredor de parede a parede e depois quanto a porta do outro lado está para a direita ou esquerda.</title>
-<rect x="20" y="48" width="320" height="100" fill="#edf6f5"/>
-<path d="M20 48H223M273 48H340M20 148H107M157 148H340" fill="none" stroke="#536d7a" stroke-width="4"/>
-<path d="M223 48H273M107 148H157" fill="none" stroke="#00665b" stroke-width="6"/>
-<path d="M75 48V148M69 56L75 48L81 56M69 140L75 148L81 140" fill="none" stroke="#245cab" stroke-width="2"/>
-<path d="M132 148V74M248 48V74" fill="none" stroke="#8a500e" stroke-dasharray="4 4"/>
-<path d="M132 74H248M140 68L132 74L140 80M240 68L248 74L240 80" fill="none" stroke="#8a500e" stroke-width="2"/>
-<g fill="#173145" font-family="system-ui" font-size="13" text-anchor="middle">
-<text x="248" y="33">Porta do outro lado</text><text x="132" y="172">Sua porta</text>
-<text x="190" y="99" fill="#8a500e">Quanto para o lado?</text><text x="75" y="125" fill="#245cab">Largura</text>
-</g></svg>
-<label>Largura do espaço entre as paredes (m)<input id="layout-gap" type="number" min="0" max="200" step="0.01" placeholder="Ex. 2,40" aria-describedby="layout-gap-help"></label>
-<small id="layout-gap-help">Meça de uma parede à outra, atravessando de frente. Se as faces se encostam, use 0.</small>
-<div id="layout-door-position">
-<label>Posição da outra porta<select id="layout-side">
-<option value="">Escolha a posição</option><option value="aligned">De frente / alinhada</option>
-<option value="left">À esquerda</option><option value="right">À direita</option>
-</select></label>
-<small>Olhe para fora da sua porta e compare os centros das duas portas.</small>
-<label id="layout-shift-label">Distância para o lado (m)<input id="layout-shift" type="number" min="0" max="200" step="0.01" placeholder="Ex. 1,20"></label>
-</div>
-<label>Altura do piso ao teto nesse trecho (m)<input id="layout-height" type="number" min="0.01" max="30" step="0.01" placeholder="Ex. 2,70"></label>
+<fieldset><legend>2. Ambientes no corredor</legend>
+<p class="plan-state">Escolha o lado de cada ambiente e a posição da porta dele: a distância, em metros, do início do corredor até o centro da porta.</p>
+<div id="corridor-rooms"></div>
+<button id="corridor-add" type="button">Adicionar ambiente ao corredor</button>
 </fieldset>
-<button class="primary">Salvar montagem</button>
+<p class="plan-state">As alterações são salvas automaticamente.</p>
 </form>
 <div>
-<h3>Prévia da passagem</h3>
+<h3>Vista de cima</h3>
 <p id="floor-note" class="plan-state" role="status"></p>
+<div id="floor-plan-2d"></div>
+<h3>Prévia 3D</h3>
 <div id="floor-model" class="viewport-3d"></div>
 <details class="view-details"><summary>Ajustes da vista</summary>
 <div class="row floor-controls">

@@ -1,0 +1,50 @@
+// Cálculos de Wi-Fi: alcance teórico do AP, camada de calor e orçamento de enlace entre um AP e um ponto.
+import {validAP} from "./project.ts";
+import {cross} from "./geometry.js";
+
+export function radiusFor(ap,margin=0) {
+ return 10**((ap.eirp-ap.loss-ap.target-margin-32.45-20*Math.log10(ap.frequency*1000))/20)*1000;
+}
+export function apInRoom(corners,ap){
+ if(!ap)return null;
+ const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+ const minX=Math.min(...xs),minY=Math.min(...ys);
+ const scale=Math.min(350/(Math.max(...xs)-minX),208/(Math.max(...ys)-minY));
+ return [minX+(420*ap.x-35)/scale,minY+(260*ap.y-25)/scale];
+}
+export function heatLayer(id,points,apPoint,ap,screen){
+ if(!apPoint || !ap || !validAP(ap))return '';
+ const floor=p=>screen([...p,.005]);
+ const [x,y]=floor(apPoint),[xx,xy]=floor([apPoint[0]+1,apPoint[1]]);
+ const [yx,yy]=floor([apPoint[0],apPoint[1]+1]);
+ const ring=(margin,color)=>'<circle cx="0" cy="0" r="'+radiusFor(ap,margin)+'" fill="'+color+'"/>';
+ return '<defs><clipPath id="'+id+'" clipPathUnits="userSpaceOnUse"><polygon points="'+
+  points.map(p=>floor(p).join(',')).join(' ')+'"/></clipPath></defs>'+
+  '<g clip-path="url(#'+id+')"><g transform="matrix('+
+  [xx-x,xy-y,yx-x,yy-y,x,y].join(' ')+')">'+
+  ring(0,'#f4cc5e')+ring(6,'#f49b56')+ring(12,'#dc6555')+'</g></g>';
+}
+export function linkBudget(start,end,barriers,ap,settings){
+ const direction=end.map((n,i)=>n-start[i]);
+ const distance=Math.hypot(...direction);
+ const hits=[];
+ for(const wall of barriers){
+  const segment=wall.b.map((n,i)=>n-wall.a[i]);
+  const delta=wall.a.map((n,i)=>n-start[i]);
+  const det=cross(direction,segment);
+  if(Math.abs(det)<1e-9)continue;
+  const t=cross(delta,segment)/det,u=cross(delta,direction)/det;
+  const z=start[2]+t*direction[2];
+  if(t<=1e-8||t>=1-1e-8||u<-1e-8||u>1+1e-8||z>wall.height+1e-8||z<0)continue;
+  const point=start.slice(0,2).map((n,i)=>n+t*direction[i]);
+  const door=wall.door && z<=wall.top && (point[0]-wall.door[0][0])*(point[0]-wall.door[1][0])+
+   (point[1]-wall.door[0][1])*(point[1]-wall.door[1][1])<=1e-8;
+  hits.push({t,door:Boolean(door)});
+ }
+ hits.sort((a,b)=>a.t-b.t);
+ const crossings=hits.filter((hit,i)=>!i||Math.abs(hit.t-hits[i-1].t)>1e-8);
+ const doors=crossings.filter(hit=>hit.door).length,walls=crossings.length-doors;
+ const fspl=32.45+20*Math.log10(ap.frequency*1000)+20*Math.log10(Math.max(1,distance)/1000);
+ const rx=ap.eirp+settings.gain-fspl-ap.loss-walls*settings.wall-doors*settings.door;
+ return {distance,walls,doors,fspl,rx,margin:rx-ap.target};
+}

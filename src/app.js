@@ -1,4 +1,10 @@
-import {steps, featureNames, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validLayout, validCapacity, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridor, layoutToCorridor, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {cross, containsPoint, cameraProjector} from "./geometry.js";
+import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
+import {roomFrame, floorScene} from "./floor.js";
+import {fieldRows, fieldCSV} from "./field.js";
+import {capacityKey} from "./capacity.js";
+import {dimension, croqui, elevation} from "./room-drawings.js";
 'use strict';
 const byId = id => document.getElementById(id);
 
@@ -9,7 +15,12 @@ const storageKey = 'rede-levantamento-v1';
 
 
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
-try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = saved; } catch {}
+try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgrade(saved); } catch {}
+/** Converte o modelo antigo de montagem (`layout`) em corredor. Roda ao carregar e ao importar. */
+function upgrade(p){
+ if(p.layout){p.corridor??=layoutToCorridor(p.layout);delete p.layout;}
+ return p;
+}
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
@@ -48,149 +59,10 @@ function persist() {
 
 
 
-function croqui(draft = null, exporting = false) {
- const saved = current().measurements;
- const active = exporting ? null : steps[step]?.[0];
- const m = draft === null || !active ? saved : {...saved, [active]:{metres:draft}};
- const points = geometry(m);
- const lengths = ['ab','bc','cd','da'].map(key=>m[key]?.metres);
- const width = lengths[0] ?? lengths[2] ?? 4;
- const depth = lengths[1] ?? lengths[3] ?? 3;
- const vertices = points || [[0,0],[width,0],[width,depth],[0,depth]];
- const xs = vertices.map(([x])=>x), ys = vertices.map(([,y])=>y);
- const scale = Math.min(244/(Math.max(...xs)-Math.min(...xs)),164/(Math.max(...ys)-Math.min(...ys)));
- const pixels = vertices.map(([x,y])=>[88+(x-Math.min(...xs))*scale,55+(y-Math.min(...ys))*scale]);
- const centre = pixels.reduce(([x,y],[px,py])=>[x+px/4,y+py/4],[0,0]);
- const fmt = value=>value.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m';
- const line = ([x1,y1],[x2,y2],color,dash='',strokeWidth=3)=>
-  '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+strokeWidth+'" stroke-dasharray="'+dash+'"/>';
- const label = ([x,y],value,color='#183347')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-family="system-ui,sans-serif" font-size="13" fill="'+color+'" stroke="white" stroke-width="4" stroke-linejoin="round" paint-order="stroke">'+value+'</text>';
- const midpoint = ([x,y],[a,b])=>[(x+a)/2,(y+b)/2];
- const outward = ([x,y],amount)=>{
-  const distance=Math.hypot(x-centre[0],y-centre[1]) || 1;
-  return [x+amount*(x-centre[0])/distance,y+amount*(y-centre[1])/distance];
- };
- const highlight = '#a54500';
- let drawing = pixels.map((p,i)=>{
-  const next=pixels[(i+1)%4];
-  const key=steps[i][0];
-  const hot=active===key;
-  return line(p,next,hot?highlight:lengths[i]?'#183347':'#9cabb3',lengths[i]?'':'6 5')+
-   label(outward(midpoint(p,next),21),lengths[i]?fmt(lengths[i]):key.toUpperCase(),hot?highlight:'#183347');
- }).join('');
- const [a,b,c]=pixels;
- if (m.ac || active==='ac') {
-  drawing+=line(a,c,active==='ac'?highlight:'#607d8a','5 5',2);
-  drawing+=label(midpoint(a,c),m.ac?fmt(m.ac.metres):'A–C',active==='ac'?highlight:'#183347');
- }
- const wall=m.ab?.metres;
- const offset=m.offset?.metres;
- const door=m.door?.metres;
- const overflow=wall!==undefined && offset!==undefined && offset+(door??0)>wall+1e-9;
- if (wall && offset!==undefined && !overflow) {
-  const along = value=>[a[0]+(b[0]-a[0])*value/wall,a[1]+(b[1]-a[1])*value/wall];
-  const start=along(offset);
-  drawing+='<circle cx="'+start[0]+'" cy="'+start[1]+'" r="4" fill="#00786a"/>';
-  if (door!==undefined) drawing+=line(start,along(Math.min(wall,offset+door)),active==='door'?highlight:'#00786a','',6);
- }
- drawing+=pixels.map((p,i)=>label(outward(p,18),'ABCD'[i])).join('');
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 266" role="img" aria-label="Croqui com as cotas do ambiente">'+drawing+'</svg>';
- if (exporting) return svg;
- return '<p class="plan-state">'+(points?'Contorno calculado pelas cotas':points===false?'Cotas incompatíveis. Confira as paredes e a diagonal.':'Croqui provisório · posições aproximadas até medir paredes e diagonal')+'</p>'+svg+
-  (overflow?'<p>A posição ou a largura da porta ultrapassa a parede A–B.</p>':'')+
-  '<div class="plan-details"><span>Distância até a porta <strong>'+(offset!==undefined?fmt(offset):'—')+'</strong></span><span>Abertura <strong>'+(door!==undefined?fmt(door):'—')+'</strong></span><span>Forro <strong>'+(m.height?fmt(m.height.metres):'—')+'</strong></span></div>';
-}
 
 
-function dimension(a,b,caption,offset,color='#245369') {
- const dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy);
- if (!length) return '';
- const nx=-dy/length, ny=dx/length;
- const move=([x,y],distance)=>[x+nx*distance,y+ny*distance];
- const segment=(start,end)=>'<line x1="'+start[0]+'" y1="'+start[1]+'" x2="'+end[0]+'" y2="'+end[1]+'"/>';
- const [x,y]=move([(a[0]+b[0])/2,(a[1]+b[1])/2],offset+(offset<0?-8:8));
- return '<g stroke="'+color+'" stroke-width="1">'+segment(a,move(a,offset))+
-  segment(b,move(b,offset))+segment(move(a,offset),move(b,offset))+
-  segment(move(a,offset-3),move(a,offset+3))+segment(move(b,offset-3),move(b,offset+3))+
-  '</g><text x="'+x+'" y="'+y+'" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="'+color+'" stroke="white" stroke-width="4" paint-order="stroke">'+caption+'</text>';
-}
-function elevation(draft = null) {
- const m = current().measurements;
- const active = steps[step]?.[0];
- const value = key => key===active && draft!==null ? draft : m[key]?.metres;
- const wall=value('ab'), ceiling=value('height'), offset=value('offset');
- const opening=value('door'), doorHeight=value('doorHeight');
- const width=wall ?? 4, height=ceiling ?? Math.max(3,doorHeight ?? 0);
- const hasPosition=offset!==undefined && opening!==undefined;
- const invalid=(hasPosition && offset+opening>width+1e-9 && wall!==undefined) ||
-  (doorHeight!==undefined && ceiling!==undefined && doorHeight>ceiling+1e-9);
- const scale=Math.min(258/width,148/height);
- const left=56, floor=196, right=left+width*scale, top=floor-height*scale;
- const fmt = n=>n.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m';
- const color=key=>key===active?'#a54500':'#183347';
- const line=(x1,y1,x2,y2,stroke,dash='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" stroke-width="2" stroke-dasharray="'+dash+'"/>';
- const label=(x,y,text,fill='#183347')=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="13" font-family="system-ui,sans-serif" text-anchor="middle">'+text+'</text>';
- let drawing=line(left,floor,right,floor,'#183347')+
-  line(left,top,right,top,color('height'),ceiling===undefined?'6 5':'')+
-  line(left,top,left,floor,'#8198a5')+line(right,top,right,floor,'#8198a5')+
-  label((left+right)/2,top-10,'Forro')+label((left+right)/2,floor+36,'Piso acabado')+
-  (wall===undefined?'':dimension([left,floor],[right,floor],fmt(wall),52));
- if(ceiling!==undefined) {
-  drawing+=line(right+12,top,right+12,floor,color('height'))+
-   line(right+8,top,right+16,top,color('height'))+line(right+8,floor,right+16,floor,color('height'))+
-   label(right+47,(top+floor)/2,fmt(ceiling),color('height'));
- }
- if(hasPosition && !invalid && offset+opening<=width+1e-9) {
-  const x=left+offset*scale, w=opening*scale, h=Math.min(height,doorHeight??height*.72)*scale;
-  drawing+='<rect x="'+x+'" y="'+(floor-h)+'" width="'+w+'" height="'+h+'" fill="#e1f1ed" stroke="'+color('doorHeight')+'" stroke-width="2" stroke-dasharray="'+(doorHeight===undefined?'5 4':'')+'"/>';
-  drawing+=dimension([x,floor-h],[x+w,floor-h],fmt(opening),-14,'#006759');
-  if(doorHeight!==undefined) drawing+=dimension([x+w,floor-h],[x+w,floor],fmt(doorHeight),-19,'#006759');
-  if(offset>0) drawing+=dimension([left,floor],[x,floor],fmt(offset),13);
-
- }
- const status=invalid?'Confira as dimensões da abertura e da parede.':
-  wall===undefined || ceiling===undefined || !hasPosition || doorHeight===undefined?'Vista provisória · há dimensões pendentes.':'Vista em proporção às cotas registradas.';
- return '<p class="plan-state">'+status+'</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 270" role="img" aria-label="Vista frontal do piso, do forro e da abertura">'+drawing+'</svg>'+
-  '<div class="plan-details"><span>Abertura <strong>'+(opening===undefined?'—':fmt(opening))+'</strong></span><span>Altura da porta <strong>'+(doorHeight===undefined?'—':fmt(doorHeight))+'</strong></span></div>';
-}
 const roomCamera={zoom:1,x:0,y:0};
 const floorCamera={zoom:1,x:0,y:0};
-function cameraProjector(vertices,angles,camera,width,height){
- const bounds=[0,1,2].map(i=>vertices.map(p=>p[i]));
- const pivot=bounds.map(values=>(Math.min(...values)+Math.max(...values))/2);
- const radius=Math.max(.001,...vertices.map(p=>Math.hypot(...p.map((n,i)=>n-pivot[i]))));
- const [cx,cy,cz]=angles.map(Math.cos),[sx,sy,sz]=angles.map(Math.sin);
- const scale=Math.min(width,height)*.39/radius*camera.zoom;
- function rotate([a,b,c]){
-  const x=a-pivot[0],y=b-pivot[1],z=c-pivot[2];
-  const u=x*cz-y*sz,v=x*sz+y*cz,w=v*sx+z*cx;
-  return [u*cy+w*sy,v*cx-z*sx,w*cy-u*sy];
- }
- function screen(point){
-  const [x,y]=rotate(point);
-  return [width/2+camera.x+x*scale,height/2+camera.y+y*scale];
- }
- return {rotate,screen};
-}
-function heatLayer(id,points,apPoint,ap,screen){
- if(!apPoint || !ap || !validAP(ap))return '';
- const floor=p=>screen([...p,.005]);
- const [x,y]=floor(apPoint),[xx,xy]=floor([apPoint[0]+1,apPoint[1]]);
- const [yx,yy]=floor([apPoint[0],apPoint[1]+1]);
- const ring=(margin,color)=>'<circle cx="0" cy="0" r="'+radiusFor(ap,margin)+'" fill="'+color+'"/>';
- return '<defs><clipPath id="'+id+'" clipPathUnits="userSpaceOnUse"><polygon points="'+
-  points.map(p=>floor(p).join(',')).join(' ')+'"/></clipPath></defs>'+
-  '<g clip-path="url(#'+id+')"><g transform="matrix('+
-  [xx-x,xy-y,yx-x,yy-y,x,y].join(' ')+')">'+
-  ring(0,'#f4cc5e')+ring(6,'#f49b56')+ring(12,'#dc6555')+'</g></g>';
-}
-function apInRoom(corners,ap){
- if(!ap)return null;
- const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
- const minX=Math.min(...xs),minY=Math.min(...ys);
- const scale=Math.min(350/(Math.max(...xs)-minX),208/(Math.max(...ys)-minY));
- return [minX+(420*ap.x-35)/scale,minY+(260*ap.y-25)/scale];
-}
 function setupViewport(id,camera,axes,refresh,width,height){
  const pane=byId(id);
  let drag=null;
@@ -472,8 +344,8 @@ function render() {
    const value=previewMeasurement(raw,key);
    const error=value===null ? (raw?'Informe uma medida válida em metros.':'') :
     measurementError({...m,[key]:{metres:value}},key);
-   byId('drawing').innerHTML=croqui(value);
-   byId('elevation').innerHTML=elevation(value);
+   byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value);
+   byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
    byId('model').innerHTML=roomModel(value);
    showError(error);
   }
@@ -508,8 +380,8 @@ function render() {
  const done=steps.filter(([key])=>m[key]).length;
  byId('progress').value=done;
  byId('progress-label').textContent=done+' de '+steps.length+' medidas salvas';
- byId('drawing').innerHTML = croqui();
- byId('elevation').innerHTML = elevation();
+ byId('drawing').innerHTML = croqui(current().measurements,steps[step]?.[0]);
+ byId('elevation').innerHTML = elevation(current().measurements,steps[step]?.[0]);
  byId('model').innerHTML = roomModel();
  byId('svg').disabled = !geometry(m);
  renderDistances();
@@ -614,9 +486,8 @@ byId('delete-room').onclick=()=>{
  else{
   project.rooms.splice(i,1);
   project.distances=(project.distances??[]).filter(d=>d.from!==i&&d.to!==i).map(d=>({...d,from:shift(d.from),to:shift(d.to)}));
-  const l=project.layout;
-  if(l?.first===i)delete project.layout;
-  else if(l)project.layout={...l,first:shift(l.first),second:l.second===null||l.second===i?null:shift(l.second)};
+  const c=project.corridor;
+  if(c)c.rooms=c.rooms.filter(e=>e.room!==i).map(e=>({...e,room:shift(e.room)}));
  }
  selected=Math.min(shift(i),project.rooms.length-1);
  guidedCursor=null;
@@ -661,9 +532,10 @@ byId('file').onchange=async()=>{
    const k=JSON.stringify(next);
    if(next.from!==next.to&&!seenDistance.has(k)){seenDistance.add(k);project.distances.push(next);}
   }
-  const keptLayout=Boolean(incoming.layout&&project.layout);
-  if (incoming.layout&&!project.layout) project.layout={...incoming.layout,first:map[incoming.layout.first],
-   second:incoming.layout.second===null?null:map[incoming.layout.second]};
+  upgrade(incoming);
+  const keptLayout=Boolean(incoming.corridor&&project.corridor?.rooms.length);
+  const corridor=incoming.corridor&&{...incoming.corridor,rooms:incoming.corridor.rooms.map(e=>({...e,room:map[e.room]}))};
+  if(corridor&&!project.corridor?.rooms.length&&validCorridor(corridor,project.rooms.length))project.corridor=corridor;
   step=current().measurements.ab ? steps.length : 0;
   render();
   const added=project.rooms.length-before;
@@ -672,7 +544,7 @@ byId('file').onchange=async()=>{
   persist();
  } catch {setStatus('Arquivo inválido ou versão incompatível.');}
 };
-byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(null,true),'image/svg+xml');
+byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(current().measurements,null,null,true),'image/svg+xml');
 function openArea(area) {
  byId('guided-launch').hidden=area!=='rooms';
  byId('room-toolbar').hidden=!['rooms','wifi'].includes(area);
@@ -705,9 +577,6 @@ function distanceDrawing(item) {
   '<text x="210" y="39">'+item.metres.toLocaleString('pt-BR')+' m</text>'+
   '<text x="60" y="101">Origem</text><text x="360" y="101">Destino</text></g>';
  return drawing;
-}
-function radiusFor(ap,margin=0) {
- return 10**((ap.eirp-ap.loss-ap.target-margin-32.45-20*Math.log10(ap.frequency*1000))/20)*1000;
 }
 function loadAP() {
  const ap=current().ap;
@@ -836,7 +705,7 @@ function clearDistanceForm(){
 byId('show-rooms').onclick=()=>openArea('rooms');
 byId('show-distances').onclick=()=>openArea('distances');
 byId('show-wifi').onclick=()=>openArea('wifi');
-byId('show-floor').onclick=()=>{openArea('floor');renderFloor();};
+byId('show-floor').onclick=()=>{openArea('floor');loadLayout();};
 byId('distance-new').onclick=()=>{
  clearDistanceForm();
  byId('distance-form-title').textContent='Nova ligação';
@@ -863,105 +732,93 @@ byId('distance-form').onsubmit=event=>{
  persist();
 };
 
-function openDistanceLayout(distance){
- const from=byId('layout-first'),to=byId('layout-second');
- const samePair=Number(from.value)===distance.from && to.value!=='' && Number(to.value)===distance.to;
- if(!samePair){
-  from.value=String(distance.from);
-  to.value=String(distance.to);
-  byId('layout-kind').value='corredor';
-  for(const key of ['gap','shift','height','side'])byId('layout-'+key).value='';
-  linkPoint=null;
+/**
+ * Corredor do pavimento. É criado vazio na primeira vez que o usuário o usa e fica em `project.corridor`.
+ * Cada ambiente do corredor tem lado (-1 cima, 1 baixo) e posição da porta em metros (ver `Corridor` em project.ts).
+ */
+function ensureCorridor(){return project.corridor??={width:null,height:null,rooms:[]};}
+/** Lê um campo numérico; vazio ou fora da faixa vira `null` (o projeto nunca guarda valor inválido). */
+const inRange=(raw,min,max)=>{const n=raw===''?NaN:Number(raw);return n>=min&&n<=max?n:null;};
+/** Sugere lado e posição de um ambiente a partir de uma ligação medida com um ambiente já posicionado. */
+function suggestPlacement(index,corridor){
+ for(const d of project.distances??[]){
+  const other=d.from===index?d.to:d.to===index?d.from:-1;
+  const placed=corridor.rooms.find(e=>e.room===other&&e.at!==null);
+  if(placed)return {side:placed.side,at:Math.round((placed.at+d.metres)*100)/100,from:roomLabel(other),metres:d.metres};
  }
- openArea('floor');
- const help=byId('layout-from-distance');
- help.textContent='Distância anotada: '+distance.metres.toLocaleString('pt-BR')+
-  ' m. Para o desenho, meça a largura entre as paredes e quanto a segunda porta está para o lado.';
- help.hidden=false;
+ return {side:-1,at:corridor.rooms.length?null:0};
+}
+function addToCorridor(index){
+ const corridor=ensureCorridor(),suggestion=suggestPlacement(index,corridor);
+ corridor.rooms.push({room:index,side:suggestion.side,at:suggestion.at});
+ return suggestion;
+}
+function corridorChanged(){
+ linkPoint=null;
+ byId('layout-from-distance').hidden=true;
  renderFloor();
- byId('layout-gap').focus();
+ persist();
+}
+/** "Posicionar no 3D" nas Ligações: coloca os dois ambientes no corredor, usando a distância medida como sugestão. */
+function openDistanceLayout(distance){
+ const corridor=ensureCorridor();
+ const hints=[distance.from,distance.to].filter(i=>!corridor.rooms.some(e=>e.room===i)).map(addToCorridor).filter(s=>s.from);
+ openArea('floor');
+ loadLayout();
+ persist();
+ const help=byId('layout-from-distance');
+ help.textContent='Ligação de '+distance.metres.toLocaleString('pt-BR')+' m. '+(hints.length
+  ? 'A posição foi sugerida por ela. Confira o lado e o sentido.'
+  : 'Informe o lado e a posição de cada ambiente no corredor.');
+ help.hidden=false;
 }
 function loadLayout(){
  byId('layout-from-distance').hidden=true;
- const item=project.layout;
- for(const [id,includeEmpty] of [['layout-first',false],['layout-second',true]]) {
-  byId(id).replaceChildren(...(includeEmpty?[new Option('Sem segundo ambiente','')]:[]),
-   ...project.rooms.map((room,index)=>new Option(roomLabel(index),String(index))));
- }
- byId('layout-first').value=String(item?.first??selected);
- byId('layout-second').value=item?.second==null?'':String(item.second);
- byId('layout-kind').value=item?.kind??'corredor';
- for(const key of ['gap','height'])byId('layout-'+key).value=item?.[key]??'';
- const shift=item?.shift;
- byId('layout-side').value=shift==null?'':shift===0?'aligned':shift<0?'left':'right';
- byId('layout-shift').value=shift==null||shift===0?'':Math.abs(shift);
+ byId('corridor-width').value=project.corridor?.width??'';
+ byId('corridor-height').value=project.corridor?.height??'';
+ renderCorridorRooms();
  renderFloor();
 }
-function readLayout(){
- const value=id=>byId('layout-'+id).value;
- const number=id=>value(id)===''?null:Number(value(id));
- const second=number('second'), side=value('side'), amount=number('shift');
- const shift=second===null||side===''||amount===null&&side!=='aligned'?null:
-  side==='aligned'?0:amount<0?NaN:side==='left'?-amount:amount;
- return {first:number('first'),second,kind:value('kind'),gap:number('gap'),shift,height:number('height')};
+function renderCorridorRooms(){
+ const rooms=project.corridor?.rooms??[];
+ const field=(text,control)=>{const label=document.createElement('label');label.append(text,control);return label;};
+ byId('corridor-rooms').replaceChildren(...rooms.map((entry,n)=>{
+  const row=document.createElement('fieldset');
+  const pick=document.createElement('select'),side=document.createElement('select'),at=document.createElement('input'),remove=document.createElement('button');
+  pick.append(...project.rooms.map((_,i)=>new Option(roomLabel(i),String(i))));
+  pick.value=String(entry.room);
+  side.append(new Option('Lado de cima',-1),new Option('Lado de baixo',1));
+  side.value=String(entry.side);
+  Object.assign(at,{type:'number',min:-200,max:200,step:.01,placeholder:'Ex. 3,50',value:entry.at??''});
+  remove.type='button';
+  remove.textContent='Remover do corredor';
+  pick.onchange=()=>{
+   const index=Number(pick.value);
+   if(rooms.some(e=>e!==entry&&e.room===index)){pick.value=String(entry.room);setStatus('Esse ambiente já está no corredor.');return;}
+   entry.room=index;corridorChanged();
+  };
+  side.onchange=()=>{entry.side=Number(side.value);corridorChanged();};
+  at.oninput=()=>{entry.at=inRange(at.value,-200,200);corridorChanged();};
+  remove.onclick=()=>{rooms.splice(n,1);renderCorridorRooms();corridorChanged();};
+  row.append(field('Ambiente',pick),field('Em que lado do corredor?',side),field('Posição da porta (m desde o início do corredor)',at),remove);
+  return row;
+ }));
 }
-function roomFrame(room,side,centre,face){
- const corners=geometry(room.measurements);
- const m=room.measurements;
- const height=m.height?.metres, offset=m.offset?.metres, width=m.door?.metres, top=m.doorHeight?.metres;
- if(!corners||!height||offset===undefined||!width||!top||offset+width>m.ab.metres+1e-8||top>height+1e-8)return null;
- const [a,b,c]=corners;
- const ux=(b[0]-a[0])/m.ab.metres,uy=(b[1]-a[1])/m.ab.metres;
- const inward=Math.sign((c[0]-a[0])*(-uy)+(c[1]-a[1])*ux);
- const origin=offset+width/2;
- // From the reference room looking out, right runs from B towards A when the room is below the corridor.
- const direction=side*inward;
- function place([x,y]){
-  return [centre+direction*((x-a[0])*ux+(y-a[1])*uy-origin),
-   face+side*inward*((x-a[0])*(-uy)+(y-a[1])*ux)];
- }
- const door=[offset,offset+width].map(d=>place([a[0]+ux*d,a[1]+uy*d]));
- const ap=room.ap, local=apInRoom(corners,ap);
- const apPoint=local?place(local):null;
- return {points:corners.map(place),door,height,top,apPoint,ap,apName:ap?.name,name:room.name};
-}
-function floorScene(first,second,item){
- const faces=[], marks=[], outlines=[], rooms=[], barriers=[];
- const polygon=(points,fill)=>faces.push({points,fill});
- const edge=(a,b,low,high,fill)=>polygon([[...a,low],[...b,low],[...b,high],[...a,high]],fill);
- function addRoom(room,color){
-  rooms.push(room);
-  faces.push({points:room.points.map(p=>[...p,0]),fill:color,room,heatId:'heat-floor-'+faces.length});
-  room.points.forEach((a,i)=>{
-   const b=room.points[(i+1)%4];
-   barriers.push({a,b,height:room.height,door:i?null:room.door,top:room.top});
-   if(i){edge(a,b,0,room.height,'#9ec4d875');return;}
-   const [start,end]=room.door;
-   edge(a,start,0,room.height,'#9ec4d875');
-   edge(end,b,0,room.height,'#9ec4d875');
-   edge(start,end,room.top,room.height,'#9ec4d875');
-   outlines.push([[...start,0],[...start,room.top],[...end,room.top],[...end,0]]);
-  });
-  const centre=room.points.reduce(([x,y],[a,b])=>[x+a/4,y+b/4],[0,0]);
-  marks.push({point:[...centre,.02],text:room.name});
-  if(room.apPoint)marks.push({point:[...room.apPoint,room.height],text:room.apName,ap:true});
- }
- if(first)addRoom(first,'#d4ede9');
- if(second)addRoom(second,'#dce9f8');
- if(first && item.gap!==null && item.height!==null){
-  const xs=[...first.points,...(second?.points??[])].map(p=>p[0]);
-  const left=Math.min(...xs),right=Math.max(...xs),gap=item.gap;
-  if(gap>0)polygon([[left,0,0],[right,0,0],[right,gap,0],[left,gap,0]],'#f2dfbf');
-  if(item.kind==='parede'){edge([left,gap],[right,gap],0,item.height,'#a694897f');barriers.push({a:[left,gap],b:[right,gap],height:item.height});}
-  if(item.kind==='corredor' && gap>0){
-   barriers.push(...[left,right].map(x=>({a:[x,0],b:[x,gap],height:item.height})));
-   edge([left,0],[left,gap],0,item.height,'#dfc9a673');
-   edge([right,0],[right,gap],0,item.height,'#dfc9a673');
-  }
-  if(gap>0)marks.push({point:[(left+right)/2,gap/2,.02],text:featureNames[item.kind]+' · '+gap.toLocaleString('pt-BR')+' m'});
- }
- return {faces,marks,outlines,rooms,barriers};
-}
+byId('corridor-form').onsubmit=event=>event.preventDefault();
+for(const key of ['width','height'])byId('corridor-'+key).oninput=()=>{
+ ensureCorridor()[key]=key==='width'?inRange(byId('corridor-width').value,0,200):inRange(byId('corridor-height').value,.01,30);
+ corridorChanged();
+};
+byId('corridor-add').onclick=()=>{
+ const corridor=ensureCorridor();
+ const free=corridor.rooms.some(e=>e.room===selected)?project.rooms.findIndex((_,i)=>!corridor.rooms.some(e=>e.room===i)):selected;
+ if(free===-1){setStatus('Todos os ambientes já estão no corredor. Crie outro ambiente para adicioná-lo.');return;}
+ const suggestion=addToCorridor(free);
+ renderCorridorRooms();
+ corridorChanged();
+ setStatus(suggestion.from?'Posição sugerida pela ligação com '+suggestion.from+' ('+suggestion.metres.toLocaleString('pt-BR')+' m). Confira o lado e o sentido.':'');
+};
+/** Cena 3D do pavimento: ambientes nos dois lados do corredor (`item.width` x `item.height`). */
 function drawFloor(scene){
  const radians=id=>Number(byId('floor-'+id).value)*Math.PI/180;
  const angles=['x','y','z'].map(radians);
@@ -1020,55 +877,75 @@ function drawFloor(scene){
  };
  return view;
 }
+/** Vista de cima do corredor: mostra de que lado cada ambiente está e para onde as portas abrem. */
+function planView(frames,corridor){
+ const esc=text=>String(text).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
+ const width=corridor.width??0;
+ const xs=frames.flatMap(f=>f.points.map(p=>p[0])),ys=[0,width,...frames.flatMap(f=>f.points.map(p=>p[1]))];
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const W=420,H=230,pad=26,scale=Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad)/((y1-y0)||1));
+ const P=([x,y])=>[pad+(x-x0)*scale,pad+(y-y0)*scale];
+ const list=points=>points.map(p=>P(p).map(n=>n.toFixed(1)).join(',')).join(' ');
+ const view=document.createElementNS(svgNS,'svg');
+ view.setAttribute('viewBox','0 0 '+W+' '+H);
+ view.setAttribute('role','img');
+ view.setAttribute('aria-label','Vista de cima do corredor com os ambientes e as portas');
+ const text=(x,y,content,size=12,fill='#173448')=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-family="system-ui" font-size="'+size+'" fill="'+fill+'">'+esc(content)+'</text>';
+ view.innerHTML=(width>0?'<polygon points="'+list([[x0,0],[x1,0],[x1,width],[x0,width]])+'" fill="#f2dfbf"/>':'')+
+  frames.map(f=>{
+   const [mx,my]=P(f.points.reduce(([x,y],[a,b])=>[x+a/4,y+b/4],[0,0]));
+   return '<polygon points="'+list(f.points)+'" fill="'+(f.side<0?'#d4ede9':'#dce9f8')+'" stroke="#486575" stroke-width="1.5"/>'+
+    '<polyline points="'+list(f.door)+'" stroke="#00786a" stroke-width="5" fill="none"/>'+
+    text(mx,my,f.name.length>24?f.name.slice(0,23)+'…':f.name);
+  }).join('')+text(60,13,'Lado de cima',11,'#476274')+text(60,H-5,'Lado de baixo',11,'#476274');
+ return view;
+}
+/**
+ * Monta a prévia do corredor a partir de `project.corridor`.
+ * Devolve `true` quando está completo e `false` quando falta algo, que é explicado em `#floor-note`.
+ */
 function renderFloor(){
- const item=readLayout(), model=byId('floor-model'), note=byId('floor-note');
- byId('layout-door-position').hidden=item.second===null;
- const side=byId('layout-side').value;
- byId('layout-shift-label').hidden=item.second===null||!['left','right'].includes(side);
+ const corridor=project.corridor, model=byId('floor-model'), note=byId('floor-note');
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
- byId('link-result').textContent='Monte o pavimento para selecionar um AP e um ponto.';
+ byId('floor-plan-2d').replaceChildren();
+ byId('link-result').textContent='Monte o corredor para selecionar um AP e um ponto.';
  const pending=message=>{
   note.setAttribute('data-pending','true');
   note.textContent=message;
   return false;
  };
- if(!validLayout(item,project.rooms.length))return pending('Escolha ambientes diferentes e confira as medidas informadas.');
- const first=roomFrame(project.rooms[item.first],-1,0,0);
- if(!first)return pending('Para desenhar '+roomLabel(item.first)+', complete o contorno, a porta A–B e a altura do forro.');
- const missing=[];
- if(item.gap===null)missing.push('largura do espaço entre as paredes');
- if(item.height===null)missing.push('altura do trecho');
- if(item.kind==='porta' && item.second===null)missing.push('segundo ambiente');
- let second=null, secondIssue='';
- if(item.second!==null){
-  const name=roomLabel(item.second);
-  if(item.gap===null)secondIssue='Para mostrar '+name+', informe a largura do espaço entre as paredes.';
-  else if(item.shift===null)secondIssue='Para mostrar '+name+', '+(side==='left'||side==='right'
-   ? 'informe a distância para o lado.'
-   : 'escolha a posição da outra porta: de frente, à esquerda ou à direita.');
-  else {
-   second=roomFrame(project.rooms[item.second],1,item.shift,item.gap);
-   if(!second)secondIssue='Para mostrar '+name+', complete o contorno, a porta A–B e a altura do forro desse ambiente.';
-  }
+ if(!corridor?.rooms.length)return pending('Adicione os ambientes ao corredor.');
+ const issues=[], frames=[];
+ for(const entry of corridor.rooms){
+  const name=roomLabel(entry.room);
+  if(entry.at===null){issues.push(name+': informe a posição da porta no corredor.');continue;}
+  if(entry.side>0&&corridor.width===null)continue;
+  const frame=roomFrame(project.rooms[entry.room],entry.side,entry.at,entry.side<0?0:corridor.width);
+  if(!frame){issues.push(name+': complete o contorno, a porta A–B e a altura do forro.');continue;}
+  frames.push({...frame,side:entry.side});
  }
- model.append(drawFloor(floorScene(first,second,item)));
- if(secondIssue)return pending(secondIssue);
- if(missing.length)return pending('Montagem parcial. Falta informar: '+missing.join(', ')+'.');
+ for(const side of [-1,1]){
+  const row=frames.filter(f=>f.side===side).map(f=>{
+   const xs=f.points.map(p=>p[0]);
+   return {name:f.name,min:Math.min(...xs),max:Math.max(...xs)};
+  }).sort((a,b)=>a.min-b.min);
+  row.forEach((item,i)=>{
+   if(i&&item.min<row[i-1].max-1e-6)issues.push(row[i-1].name+' e '+item.name+' se sobrepõem no lado de '+(side<0?'cima':'baixo')+'. Confira as posições.');
+  });
+ }
+ if(corridor.width===null)issues.push('Falta a largura do corredor.');
+ if(corridor.height===null)issues.push('Falta a altura do corredor.');
+ if(frames.length){
+  model.append(drawFloor(floorScene(frames,corridor)));
+  byId('floor-plan-2d').append(planView(frames,corridor));
+ }
+ if(issues.length)return pending(issues.join(' '));
  note.setAttribute('data-pending','false');
  note.textContent='Portas em verde e APs em azul.';
  return true;
 }
-for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height','floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
-byId('layout-form').onsubmit=event=>{
- event.preventDefault();
- const item=readLayout();
- if(!validLayout(item,project.rooms.length)){setStatus('Escolha ambientes diferentes e confira as medidas.');return;}
- project.layout=item;
- const complete=renderFloor();
- setStatus(complete?'Montagem salva no projeto.':'Montagem parcial salva. Veja na prévia o que falta preencher.');
- persist();
-};
+for(const id of ['floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('room-heat').onchange=refreshModel;
 byId('floor-heat').onchange=renderFloor;
 byId('floor-reset').onclick=()=>{
@@ -1079,41 +956,10 @@ byId('floor-reset').onclick=()=>{
 setupViewport('model',roomCamera,['angle-x','angle-y','angle'],refreshModel,420,275);
 setupViewport('floor-model',floorCamera,['floor-x','floor-y','floor-z'],renderFloor,620,310);
 let pickLink=false,linkPoint=null;
-const cross=([ax,ay],[bx,by])=>ax*by-ay*bx;
-function containsPoint(points,[x,y]){
- return points.reduce((inside,[ax,ay],i)=>{
-  const [bx,by]=points[(i+1)%points.length];
-  return (ay>y)!==(by>y) && x<(bx-ax)*(y-ay)/(by-ay)+ax ? !inside : inside;
- },false);
-}
 function setPick(on){
  pickLink=on;
  byId('link-pick').setAttribute('aria-pressed',String(on));
  byId('link-pick').textContent=on?'Clique no piso ou cancele':'Marcar ponto no piso';
-}
-function linkBudget(start,end,barriers,ap,settings){
- const direction=end.map((n,i)=>n-start[i]);
- const distance=Math.hypot(...direction);
- const hits=[];
- for(const wall of barriers){
-  const segment=wall.b.map((n,i)=>n-wall.a[i]);
-  const delta=wall.a.map((n,i)=>n-start[i]);
-  const det=cross(direction,segment);
-  if(Math.abs(det)<1e-9)continue;
-  const t=cross(delta,segment)/det,u=cross(delta,direction)/det;
-  const z=start[2]+t*direction[2];
-  if(t<=1e-8||t>=1-1e-8||u<-1e-8||u>1+1e-8||z>wall.height+1e-8||z<0)continue;
-  const point=start.slice(0,2).map((n,i)=>n+t*direction[i]);
-  const door=wall.door && z<=wall.top && (point[0]-wall.door[0][0])*(point[0]-wall.door[1][0])+
-   (point[1]-wall.door[0][1])*(point[1]-wall.door[1][1])<=1e-8;
-  hits.push({t,door:Boolean(door)});
- }
- hits.sort((a,b)=>a.t-b.t);
- const crossings=hits.filter((hit,i)=>!i||Math.abs(hit.t-hits[i-1].t)>1e-8);
- const doors=crossings.filter(hit=>hit.door).length,walls=crossings.length-doors;
- const fspl=32.45+20*Math.log10(ap.frequency*1000)+20*Math.log10(Math.max(1,distance)/1000);
- const rx=ap.eirp+settings.gain-fspl-ap.loss-walls*settings.wall-doors*settings.door;
- return {distance,walls,doors,fspl,rx,margin:rx-ap.target};
 }
 function renderLink(scene){
  const options=scene.rooms.filter(room=>room.apPoint&&room.ap);
@@ -1139,17 +985,7 @@ function renderLink(scene){
 byId('link-pick').onclick=()=>setPick(!pickLink);
 byId('link-clear').onclick=()=>{linkPoint=null;setPick(false);renderFloor();};
 for(const id of ['ap','height','gain','wall','door'])byId('link-'+id).oninput=renderFloor;
-for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height']){
- byId(id).oninput=()=>{
-  if(id==='layout-first'||id==='layout-second')byId('layout-from-distance').hidden=true;
-  linkPoint=null;
-  renderFloor();
- };
-}
 
-function capacityKey(item){
- return JSON.stringify([item.name.trim(),item.count,item.peak,item.internet,item.intranet]);
-}
 function renderCapacity(){
  const out=byId('capacity-results'), rows=project.capacity??[];
  out.replaceChildren();
@@ -1237,13 +1073,6 @@ byId('capacity-form').onsubmit=event=>{
  byId('capacity-form').reset();
  renderCapacity();persist();
 };
-function fieldRows(room){
- return steps.map(([key,label],index)=>{
-  const value=room.measurements[key];
-  const issue=value?measurementError(room.measurements,key):'';
-  return {label,index,value,issue,status:value?(issue?'Revisar':'Registrada'):'Pendente'};
- });
-}
 function renderField(){
  const list=byId('field-list'),completeList=byId('field-complete-list');
  list.replaceChildren();
@@ -1309,18 +1138,6 @@ function renderField(){
  byId('field-summary').textContent=(pending||issues)?pending+' cotas pendentes · '+issues+' para revisar.':'Todas as cotas registradas e sem inconsistências.';
  byId('field-complete').hidden=complete===0;
  byId('field-complete-label').textContent='Ambientes completos ('+complete+')';
-}
-function fieldCSV(rooms){
- const cell=value=>{
-  const raw=String(value??'');
-  const safe=typeof value==='number'?raw.replace('.',','):/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(raw)?"'"+raw:raw;
-  return '"'+safe.replaceAll('"','""')+'"';
- };
- const rows=[['Ambiente','Cota','Medida (m)','Estado','Inconsistência','Observações do ambiente']];
- for(const room of rooms)for(const row of fieldRows(room)){
-  rows.push([room.name,row.label,row.value?.metres??'',row.status,row.issue,room.notes??'']);
- }
- return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n')+'\r\n';
 }
 byId('show-field').onclick=()=>{renderField();openArea('field');};
 byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(project.rooms),'text/csv;charset=utf-8');
