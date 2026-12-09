@@ -45,7 +45,7 @@ Detalhes e validações em [DECISOES.md](DECISOES.md).
 | RF-04 excluir ambiente, ligação e AP | Feito (PR #1). Sem botão de desfazer, só confirmação. |
 | RF-05 exemplo fora do projeto | Feito (item 5 de DECISOES.md). O exemplo não é salvo nem exportado. |
 | RF-11 modelo de corredor | Feito (critérios 1 a 6, exceto "nomes do usuário para os lados"). |
-| RF-12 ligações e pavimento unificados | Feito (item 4 de DECISOES.md). Sem aba própria; várias alas; a medida posiciona os ambientes. Falta RF-12a (arrastar no desenho). |
+| RF-12 ligações e pavimento unificados | Feito (item 4 de DECISOES.md). Sem aba própria; várias alas; a medida posiciona os ambientes. RF-12a (arrastar no desenho) também feito (item 6 de DECISOES.md). |
 | RF-19 importar sem duplicar | Feito (PR #1). |
 | RF-20 novo projeto | Feito (PR #1). |
 | RNF-01 uma fonte do HTML autônomo | Feito (PR #1). |
