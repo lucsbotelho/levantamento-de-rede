@@ -2,21 +2,110 @@
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Levantamento de Rede</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#edf2f5;color:#183347;font:16px system-ui}main{max-width:950px;margin:auto;padding:24px}header{margin-bottom:24px}header p{color:#486575}h1{margin:0}section{background:white;border-radius:14px;padding:20px;border:1px solid #cbd9e0}label{display:block;font-weight:600;margin:12px 0}input,select,button{font:inherit;padding:10px;border:1px solid #8198a5;border-radius:7px}input,select{width:100%;margin-top:5px}button{cursor:pointer;background:white;color:#183347;margin:4px 0}button.primary{background:#006759;color:white;border-color:#006759}.row{display:flex;gap:8px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:12px}}svg{width:100%;height:240px}small{color:#486575} .viewport-3d{touch-action:none;cursor:grab;overflow:hidden;background:#f4f7fa;border:1px solid #cbd9e0;border-radius:10px}.viewport-3d:active{cursor:grabbing}.viewport-3d svg{display:block;width:100%;height:auto}.heat-toggle input{width:auto;margin-right:7px}.distance-card{border-top:1px solid #cbd9e0;padding:12px 0}.distance-card svg{height:auto;max-height:165px}#ap-map svg{height:auto;touch-action:manipulation}#status{min-height:24px;color:#774100}
-[hidden]{display:none!important}nav button[aria-pressed="true"]{background:#006759;color:white}.plan-state{margin:8px 0;color:#486575;font-size:14px}.plan-details{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}.plan-details strong{display:block}.grid section h2{margin-top:0}progress{width:100%;accent-color:#006759}
+* { box-sizing: border-box; }
+:root {
+  color-scheme: light;
+  --ink: #173145;
+  --muted: #476274;
+  --paper: #fff;
+  --canvas: #edf3f4;
+  --line: #cad9dc;
+  --accent: #00665b;
+  --accent-soft: #dcefeb;
+  --radius: 16px;
+}
+body { margin: 0; background: var(--canvas); color: var(--ink); font: 16px/1.5 system-ui,sans-serif; }
+main { width: min(100%, 1200px); margin: auto; padding: 24px; }
+.site-header {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px;
+  background: #133344; color: white; border-radius: var(--radius); padding: clamp(20px,4vw,38px);
+}
+.site-header h1 { margin: 0; font-size: clamp(1.55rem,4vw,2.35rem); line-height: 1.15; letter-spacing: -.025em; }
+.site-header p { margin: 6px 0 0; color: #cfe3e8; }
+.site-header button { background: #21495b; border-color: #658390; color: white; }
+.workspace-nav { margin: 14px 0; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #e2eced; }
+.workspace-nav button { flex: 1 1 auto; margin: 0; border-color: transparent; background: transparent; }
+.workspace-nav button[aria-pressed="true"] { background: var(--accent); color: white; }
+section { min-width: 0; background: var(--paper); border-radius: var(--radius); padding: clamp(15px,2.5vw,26px); border: 1px solid var(--line); }
+section h2 { margin: 0 0 8px; line-height: 1.2; }
+label { display: block; font-weight: 650; margin: 12px 0; }
+input, select, textarea, button { font: inherit; color: var(--ink); padding: 9px 12px; border: 1px solid #8199a4; border-radius: 9px; }
+input, select, textarea { width: 100%; background: white; min-height: 44px; margin-top: 5px; }
+button { min-height: 44px; cursor: pointer; background: white; font-weight: 650; }
+button:hover:not(:disabled) { background: #e7f4f1; color: var(--ink); }
+button.primary { background: var(--accent); border-color: var(--accent); color: white; }
+button.primary:hover:not(:disabled), .workspace-nav button[aria-pressed="true"]:hover { background: #005348; color: white; }
+button:disabled { opacity: .48; cursor: default; }
+:focus-visible { outline: 3px solid #2469c9; outline-offset: 3px; }
+[aria-invalid="true"] { border-color: #9a360c; background: #fff8f1; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 16px 0; }
+.room-toolbar { display: grid; grid-template-columns: minmax(200px,1fr) auto; align-items: end; gap: 12px 20px; }
+.room-toolbar label { margin: 0; }
+.room-toolbar form { grid-column: 1 / -1; padding-top: 12px; border-top: 1px solid var(--line); }
+#room-views { grid-template-columns: minmax(270px,.85fr) minmax(290px,1.15fr); align-items: start; }
+#room-views > section { min-width: 0; }
+#wizard h2 { margin-top: 9px; }
+.step-indicator { display: inline-block; border-radius: 6px; padding: 3px 8px; background: var(--accent-soft); color: #00564b; font-weight: 700; }
+#entry .primary { flex: 1 1 100%; }
+#review { display: grid; gap: 7px; }
+#review button { text-align: left; width: 100%; }
+#drawing svg { display: block; height: clamp(150px,25vw,270px); background: #f2f7f8; border-radius: 12px; }
+.viewport-3d { touch-action: none; cursor: grab; overflow: hidden; background: #f4f7fa; border: 1px solid var(--line); border-radius: 10px; }
+.viewport-3d:active { cursor: grabbing; }
+.viewport-3d svg { display: block; width: 100%; height: auto; }
+svg { width: 100%; height: 240px; }
+small, .plan-state { color: var(--muted); }
+.plan-state { margin: 8px 0; font-size: .875rem; }
+.plan-details { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .875rem; }
+.plan-details strong { display: block; }
+.heat-toggle input { width: auto; min-height: auto; margin-right: 7px; }
+.distance-card { border-top: 1px solid var(--line); padding: 12px 0; }
+.distance-card svg { height: auto; max-height: 165px; }
+#ap-map svg { height: auto; touch-action: manipulation; }
+#status { margin: 8px 0; padding: 10px 14px; border: 1px solid #e4be8e; border-radius: 9px; color: #713a15; background: #fff4e5; }
+#measurement-feedback { color: #883a12; margin: 0 0 12px; }
+#measurement-feedback:empty, #status:empty, [hidden] { display: none !important; }
+progress { width: 100%; height: 10px; accent-color: var(--accent); }
+#progress-label { margin: 0; font-size: .875rem; }
+.view-details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 8px; }
+.view-details > summary { cursor: pointer; padding: 7px 0; font-weight: 700; }
+#field-summary { margin-top: 12px; font-weight: 650; }
+fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
+@media (max-width: 740px) {
+  main { padding: 12px; }
+  .grid, #room-views, .room-toolbar { grid-template-columns: minmax(0,1fr); }
+  .workspace-nav button { flex: 1 1 28%; padding-inline: 8px; font-size: .875rem; }
+  .room-actions button { flex: 1 1 auto; }
+  #drawing svg { height: 180px; }
+}
 .capacity-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.capacity-kpi,.capacity-group,.capacity-link{padding:14px;border:1px solid #cbd9e0;border-radius:10px;background:#f4f8fa}.capacity-kpi strong{display:block;font-size:1.45rem;color:#183347}.capacity-kpi small{display:block}.capacity-group{margin:12px 0}.capacity-group header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0}.capacity-group h3{margin:0;overflow-wrap:anywhere}.capacity-line{margin:8px 0}.capacity-line span{display:block;font-size:.9rem}.capacity-track{height:11px;background:#dfe8ed;border-radius:8px;overflow:hidden;display:flex;margin-top:4px}.capacity-track i{display:block;height:100%;font-style:normal}.capacity-wan{background:#00786a}.capacity-lan{background:#365ea3}.capacity-headroom{background:repeating-linear-gradient(135deg,#e6a34a 0 4px,#ffd28a 4px 8px)}.capacity-legend{display:flex;gap:14px;flex-wrap:wrap}.capacity-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
 #room-details textarea{display:block;width:100%;font:inherit;box-sizing:border-box;padding:.6rem;margin:.35rem 0;resize:vertical}
 #field-list .field-note{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
-<main><header><h1>Levantamento de Rede</h1><p>Planejamento de rede · Medição guiada com trena</p></header>
-<section><label>Ambiente<select id="room"></select></label><div class="row"><button id="add">Adicionar ambiente</button><button id="edit-room" type="button">Editar ambiente</button><button id="resume-room" type="button">Retomar medição</button><button id="example">Abrir exemplo preenchido</button><button id="save">Exportar projeto</button><button id="open">Importar ambientes</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<main>
+<header class="site-header">
+<div><h1>Levantamento de Rede</h1><p>Medição guiada com trena</p></div>
+<div class="row"><button id="open" type="button">Importar projeto</button><button id="save" type="button">Exportar JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+</header>
+<nav class="row workspace-nav" aria-label="Área de trabalho">
+<button id="show-rooms" type="button" aria-pressed="true">Ambientes</button>
+<button id="show-field" type="button" aria-pressed="false">Checklist</button>
+<button id="show-distances" type="button" aria-pressed="false">Distâncias</button>
+<button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button>
+<button id="show-wifi" type="button" aria-pressed="false">Wi-Fi</button>
+<button id="show-capacity" type="button" aria-pressed="false">Capacidade</button>
+</nav>
+<p id="status" role="status"></p>
+<section class="room-toolbar" aria-label="Ambiente ativo">
+<label>Ambiente ativo<select id="room"></select></label>
+<div class="row room-actions"><button id="add" type="button">Novo ambiente</button><button id="edit-room" type="button">Editar</button><button id="resume-room" class="primary" type="button">Retomar medição</button><button id="example" type="button">Abrir exemplo</button></div>
 <form id="add-room" hidden><label>Nome do ambiente<input id="room-name" required maxlength="120"></label><button class="primary">Criar ambiente</button> <button type="button" id="cancel-room">Cancelar</button></form>
 <form id="room-details" hidden>
 <label>Nome do ambiente<input id="edit-room-name" required maxlength="120"></label>
 <label>Observações de campo<textarea id="edit-room-notes" rows="3" maxlength="1000" placeholder="Ex.: conferir a diagonal quando a sala estiver livre."></textarea></label>
 <button class="primary">Salvar ambiente</button> <button id="cancel-details" type="button">Cancelar</button>
 </form></section>
-<nav class="row" aria-label="Área de trabalho"><button id="show-rooms" type="button" aria-pressed="true">Ambientes</button><button id="show-distances" type="button" aria-pressed="false">Distâncias entre ambientes</button><button id="show-wifi" type="button" aria-pressed="false">Planejamento Wi-Fi</button><button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button><button id="show-capacity" type="button" aria-pressed="false">Capacidade</button><button id="show-field" type="button" aria-pressed="false">Checklist de campo</button></nav>
 <section id="field" hidden>
 <h2>Checklist de campo</h2>
 <p>Confira quais ambientes precisam de cotas ou revisão antes de deixar o setor.</p>
@@ -100,13 +189,13 @@
 </form>
 <div id="distance-list"></div>
 </section>
-<div class="grid" id="room-views"><section id="wizard"></section><section><h2>Croqui do ambiente</h2><label id="progress-label" for="progress"></label><progress id="progress" max="9"></progress><div id="drawing"></div><h3>Vista frontal · parede A–B</h3><div id="elevation"></div><h3>Vista 3D do ambiente</h3><label>Eixo X · inclinação<input id="angle-x" type="range" min="-180" max="180" value="29"></label>
+<div class="grid" id="room-views"><section id="wizard"></section><section><h2>Croqui do ambiente</h2><label id="progress-label" for="progress"></label><progress id="progress" max="9"></progress><div id="drawing"></div><details class="view-details"><summary>Vista frontal</summary><div id="elevation"></div></details><details class="view-details"><summary>Vista 3D do ambiente</summary><label>Eixo X · inclinação<input id="angle-x" type="range" min="-180" max="180" value="29"></label>
 <label>Eixo Y · inclinação lateral<input id="angle-y" type="range" min="-180" max="180" value="0"></label>
 <label>Eixo Z · giro horizontal<input id="angle" type="range" min="-180" max="180" value="-32"></label>
 <button id="reset-angles" type="button">Restaurar vista</button><label class="heat-toggle"><input id="room-heat" type="checkbox" checked>Mostrar cobertura Wi-Fi no piso</label>
 <div id="model" class="viewport-3d"></div>
-<p class="plan-state">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p><button id="svg">Exportar croqui SVG</button></section></div>
-<p id="status" role="status"></p></main>
+<p class="plan-state">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p></details><button id="svg" type="button">Exportar croqui SVG</button></section></div>
+</main>
 <script>
 const steps = [
  ['ab','Parede A → B','Escolha um canto como A. Meça a primeira parede até o canto B.'],
@@ -532,7 +621,8 @@ function render() {
   });
  } else {
   const [key,label,prompt] = steps[step];
-  panel.innerHTML='<small>Etapa '+(step+1)+' de '+steps.length+'</small><h2>'+label+'</h2><p>'+prompt+'</p><form id="entry"><label>Medida em metros<input id="value" aria-describedby="status" inputmode="decimal" placeholder="Ex. 3,25" autocomplete="off"></label><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
+  panel.innerHTML='<small class="step-indicator">Etapa '+(step+1)+' de '+steps.length+'</small><h2>'+label+'</h2><p>'+prompt+'</p><form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="decimal" placeholder="Ex. 3,25" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
+  const showError=error=>{byId('measurement-feedback').textContent=error;byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
    const value=previewMeasurement(raw,key);
@@ -541,8 +631,7 @@ function render() {
    byId('drawing').innerHTML=croqui(value);
    byId('elevation').innerHTML=elevation(value);
    byId('model').innerHTML=roomModel(value);
-   setStatus(error);
-   byId('value').setAttribute('aria-invalid',String(Boolean(error)));
+   showError(error);
   }
   byId('value').oninput=feedback;
   byId('back').disabled = step === 0;
@@ -554,10 +643,10 @@ function render() {
    event.preventDefault();
    const metres=previewMeasurement(byId('value').value.trim(),key);
    if (metres === null) {
-    setStatus('Informe uma medida válida em metros.'); return;
+    showError('Informe uma medida válida em metros.'); return;
    }
    const error=measurementError({...m,[key]:{metres}},key);
-   if (error) {setStatus(error);return;}
+   if (error) {showError(error);return;}
    m[key]={metres,method:'trena'};
    advance();
   };

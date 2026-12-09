@@ -280,7 +280,8 @@ function render() {
   });
  } else {
   const [key,label,prompt] = steps[step];
-  panel.innerHTML='<small>Etapa '+(step+1)+' de '+steps.length+'</small><h2>'+label+'</h2><p>'+prompt+'</p><form id="entry"><label>Medida em metros<input id="value" aria-describedby="status" inputmode="decimal" placeholder="Ex. 3,25" autocomplete="off"></label><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
+  panel.innerHTML='<small class="step-indicator">Etapa '+(step+1)+' de '+steps.length+'</small><h2>'+label+'</h2><p>'+prompt+'</p><form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="decimal" placeholder="Ex. 3,25" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
+  const showError=error=>{byId('measurement-feedback').textContent=error;byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
    const value=previewMeasurement(raw,key);
@@ -289,8 +290,7 @@ function render() {
    byId('drawing').innerHTML=croqui(value);
    byId('elevation').innerHTML=elevation(value);
    byId('model').innerHTML=roomModel(value);
-   setStatus(error);
-   byId('value').setAttribute('aria-invalid',String(Boolean(error)));
+   showError(error);
   }
   byId('value').oninput=feedback;
   byId('back').disabled = step === 0;
@@ -302,10 +302,10 @@ function render() {
    event.preventDefault();
    const metres=previewMeasurement(byId('value').value.trim(),key);
    if (metres === null) {
-    setStatus('Informe uma medida válida em metros.'); return;
+    showError('Informe uma medida válida em metros.'); return;
    }
    const error=measurementError({...m,[key]:{metres}},key);
-   if (error) {setStatus(error);return;}
+   if (error) {showError(error);return;}
    m[key]={metres,method:'trena'};
    advance();
   };
