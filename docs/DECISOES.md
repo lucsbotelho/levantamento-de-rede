@@ -61,6 +61,15 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Validação:** 3 testes novos (faixa, encaixe, quartos encaixados sem sobreposição); no navegador, com arrasto real: Quarto 02 de 5,4 para 7,95 m; posto do lado de baixo para o de cima, com lado e posição salvos e aviso de sobreposição mantido; nenhum texto selecionado no arrasto.
 - **Limite:** arrastar não impede sobreposição, só avisa (como a digitação). Sem desfazer.
 
+## 7. Infraestrutura de agentes e skills (PRs #7 e #9)
+
+- **Decisão:** o trabalho de interface passa pelo agente `frontend-specialist` (Sonnet), com quatro skills locais sob demanda e regras em [CLAUDE.md](../CLAUDE.md). Auditoria do Impeccable só sob demanda, sem hooks por edição. O agente está autorizado a atuar nas tarefas funcionais seguintes dentro dessas regras.
+- **Por quê:** concentrar o conhecimento de interface sem inflar o contexto principal, com resultados verificáveis.
+- **Como:** skills fixadas por hash em `.claude/skills-manifest.json` e levadas às worktrees por `.worktreeinclude`. `webapp-testing` sem `with_server.py` e sem instalar Playwright. Definição do agente com modos (Auditoria, Implementação, Consultoria), evidência por afirmação e obediência ao formato e ao limite do chamador.
+- **Validação:** worktree nova com as quatro skills conferidas; agente reconhecido; a skill `web-design-guidelines` invocada. 1ª auditoria (definição antiga): 11 itens contra o limite de 6, itens conformes listados e ausência afirmada fora do trecho lido. Regressão com a mesma tarefa (definição corrigida): 6 itens, todos rotulados, sem conformes, lacunas declaradas, nenhuma estimativa como medição e nada editado.
+- **Armadilha descoberta:** o subagente carrega a definição do **checkout principal**, não a da worktree; uma mudança no agente só vale depois do merge e de atualizar o checkout. Confirme pelo `systemCharCount` do `prefix.json` do subagente (em `~/.claude/projects/<projeto>/<sessão>/subagents/`): vale 1754 + caracteres do corpo da definição (4030 na versão atual, ou seja, 5784).
+- **Limite:** teste de comportamento com uma única execução. Novas correções do agente partem de problemas concretos vistos no desenvolvimento real, não de hipóteses. Os seis achados visuais do Impeccable seguem abertos e as demos, intocadas. Registros brutos da validação ficam fora do repositório, na pasta local de notas das sessões.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
