@@ -117,7 +117,6 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <nav class="row workspace-nav" aria-label="Área de trabalho">
 <button id="show-rooms" type="button" aria-pressed="true">Ambientes</button>
 <button id="show-field" type="button" aria-pressed="false">Checklist</button>
-<button id="show-distances" type="button" aria-pressed="false">Ligações</button>
 <button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button>
 <button id="show-wifi" type="button" aria-pressed="false">Wi-Fi</button>
 <button id="show-capacity" type="button" aria-pressed="false">Capacidade</button>
@@ -177,6 +176,9 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <div class="grid">
 <form id="corridor-form">
 <fieldset><legend>1. O corredor</legend>
+<label>Corredor<select id="corridor-pick"></select></label>
+<div class="row"><button id="corridor-new" type="button">Novo corredor</button><button id="corridor-delete" type="button">Excluir corredor</button></div>
+<label>Nome do corredor<input id="corridor-name" maxlength="120" placeholder="Ex. Ala norte"></label>
 <label>Largura entre as paredes (m)<input id="corridor-width" type="number" min="0" max="200" step="0.01" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
 <small id="corridor-width-help">Meça de uma parede à outra, atravessando o corredor. Os ambientes ficam nos dois lados dele.</small>
 <label>Altura do piso ao teto (m)<input id="corridor-height" type="number" min="0.01" max="30" step="0.01" placeholder="Ex. 2,70"></label>
@@ -244,6 +246,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 </div></div></section>
 <section id="distances" hidden>
 <h2>Ligações entre ambientes</h2>
+<p>Cada distância medida entre as portas de dois ambientes posiciona os ambientes no corredor.</p>
 <div class="row"><button id="distance-new" class="primary" type="button">Nova ligação</button></div>
 <div id="distance-list"></div>
 <form id="distance-form" class="connection-form" hidden>
