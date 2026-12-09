@@ -3,3 +3,5 @@ Rede-projeto*.json
 *.local.json
 .env
 .env.*
+node_modules/
+dist/

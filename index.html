@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Levantamento de Rede</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#edf2f5;color:#183347;font:16px system-ui}main{max-width:950px;margin:auto;padding:24px}header{margin-bottom:24px}header p{color:#486575}h1{margin:0}section{background:white;border-radius:14px;padding:20px;border:1px solid #cbd9e0}label{display:block;font-weight:600;margin:12px 0}input,select,button{font:inherit;padding:10px;border:1px solid #8198a5;border-radius:7px}input,select{width:100%;margin-top:5px}button{cursor:pointer;background:white;color:#183347;margin:4px 0}button.primary{background:#006759;color:white;border-color:#006759}.row{display:flex;gap:8px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:12px}}svg{width:100%;height:240px}small{color:#486575} .viewport-3d{touch-action:none;cursor:grab;overflow:hidden;background:#f4f7fa;border:1px solid #cbd9e0;border-radius:10px}.viewport-3d:active{cursor:grabbing}.viewport-3d svg{display:block;width:100%;height:auto}.heat-toggle input{width:auto;margin-right:7px}.distance-card{border-top:1px solid #cbd9e0;padding:12px 0}.distance-card svg{height:auto;max-height:165px}#ap-map svg{height:auto;touch-action:manipulation}#status{min-height:24px;color:#774100}
+[hidden]{display:none!important}nav button[aria-pressed="true"]{background:#006759;color:white}.plan-state{margin:8px 0;color:#486575;font-size:14px}.plan-details{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}.plan-details strong{display:block}.grid section h2{margin-top:0}progress{width:100%;accent-color:#006759}
+.capacity-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.capacity-kpi,.capacity-group,.capacity-link{padding:14px;border:1px solid #cbd9e0;border-radius:10px;background:#f4f8fa}.capacity-kpi strong{display:block;font-size:1.45rem;color:#183347}.capacity-kpi small{display:block}.capacity-group{margin:12px 0}.capacity-group header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0}.capacity-group h3{margin:0;overflow-wrap:anywhere}.capacity-line{margin:8px 0}.capacity-line span{display:block;font-size:.9rem}.capacity-track{height:11px;background:#dfe8ed;border-radius:8px;overflow:hidden;display:flex;margin-top:4px}.capacity-track i{display:block;height:100%;font-style:normal}.capacity-wan{background:#00786a}.capacity-lan{background:#365ea3}.capacity-headroom{background:repeating-linear-gradient(135deg,#e6a34a 0 4px,#ffd28a 4px 8px)}.capacity-legend{display:flex;gap:14px;flex-wrap:wrap}.capacity-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+</style>
+<main><header><h1>Levantamento de Rede</h1><p>Planejamento de rede · Medição guiada com trena</p></header>
+<section><label>Ambiente<select id="room"></select></label><div class="row"><button id="add">Adicionar ambiente</button><button id="example">Abrir exemplo preenchido</button><button id="save">Exportar projeto</button><button id="open">Importar ambientes</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<form id="add-room" hidden><label>Nome do ambiente<input id="room-name" required maxlength="120"></label><button class="primary">Criar ambiente</button> <button type="button" id="cancel-room">Cancelar</button></form></section>
+<nav class="row" aria-label="Área de trabalho"><button id="show-rooms" type="button" aria-pressed="true">Ambientes</button><button id="show-distances" type="button" aria-pressed="false">Distâncias entre ambientes</button><button id="show-wifi" type="button" aria-pressed="false">Planejamento Wi-Fi</button><button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button><button id="show-capacity" type="button" aria-pressed="false">Capacidade</button><button id="show-field" type="button" aria-pressed="false">Checklist de campo</button></nav>
+<section id="field" hidden>
+<h2>Checklist de campo</h2>
+<p>Confira quais ambientes precisam de cotas ou revisão antes de deixar o setor.</p>
+<button id="field-export" type="button">Exportar cotas em CSV</button>
+<div id="field-summary" role="status"></div>
+<div id="field-list"></div>
+</section>
+<section id="floor-plan" hidden>
+<h2>Pavimento 3D</h2>
+<div class="grid">
+<form id="layout-form">
+<label>Ambiente de referência<select id="layout-first" required></select></label>
+<label>O que há à frente da porta A–B?<select id="layout-kind"><option value="corredor">Corredor</option><option value="parede">Parede</option><option value="espaco">Espaço aberto</option><option value="porta">Porta de outro ambiente</option></select></label>
+<label>Ambiente do outro lado<select id="layout-second"></select></label>
+<label>Distância perpendicular entre as faces em metros<input id="layout-gap" type="number" min="0" max="200" step="0.01" placeholder="Ex. 2,40"></label>
+<label>Deslocamento da segunda porta em metros<input id="layout-shift" type="number" min="-200" max="200" step="0.01" placeholder="0 se estiver alinhada"></label>
+<small>Olhando de dentro do ambiente de referência para fora, use valor positivo para a direita e negativo para a esquerda.</small>
+<label>Altura do trecho intermediário em metros<input id="layout-height" type="number" min="0.01" max="30" step="0.01" placeholder="Ex. 2,70"></label>
+<button class="primary">Salvar montagem</button>
+</form>
+<div>
+<div class="row floor-controls">
+<label>Eixo X<input id="floor-x" type="range" min="-180" max="180" value="55"></label>
+<label>Eixo Y<input id="floor-y" type="range" min="-180" max="180" value="0"></label>
+<label>Eixo Z<input id="floor-z" type="range" min="-180" max="180" value="-25"></label>
+</div>
+<label class="heat-toggle"><input id="floor-heat" type="checkbox" checked>Mostrar cobertura Wi-Fi no piso</label>
+<button id="floor-reset" type="button">Restaurar vista</button>
+<div id="floor-model" class="viewport-3d"></div>
+<fieldset><legend>Orçamento de enlace</legend>
+<label>AP de teste<select id="link-ap"></select></label>
+<div class="row"><button id="link-pick" type="button" aria-pressed="false">Marcar ponto no piso</button><button id="link-clear" type="button">Limpar ponto</button></div>
+<label>Altura do receptor em metros<input id="link-height" type="number" min="0" max="10" step="0.1" value="1.2"></label>
+<label>Ganho da antena do receptor em dBi<input id="link-gain" type="number" min="-30" max="30" step="0.1" value="0"></label>
+<label>Perda por parede em dB na frequência do AP<input id="link-wall" type="number" min="0" max="80" step="0.1" value="8"></label>
+<label>Perda por porta em dB na frequência do AP<input id="link-door" type="number" min="0" max="80" step="0.1" value="2"></label>
+<p class="plan-state">Valores iniciais fictícios. Ajuste as perdas com medições. A margem adicional cadastrada no AP deve representar outras perdas.</p>
+<div id="link-result" role="status"></div></fieldset>
+<p class="plan-state">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p>
+<p class="plan-state" id="floor-heat-note">Estimativa por ambiente. Amarelo: limiar; laranja e vermelho: +6 e +12 dB. O modelo não calcula travessia entre ambientes.</p>
+<p id="floor-note" class="plan-state"></p>
+</div></div></section>
+<section id="capacity" hidden>
+<h2>Capacidade e internet</h2>
+<p>Cadastre grupos de uso por setor. Informe a quantidade de dispositivos, a simultaneidade de pico e a demanda média por dispositivo ativo.</p>
+<form id="capacity-form">
+<label>Setor ou perfil de uso<input id="capacity-name" required maxlength="120" placeholder="Ex. Internação · pacientes"></label>
+<label>Dispositivos<input id="capacity-count" type="number" min="1" max="100000" required></label>
+<label>Simultâneos no pico (%)<input id="capacity-peak" type="number" min="0" max="100" step="0.1" required></label>
+<label>Internet por dispositivo ativo (Mb/s)<input id="capacity-internet" type="number" min="0" max="10000" step="0.01" required></label>
+<label>Intranet por dispositivo ativo (Mb/s)<input id="capacity-intranet" type="number" min="0" max="10000" step="0.01" required></label>
+<button class="primary">Adicionar grupo</button></form>
+<label>Margem de internet (%)<input id="capacity-margin" type="number" min="0" max="300" step="1" value="25"></label>
+<div id="capacity-results" role="status"></div>
+</section>
+<section id="wifi" hidden>
+<h2>Planejamento Wi-Fi</h2>
+<p>Selecione um ambiente com contorno calculado e toque na planta para marcar a posição do AP.</p>
+<div class="grid"><form id="ap-form">
+<label>Identificação e modelo do AP<input id="ap-name" required maxlength="120" placeholder="Ex. AP-01 · modelo do fabricante"></label>
+<label>Frequência central em GHz<input id="ap-frequency" type="number" min="2.4" max="7.125" step="0.001" value="5.18" required></label>
+<label>EIRP em dBm<input id="ap-eirp" type="number" min="-30" max="60" step="0.1" placeholder="Consulte a ficha técnica" required></label>
+<label>Sinal mínimo em dBm<input id="ap-target" type="number" min="-110" max="-20" step="0.1" value="-67" required></label>
+<label>Perda adicional estimada em dB<input id="ap-loss" type="number" min="0" max="80" step="0.1" value="0" required></label>
+<button id="ap-save" class="primary">Salvar AP</button>
+</form><div>
+<div id="ap-map"></div><p id="ap-summary" class="plan-state"></p>
+<p class="plan-state">Estimativa em espaço livre com margem fixa. Considere separadamente paredes, antena, cliente e medição no setor.</p>
+</div></div></section>
+<section id="distances" hidden>
+<h2>Distâncias entre ambientes</h2>
+<p>Identifique os dois pontos da trena. Para um percurso com curvas, registre a soma dos trechos.</p>
+<form id="distance-form">
+<label>Ambiente de origem<select id="distance-from" required></select></label>
+<label>Ponto de origem<input id="point-from" required maxlength="120" placeholder="Ex. borda esquerda da porta"></label>
+<label>Ambiente de destino<select id="distance-to" required></select></label>
+<label>Ponto de destino<input id="point-to" required maxlength="120" placeholder="Ex. canto A da sala"></label>
+<label>Tipo de medida<select id="distance-kind"><option value="reta">Linha reta</option><option value="percurso">Percurso medido</option></select></label>
+<label>Distância em metros<input id="distance-value" inputmode="decimal" required placeholder="Ex. 12,40"></label>
+<button id="distance-save" class="primary">Salvar distância</button> <button id="distance-cancel" type="button" hidden>Cancelar edição</button>
+</form>
+<div id="distance-list"></div>
+</section>
+<div class="grid" id="room-views"><section id="wizard"></section><section><h2>Croqui do ambiente</h2><label id="progress-label" for="progress"></label><progress id="progress" max="9"></progress><div id="drawing"></div><h3>Vista frontal · parede A–B</h3><div id="elevation"></div><h3>Vista 3D do ambiente</h3><label>Eixo X · inclinação<input id="angle-x" type="range" min="-180" max="180" value="29"></label>
+<label>Eixo Y · inclinação lateral<input id="angle-y" type="range" min="-180" max="180" value="0"></label>
+<label>Eixo Z · giro horizontal<input id="angle" type="range" min="-180" max="180" value="-32"></label>
+<button id="reset-angles" type="button">Restaurar vista</button><label class="heat-toggle"><input id="room-heat" type="checkbox" checked>Mostrar cobertura Wi-Fi no piso</label>
+<div id="model" class="viewport-3d"></div>
+<p class="plan-state">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p><button id="svg">Exportar croqui SVG</button></section></div>
+<p id="status" role="status"></p></main>
+<script type="module" src="/src/app.js"></script></html>

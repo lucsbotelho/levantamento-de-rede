@@ -49,3 +49,15 @@ O que foi feito
 Próximo passo
 - Registre a próxima ação concreta ou indique que não há pendência neste escopo.
 ```
+
+## Desenvolvimento
+
+A versão em desenvolvimento usa Vite. Com Node.js 22.18 ou mais recente:
+
+```sh
+npm install
+npm test
+npm run dev
+```
+
+O núcleo de validação, geometria e leitura do projeto está em `src/project.ts`. A interface existente roda em `src/app.js` e consome esse núcleo. O HTML autônomo da raiz continua disponível para o piloto de campo. `npm run build` verifica os tipos e monta a versão web em `dist/`.

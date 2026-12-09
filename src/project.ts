@@ -1,0 +1,133 @@
+export const steps = [
+ ['ab','Parede A → B','Escolha um canto como A. Meça a primeira parede até o canto B.'],
+ ['bc','Parede B → C','Continue no mesmo sentido até o próximo canto, C.'],
+ ['cd','Parede C → D','Meça a parede até o canto D.'],
+ ['da','Parede D → A','Meça a última parede até voltar ao ponto inicial.'],
+ ['ac','Diagonal A → C','Estique a trena entre os cantos opostos A e C. Essa medida ajuda a conferir o esquadro.'],
+ ['offset','Posição da porta','Na parede A–B, meça do canto A até a primeira borda da porta.'],
+ ['door','Largura da porta','Na parede A–B, meça a abertura entre as duas bordas da porta.'],
+ ['height','Altura do forro','Meça do piso acabado até a face inferior do forro.'],
+ ['doorHeight','Altura da abertura','Na parede A–B, meça do piso acabado até a borda superior da abertura.']
+] as const;
+
+export const featureNames={corredor:'Corredor',parede:'Parede',espaco:'Espaço aberto',porta:'Porta de outro ambiente'};
+
+export type MeasurementKey = typeof steps[number][0];
+export type Measurements = Partial<Record<MeasurementKey, {metres: number; method: 'trena'} | null>>;
+export interface SurveyProject {
+ version: 1;
+ rooms: Array<{name: string; measurements: Measurements; ap?: unknown}>;
+ distances?: unknown[];
+ layout?: unknown;
+ capacity?: unknown[];
+}
+
+export function parseProject(raw: string): SurveyProject {
+ const value: unknown = JSON.parse(raw);
+ if (!valid(value)) throw new Error('Arquivo inválido ou versão incompatível.');
+ return value;
+}
+
+export function serializeProject(project: SurveyProject): string {
+ return JSON.stringify(project,null,2);
+}
+
+export function valid(project: any): project is SurveyProject {
+ return project?.version === 1 && Array.isArray(project.rooms) && project.rooms.length > 0 &&
+ (project.capacity===undefined || Array.isArray(project.capacity) && project.capacity.every(validCapacity)) &&
+ (project.layout===undefined || validLayout(project.layout,project.rooms.length)) &&
+ (project.distances === undefined || Array.isArray(project.distances) &&
+  project.distances.every((item: unknown)=>validDistance(item,project.rooms.length))) &&
+ project.rooms.every((room: any) => (room?.ap===undefined || validAP(room.ap)) && typeof room?.name === 'string' && room.name.trim() &&
+ steps.every(([key]) => {
+  const m = room.measurements?.[key];
+  return m === null || m === undefined ||
+   (Number.isFinite(m.metres) && m.metres <= 1000 && (key === 'offset' ? m.metres >= 0 : m.metres > 0) && m.method === 'trena');
+ }) && room.measurements && typeof room.measurements === 'object' && !Array.isArray(room.measurements));
+}
+
+export function validDistance(item: any,count: number) {
+ return Boolean(item && [item.from,item.to].every(index=>Number.isInteger(index) && index>=0 && index<count) &&
+  item.from!==item.to && [item.start,item.end].every(point=>typeof point==='string' && point.trim() && point.length<=120) &&
+  ['reta','percurso'].includes(item.kind) && Number.isFinite(item.metres) && item.metres>0 && item.metres<=1000);
+}
+
+export function validAP(ap: any) {
+ const between=(value: number,min: number,max: number)=>Number.isFinite(value)&&value>=min&&value<=max;
+ return Boolean(ap && typeof ap.name==='string' && ap.name.trim() && ap.name.length<=120 &&
+  between(ap.frequency,2.4,7.125) && between(ap.eirp,-30,60) && between(ap.target,-110,-20) &&
+  between(ap.loss,0,80) && between(ap.x,0,1) && between(ap.y,0,1));
+}
+
+export function measurementError(m: Measurements, key: MeasurementKey) {
+ const metres = (id: MeasurementKey) => m[id]?.metres;
+ const format = (value: number) => Number(value.toFixed(8)).toLocaleString('pt-BR',{maximumFractionDigits:8})+' m';
+ const checks: [MeasurementKey[], string][] = [
+  [['ab','bc','ac'],'triângulo A–B–C'],
+  [['da','cd','ac'],'triângulo A–D–C'],
+  [['ab','bc','cd','da'],'contorno A–B–C–D']
+ ];
+ const limits = checks.filter(([ids])=>ids.includes(key) && ids.every(id=>metres(id)!==undefined))
+  .map(([ids,name])=>{
+   const others=ids.filter(id=>id!==key).map(id=>metres(id)!);
+   const total=others.reduce((sum,value)=>sum+value,0);
+   return {name,min:Math.max(0,2*Math.max(...others)-total),max:total};
+  });
+ if (limits.length) {
+  const min=Math.max(...limits.map(item=>item.min));
+  const max=Math.min(...limits.map(item=>item.max));
+  const value=metres(key)!;
+  if (min>=max-1e-9) return 'As medidas já salvas não permitem um valor compatível. Revise as paredes e a diagonal.';
+  const conflicts=limits.filter(item=>value<=item.min+1e-9 || value>=item.max-1e-9);
+  if (conflicts.length) {
+   return 'Medida incompatível com '+conflicts.map(item=>item.name).join(' e ')+
+    '. Informe um valor maior que '+format(min)+' e menor que '+format(max)+', ou revise as cotas salvas.';
+  }
+ }
+ if (['ab','offset','door'].includes(key)) {
+  const wall=metres('ab'), offset=metres('offset'), door=metres('door');
+  if (wall!==undefined && (offset??0)+(door??0)>wall+1e-9) {
+   if(key==='ab') return 'A parede precisa ter pelo menos '+format((offset??0)+(door??0))+' para acomodar a porta.';
+   const available=wall-(key==='offset' ? door??0 : offset??0);
+   if(available<0 || (key==='door' && available<=1e-9)) return 'Não há espaço para a abertura. Revise a posição da porta ou a parede A–B.';
+   return 'A porta ultrapassa a parede A–B. O máximo para esta medida é '+format(available)+'.';
+  }
+ }
+ if (['height','doorHeight'].includes(key)) {
+  const ceiling=metres('height'), top=metres('doorHeight');
+  if (ceiling!==undefined && top!==undefined && top>ceiling+1e-9) {
+   return key==='doorHeight' ? 'A altura da porta deve ser de até '+format(ceiling)+'.' :
+    'O forro deve ter pelo menos '+format(top)+' para comportar a altura da porta.';
+  }
+ }
+ return '';
+}
+
+export function geometry(m: Measurements): [number, number][] | false | null {
+ const [ab,bc,cd,da,ac] = steps.slice(0,5).map(([key]) => m[key]?.metres);
+ if (ab===undefined || bc===undefined || cd===undefined || da===undefined || ac===undefined) return null;
+ if (Math.abs(ab-bc) >= ac || ab+bc <= ac || Math.abs(da-cd) >= ac || da+cd <= ac) return false;
+ const bx = (ab*ab+ac*ac-bc*bc)/(2*ac);
+ const dx = (da*da+ac*ac-cd*cd)/(2*ac);
+ return [[0,0],[bx,Math.sqrt(Math.max(0,ab*ab-bx*bx))],[ac,0],[dx,-Math.sqrt(Math.max(0,da*da-dx*dx))]];
+}
+
+export function previewMeasurement(raw: string, key: string) {
+ const value = Number(raw.replace(',', '.'));
+ return /^\d+(?:[,.]\d+)?$/.test(raw) && value <= 1000 &&
+  (key === 'offset' ? value >= 0 : value > 0) ? value : null;
+}
+
+export function validLayout(item: any,count: number) {
+ const index=(n: number)=>Number.isInteger(n)&&n>=0&&n<count;
+ const optional=(n: number|null,min: number,max: number)=>n===null||(Number.isFinite(n)&&n>=min&&n<=max);
+ return Boolean(item && Object.hasOwn(featureNames,item.kind) && index(item.first) &&
+  (item.second===null||(index(item.second)&&item.second!==item.first)) &&
+  optional(item.gap,0,200)&&optional(item.shift,-200,200)&&optional(item.height,.01,30));
+}
+
+export function validCapacity(item: any){
+ const range=(key: string,min: number,max: number)=>Number.isFinite(item[key])&&item[key]>=min&&item[key]<=max;
+ return Boolean(item&&typeof item.name==='string'&&item.name.trim()&&item.name.length<=120&&
+  Number.isInteger(item.count)&&range('count',1,100000)&&range('peak',0,100)&&range('internet',0,10000)&&range('intranet',0,10000));
+}
