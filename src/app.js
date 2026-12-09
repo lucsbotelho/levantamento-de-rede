@@ -1,7 +1,8 @@
 import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridors, upgradeProject, withoutRoom, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
-import {roomFrame, floorScene} from "./floor.js";
+import {roomFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
+import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
@@ -941,11 +942,29 @@ function planView(frames,corridor){
  view.innerHTML=(width>0?'<polygon points="'+list([[x0,0],[x1,0],[x1,width],[x0,width]])+'" fill="#f2dfbf"/>':'')+
   frames.map(f=>{
    const [mx,my]=P(f.points.reduce(([x,y],[a,b])=>[x+a/4,y+b/4],[0,0]));
-   return '<polygon points="'+list(f.points)+'" fill="'+(f.side<0?'#d4ede9':'#dce9f8')+'" stroke="#486575" stroke-width="1.5"/>'+
+   return '<g data-n="'+corridor.rooms.indexOf(f.entry)+'" style="cursor:grab"><polygon points="'+list(f.points)+'" fill="'+(f.side<0?'#d4ede9':'#dce9f8')+'" stroke="#486575" stroke-width="1.5"/>'+
     '<polyline points="'+list(f.door)+'" stroke="#00786a" stroke-width="5" fill="none"/>'+
-    text(mx,my,f.name.length>24?f.name.slice(0,23)+'…':f.name);
+    text(mx,my,f.name.length>24?f.name.slice(0,23)+'…':f.name)+'</g>';
   }).join('')+text(60,13,'Lado de cima',11,'#476274')+text(60,H-5,'Lado de baixo',11,'#476274');
+ Object.assign(view.dataset,{x0,y0,pad,scale});
  return view;
+}
+/** Ao soltar um ambiente arrastado na vista de cima: define o lado, encaixa e salva a posição. */
+function dropRoom(n,{dx,y}){
+ const corridor=currentCorridor(),entry=corridor.rooms[n];
+ const side=corridor.width===null?entry.side:y<corridor.width/2?-1:1;
+ const face=side<0?0:corridor.width;
+ if(face===null)return;
+ const self=roomXRange(project.rooms[entry.room],side,0,face);
+ if(!self)return;
+ const rangeOf=e=>roomXRange(project.rooms[e.room],side,e.at,face);
+ const placed=corridor.rooms.filter(e=>e!==entry&&e.at!==null);
+ const others=placed.filter(e=>e.side===side).map(rangeOf).filter(Boolean);
+ entry.side=side;
+ entry.at=snapPosition(entry.at+dx,self,others,placed.filter(e=>e.side!==side).map(e=>e.at));
+ renderCorridorRooms();
+ corridorChanged();
+ setStatus('Posição: '+entry.at.toLocaleString('pt-BR')+' m desde o início do corredor.');
 }
 /**
  * Monta a prévia do corredor atual (`currentCorridor()`).
@@ -970,7 +989,7 @@ function renderFloor(){
   if(entry.side>0&&corridor.width===null)continue;
   const frame=roomFrame(project.rooms[entry.room],entry.side,entry.at,entry.side<0?0:corridor.width);
   if(!frame){issues.push(name+': complete o contorno, a porta A–B e a altura do forro.');continue;}
-  frames.push({...frame,side:entry.side});
+  frames.push({...frame,side:entry.side,entry});
  }
  for(const side of [-1,1]){
   const row=frames.filter(f=>f.side===side).map(f=>{
@@ -985,7 +1004,9 @@ function renderFloor(){
  if(corridor.height===null)issues.push('Falta a altura do corredor.');
  if(frames.length){
   model.append(drawFloor(floorScene(frames,corridor)));
-  byId('floor-plan-2d').append(planView(frames,corridor));
+  const plan=planView(frames,corridor);
+  enablePlanDrag(plan,dropRoom);
+  byId('floor-plan-2d').append(plan);
  }
  if(issues.length)return pending(issues.join(' '));
  note.setAttribute('data-pending','false');

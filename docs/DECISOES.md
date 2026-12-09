@@ -17,7 +17,7 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Migração:** `layoutToCorridor` roda ao abrir e ao importar, e remove `layout`. O desenho resultante é o mesmo. O formato continua `version: 1`: `layout` segue válido na leitura e `corridor` é um campo opcional novo.
 - **Posição sugerida:** ao adicionar um ambiente com uma ligação medida a um ambiente já posicionado, `at = posição do vizinho + metros`, no mesmo lado. É só sugestão; o app avisa para conferir lado e sentido.
 - **Validação:** 3 testes de modelo e migração em [`tests/project.test.js`](../tests/project.test.js), 3 de geometria do corredor em [`tests/modules.test.js`](../tests/modules.test.js); no navegador, projeto antigo migrado e [`demos/Rede-Demo-Corredor.json`](../demos/Rede-Demo-Corredor.json) (2 quartos no mesmo lado, 1 no oposto, portas voltadas ao corredor, aviso de sobreposição).
-- **Ainda não feito:** arrastar o ambiente no desenho (RF-12a); os lados são "de cima" e "de baixo" na vista de cima, sem nomes de usuário. (Aba de Ligações e corredor único foram resolvidos no item 4.)
+- **Ainda não feito:** os lados são "de cima" e "de baixo" na vista de cima, sem nomes de usuário. (Aba de Ligações e corredor único foram resolvidos no item 4.)
 
 ## 3. Modularização de `src/app.js`
 
@@ -43,7 +43,7 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Regras:** um ambiente pertence a no máximo um corredor (`validCorridors`). Se um dos dois ambientes da ligação já está em um corredor, o outro entra nele. A medida só **sugere**: ambientes já posicionados não são movidos, e editar uma ligação não reposiciona. Importar o mesmo arquivo de novo não duplica corredores.
 - **Migração:** `upgradeProject` (em `project.ts`, testável) leva `layout` e `corridor` para `corridors`; o corredor migrado se chama "Corredor 1". O `version` segue 1.
 - **Validação:** 2 testes novos (migração e validação entre corredores); no navegador, projeto salvo no formato anterior migrado, importação dupla sem duplicar (1 corredor, 4 ambientes), corredor novo/nome/troca/exclusão, ambiente repetido recusado, e ligação de 4,2 m colocando os Quartos A e B em 0 m e 4,2 m, com a segunda ligação (3 m) colocando o Quarto C em 7,2 m.
-- **Não feito:** pavimento sem corredor (largura 0 já permite quartos encostados); posicionamento automático durante a medição guiada; arrastar no desenho (RF-12a).
+- **Não feito:** pavimento sem corredor (largura 0 já permite quartos encostados); posicionamento automático durante a medição guiada. (Arrastar no desenho foi feito: item 6.)
 
 ## 5. O exemplo existe só na tela (RF-05)
 
@@ -52,6 +52,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Como:** `withoutRoom` (em `project.ts`, testável) devolve uma cópia sem o ambiente, descarta as ligações dele e reindexa ligações e corredores. É a mesma função que o botão *Excluir* usa. Se o exemplo for o único ambiente, grava-se um projeto vazio padrão.
 - **Validação:** teste de `withoutRoom` (remover o primeiro e o último ambiente, original intacto, resultado válido); no navegador, exemplo colocado em um corredor continua na tela, mas o projeto salvo tem 4 ambientes, sem o exemplo e com o corredor `[1,2,3]`; JSON e CSV exportados sem ele; recarregar não o traz de volta.
 - **Limite:** o que o usuário mudar no exemplo se perde ao recarregar, de propósito.
+
+## 6. Arrastar o ambiente na vista de cima (RF-12a)
+
+- **Decisão:** na vista de cima do pavimento, cada ambiente pode ser arrastado. Ao soltar, o app define o **lado** (pela metade do corredor onde o ponteiro caiu) e a **posição** (deslocamento ao longo do corredor), com encaixe. Os campos de lado e posição continuam existindo e ficam sincronizados.
+- **Como:** `src/plan-drag.js` cuida só dos eventos de ponteiro (mouse e toque) e move o desenho durante o arrasto; nada é recalculado até soltar. `roomXRange` e `snapPosition` (em `floor.js`, puras e testadas) calculam a faixa do ambiente e o encaixe: até 15 cm de encostar em um vizinho do mesmo lado ou de ficar de frente para a porta do lado oposto; sem encaixe, arredonda para 5 cm.
+- **Por quê:** digitar "lado e distância" é o que o usuário de campo menos quer fazer; o resultado visual já está na tela.
+- **Validação:** 3 testes novos (faixa, encaixe, quartos encaixados sem sobreposição); no navegador, com arrasto real: Quarto 02 de 5,4 para 7,95 m; posto do lado de baixo para o de cima, com lado e posição salvos e aviso de sobreposição mantido; nenhum texto selecionado no arrasto.
+- **Limite:** arrastar não impede sobreposição, só avisa (como a digitação). Sem desfazer.
 
 ## Como proteger uma funcionalidade validada
 
