@@ -8,7 +8,7 @@ Protótipo desenvolvido para uso no meu local de trabalho para medir ambientes c
 2. Para testar com dados fictícios, use **Importar projeto** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json). Importar o mesmo arquivo de novo não duplica ambientes nem ligações.
 3. Use **Checklist** para revisar pendências e inconsistências por ambiente. O CSV exporta as cotas e seu estado.
 4. Use **Exportar JSON** para guardar o levantamento. Arquivos com dados operacionais devem ficar fora do repositório.
-5. **Excluir** remove o ambiente ativo e as ligações dele, e cada ligação e AP tem seu próprio botão. **Novo projeto** limpa tudo no navegador, por isso exporte antes. **Abrir exemplo** adiciona uma sala fictícia ao projeto; exclua-a quando terminar.
+5. **Excluir** remove o ambiente ativo e as ligações dele, e cada ligação e AP tem seu próprio botão. **Novo projeto** limpa tudo no navegador, por isso exporte antes. **Abrir exemplo** mostra uma sala fictícia só na tela: ela não é salva nem exportada e some ao recarregar.
 
 ## Demonstrações
 
