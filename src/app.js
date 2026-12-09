@@ -12,14 +12,30 @@ let project = {version:1, rooms:[newRoom('Ambiente 1')]};
 try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = saved; } catch {}
 let selected = 0;
 let step = 0;
+const guidedKey = storageKey+'-guided';
+let guidedCursor = null;
+try {
+ const cursor=JSON.parse(localStorage.getItem(guidedKey));
+ if(Number.isInteger(cursor?.room)&&cursor.room>=0&&cursor.room<project.rooms.length&&
+    Number.isInteger(cursor.step)&&cursor.step>=0&&cursor.step<=steps.length)guidedCursor=cursor;
+} catch {}
 let exampleRoom = null;
 let editingDistance = null;
 let apPosition = null;
 function current() { return project.rooms[selected]; }
 function setStatus(message) { byId('status').textContent = message; }
 function persist() {
- try { localStorage.setItem(storageKey, JSON.stringify(project)); }
- catch { setStatus('O navegador não salvou a sessão. Exporte o projeto para guardar as medidas.'); }
+ try {
+  localStorage.setItem(storageKey, JSON.stringify(project));
+  if(guidedCursor)localStorage.setItem(guidedKey,JSON.stringify(guidedCursor));
+  else localStorage.removeItem(guidedKey);
+  if(guidedActive())byId('guided-storage-error').textContent='';
+ }
+ catch {
+  const message='O navegador não salvou a sessão. Exporte o projeto para guardar as medidas.';
+  setStatus(message);
+  if(guidedActive())byId('guided-storage-error').textContent=message;
+ }
 }
 
 
@@ -262,11 +278,63 @@ function roomModel(draft = null) {
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 275" role="img" aria-label="Modelo tridimensional do ambiente">'+drawing+'</svg>'+
   '<small>Tracejado · linha do forro. '+(doorReady?'Verde · abertura da porta.':'Complete as cotas da porta para ver a abertura.')+'</small>';
 }
+const guideLines={
+ ab:[55,36,225,36],bc:[225,36,225,125],cd:[225,125,55,125],da:[55,125,55,36],ac:[55,36,225,125],
+ offset:[55,125,105,125],door:[105,125,155,125],height:[246,125,246,36],doorHeight:[161,125,161,64]
+};
+function tapeGuide(key){
+ const [x1,y1,x2,y2]=guideLines[key];
+ const front=['offset','door','height','doorHeight'].includes(key);
+ const outline=front?
+  '<path d="M55 125V36H225V125H55M105 125V64H155V125"/><text x="55" y="148">Canto A</text><text x="188" y="148">Piso</text><text x="172" y="28">Forro</text>':
+  '<path d="M55 36H225V125H55Z"/><text x="39" y="32">A</text><text x="235" y="32">B</text><text x="235" y="145">C</text><text x="39" y="145">D</text>';
+ return '<svg viewBox="0 0 280 160" role="img" aria-label="Trajeto da trena destacado em verde"><g fill="#173145" font-family="system-ui" font-size="12">'+outline.replace('<path ','<path fill="none" stroke="#8199a4" stroke-width="2" ')+'</g><line class="tape-stroke" pathLength="1" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#00665b" stroke-width="5" stroke-linecap="round"/><circle cx="'+x1+'" cy="'+y1+'" r="5" fill="#133344"/><circle cx="'+x2+'" cy="'+y2+'" r="5" fill="#00665b"/></svg>';
+}
+function guidedActive(){return byId('measurement-dialog').open;}
+function rememberGuide(){
+ if(!guidedActive())return;
+ guidedCursor={room:selected,step};
+ persist();
+}
+function focusGuide(){
+ if(guidedActive())byId(step===steps.length?'review':'value').focus();
+}
+function startGuide(){
+ if(guidedCursor){selected=guidedCursor.room;step=guidedCursor.step;}
+ else {
+  const first=byId('guided-name-label');
+  if(!first.hidden){
+   const name=byId('guided-name').value.trim();
+   if(!name||name.length>120){
+    setStatus('Informe o nome do primeiro ambiente.');
+    byId('guided-name').focus();return;
+   }
+   current().name=name;
+  }
+  step=nextMeasurementStep(current().measurements);
+ }
+ openArea('rooms');
+ const dialog=byId('measurement-dialog');
+ byId('guided-content').append(byId('wizard'));
+ dialog.showModal();
+ render();rememberGuide();focusGuide();
+}
+byId('guided-start').onclick=startGuide;
+byId('guided-pause').onclick=()=>byId('measurement-dialog').close();
+byId('measurement-dialog').onclose=()=>{
+ byId('wizard-home').append(byId('wizard'));
+ render();
+ byId('guided-start').focus();
+};
 function render() {
  setStatus('');
  byId('room-details').hidden=true;
  byId('room').replaceChildren(...project.rooms.map((r,i)=>new Option(r.name,i)));
  byId('room').value = selected;
+ byId('guided-name-label').hidden=Boolean(guidedCursor)||project.rooms.length!==1||
+  current().name!=='Ambiente 1'||Object.keys(current().measurements).length>0||Boolean(current().notes||current().ap);
+ byId('guided-start').textContent=guidedCursor?'Retomar medição guiada':'Iniciar medições';
+ byId('dialog-room').textContent=current().name;
  const m = current().measurements;
  const panel = byId('wizard');
  if (step === steps.length) {
@@ -275,12 +343,20 @@ function render() {
    const line=document.createElement('div');
    const button=document.createElement('button');
    button.textContent=label+' — '+(m[key] ? m[key].metres.toLocaleString('pt-BR')+' m' : 'Pendente');
-   button.onclick=()=>{step=index; render();};
+   button.onclick=()=>{step=index;render();rememberGuide();focusGuide();};
    line.append(button); byId('review').append(line);
   });
+  if(guidedActive()){
+   const done=document.createElement('button');
+   done.type='button';
+   done.className='primary';
+   done.textContent='Concluir revisão';
+   done.onclick=()=>{guidedCursor=null;persist();byId('measurement-dialog').close();};
+   byId('review').append(done);
+  }
  } else {
   const [key,label,prompt] = steps[step];
-  panel.innerHTML='<small class="step-indicator">Etapa '+(step+1)+' de '+steps.length+'</small><h2>'+label+'</h2><p>'+prompt+'</p><form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="decimal" placeholder="Ex. 3,25" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
+  panel.innerHTML='<small class="step-indicator">Etapa '+(step+1)+' de '+steps.length+'</small><h2>'+label+'</h2><p>'+prompt+'</p>'+(guidedActive()?'<div id="tape-guide" class="tape-guide">'+tapeGuide(key)+'</div><button id="replay-guide" type="button">Repetir animação</button>':'')+'<form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="decimal" placeholder="Ex. 3,25" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
   const showError=error=>{byId('measurement-feedback').textContent=error;byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
@@ -292,11 +368,12 @@ function render() {
    byId('model').innerHTML=roomModel(value);
    showError(error);
   }
+  if(guidedActive())byId('replay-guide').onclick=()=>{byId('tape-guide').innerHTML=tapeGuide(key);};
   byId('value').oninput=feedback;
   byId('back').disabled = step === 0;
   byId('value').value=m[key]?.metres.toString().replace('.',',') ?? '';
-  byId('back').onclick=()=>{step--;render();};
-  byId('reviewNow').onclick=()=>{step=steps.length;render();};
+  byId('back').onclick=()=>{step--;render();rememberGuide();focusGuide();};
+  byId('reviewNow').onclick=()=>{step=steps.length;render();rememberGuide();focusGuide();};
   byId('skip').onclick=()=>{m[key]=null;advance();};
   byId('entry').onsubmit=event=>{
    event.preventDefault();
@@ -323,7 +400,11 @@ function render() {
  loadAP();
  loadLayout();
 }
-function advance(){step++;render();persist();}
+function advance(){
+ step++;
+ if(guidedActive())guidedCursor={room:selected,step};
+ render();persist();focusGuide();
+}
 function download(name,source,type) {
  const url=URL.createObjectURL(new Blob([source],{type}));
  const link=document.createElement('a');link.href=url;link.download=name;link.click();
