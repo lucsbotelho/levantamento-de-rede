@@ -58,3 +58,24 @@ export function floorScene(frames,item){
  }
  return {faces,marks,outlines,rooms,barriers};
 }
+
+/** Faixa que o ambiente ocupa ao longo do corredor, em metros: `[mínimo, máximo]`. `null` se ele ainda não pode ser desenhado. */
+export function roomXRange(room,side,at,face){
+ const frame=roomFrame(room,side,at,face);
+ if(!frame)return null;
+ const xs=frame.points.map(p=>p[0]);
+ return [Math.min(...xs),Math.max(...xs)];
+}
+
+/**
+ * Posição (`at`) final de um ambiente arrastado. Encaixa quando está a até `threshold` m de:
+ * - encostar em um vizinho do mesmo lado (`others`, faixas já posicionadas), pelos dois lados;
+ * - ficar de frente para a porta de um ambiente do lado oposto (`doorAts`).
+ * Sem encaixe, arredonda para múltiplos de `step`. `self` é a faixa do ambiente com `at = 0`.
+ */
+export function snapPosition(at,self,others,doorAts=[],threshold=0.15,step=0.05){
+ const candidates=[...doorAts,...others.flatMap(([low,high])=>[high-self[0],low-self[1]])];
+ const best=candidates.map(candidate=>({candidate,gap:Math.abs(candidate-at)}))
+  .filter(item=>item.gap<=threshold).sort((a,b)=>a.gap-b.gap)[0];
+ return Math.round((best?best.candidate:Math.round(at/step)*step)*100)/100;
+}

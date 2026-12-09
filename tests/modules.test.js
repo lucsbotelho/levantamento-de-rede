@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { parseProject } from '../src/project.ts';
-import { roomFrame, floorScene } from '../src/floor.js';
+import { roomFrame, floorScene, roomXRange, snapPosition } from '../src/floor.js';
 import { linkBudget, radiusFor } from '../src/wifi.js';
 import { fieldCSV, fieldRows } from '../src/field.js';
 
@@ -88,4 +88,38 @@ test('fieldRows: pendente, registrada e a revisar', () => {
  assert.equal(fieldRows(room)[0].status, 'Revisar', 'ab incompatível com a diagonal de 9 m');
  assert.equal(fieldRows(room)[3].status, 'Pendente');
  assert.equal(fieldRows({ name: 'y', measurements: { ab: { metres: 4, method: 'trena' } } })[0].status, 'Registrada');
+});
+
+// --- Arrastar no corredor: faixa do ambiente e encaixe ---
+
+test('roomXRange: a faixa acompanha a posição e tem a largura da parede A–B', () => {
+ const room = demo('Rede-Demo-Enlace.json').rooms[1];
+ const [low, high] = roomXRange(room, -1, 0, 0);
+ assert.ok(near(high - low, 5), 'a parede A–B do quarto tem 5 m (a diagonal da demo é arredondada)');
+ assert.ok(low <= 0 && high >= 0, 'o centro da porta (at=0) cai dentro da faixa');
+ const [shiftedLow] = roomXRange(room, -1, 3, 0);
+ assert.ok(near(shiftedLow - low, 3, 1e-9), 'mover a porta 3 m move a faixa 3 m');
+ assert.equal(roomXRange({ name: 'x', measurements: {} }, -1, 0, 0), null);
+});
+
+test('snapPosition: encosta nos vizinhos, alinha com a porta da frente e arredonda', () => {
+ const self = [-1, 4];                        // ambiente de 5 m com o centro da porta a 1 m da borda
+ const neighbour = [[-4, 1]];                 // vizinho já posicionado do mesmo lado
+ assert.equal(snapPosition(1.9, self, neighbour), 2, 'quase encostando à direita do vizinho: encaixa em 2');
+ assert.equal(snapPosition(-7.9, self, neighbour), -8, 'quase encostando à esquerda do vizinho: encaixa em -8');
+ assert.equal(snapPosition(1.5, self, neighbour), 1.5, 'longe de tudo: só arredonda');
+ assert.equal(snapPosition(1.52, self, neighbour), 1.5, 'arredonda para múltiplos de 5 cm');
+ assert.equal(snapPosition(3.1, self, [], [3]), 3, 'porta quase de frente para a do lado oposto');
+ assert.equal(snapPosition(3.5, self, [], [3]), 3.5, 'fora do limite não encaixa');
+ assert.equal(snapPosition(2.08, self, neighbour, [2.1]), 2.1, 'com dois candidatos, vence o mais próximo');
+ assert.equal(snapPosition(2.02, self, neighbour, [2.1]), 2);
+});
+
+test('snapPosition: dois quartos de 5 m encaixados nunca se sobrepõem', () => {
+ const room = demo('Rede-Demo-Enlace.json').rooms[1];
+ const self = roomXRange(room, -1, 0, 0);
+ const first = roomXRange(room, -1, 0, 0);
+ const at = snapPosition(5.07, self, [first]);
+ const second = roomXRange(room, -1, at, 0);
+ assert.ok(near(second[0], first[1]), 'o segundo começa onde o primeiro termina (até 1 cm, pelo arredondamento da posição)');
 });

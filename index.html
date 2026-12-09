@@ -98,7 +98,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 #corridor-form small { display: block; }
 #corridor-rooms fieldset { margin: 0 0 10px; }
 #corridor-rooms button { margin-bottom: 8px; }
-#floor-plan-2d svg { height: auto; background: #f4f7fa; border-radius: 10px; }
+#floor-plan-2d svg { height: auto; background: #f4f7fa; border-radius: 10px; touch-action: none; user-select: none; }
 .distance-card button { margin: 4px 8px 0 0; }
 .connection-form { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
 .connection-form h3, #floor-plan h3 { margin-top: 0; }
@@ -194,6 +194,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <h3>Vista de cima</h3>
 <p id="floor-note" class="plan-state" role="status"></p>
 <div id="floor-plan-2d"></div>
+<p class="plan-state">Arraste um ambiente para mudar a posição ou o lado do corredor. Ele encaixa nos vizinhos e nas portas em frente.</p>
 <h3>Prévia 3D</h3>
 <div id="floor-model" class="viewport-3d"></div>
 <details class="view-details"><summary>Ajustes da vista</summary>
