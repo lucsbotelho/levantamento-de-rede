@@ -105,6 +105,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 #field-list h3 { font-size: 1rem; margin: 0; }
 #field-list .capacity-group > .row { justify-content: space-between; gap: 10px; }
 #field-complete, #field-export { margin-top: 14px; }
+#floor-note[data-pending="true"] { padding: 10px 12px; border-radius: 9px; border: 1px solid #e4be8e; color: #713a15; background: #fff4e5; }
 </style>
 <main>
 <header class="site-header">
@@ -207,8 +208,8 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 </form>
 <div>
 <h3>Prévia da passagem</h3>
-<div id="floor-model" class="viewport-3d"></div>
 <p id="floor-note" class="plan-state" role="status"></p>
+<div id="floor-model" class="viewport-3d"></div>
 <details class="view-details"><summary>Ajustes da vista</summary>
 <div class="row floor-controls">
 <label>Inclinação<input id="floor-x" type="range" min="-180" max="180" value="55"></label>

@@ -972,22 +972,36 @@ function renderFloor(){
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
  byId('link-result').textContent='Monte o pavimento para selecionar um AP e um ponto.';
- if(!validLayout(item,project.rooms.length)){note.textContent='Escolha ambientes diferentes e confira as medidas informadas.';return;}
+ const pending=message=>{
+  note.setAttribute('data-pending','true');
+  note.textContent=message;
+  return false;
+ };
+ if(!validLayout(item,project.rooms.length))return pending('Escolha ambientes diferentes e confira as medidas informadas.');
  const first=roomFrame(project.rooms[item.first],-1,0,0);
- if(!first){note.textContent='Complete o contorno, a porta A–B e a altura do forro do ambiente de referência.';return;}
+ if(!first)return pending('Para desenhar '+roomLabel(item.first)+', complete o contorno, a porta A–B e a altura do forro.');
  const missing=[];
  if(item.gap===null)missing.push('largura do espaço entre as paredes');
  if(item.height===null)missing.push('altura do trecho');
- if(item.second!==null && item.shift===null)missing.push('quanto a segunda porta está para o lado');
  if(item.kind==='porta' && item.second===null)missing.push('segundo ambiente');
- let second=null;
- if(item.second!==null && item.gap!==null && item.shift!==null){
-  second=roomFrame(project.rooms[item.second],1,item.shift,item.gap);
-  if(!second)missing.push('contorno, porta A–B e forro do segundo ambiente');
+ let second=null, secondIssue='';
+ if(item.second!==null){
+  const name=roomLabel(item.second);
+  if(item.gap===null)secondIssue='Para mostrar '+name+', informe a largura do espaço entre as paredes.';
+  else if(item.shift===null)secondIssue='Para mostrar '+name+', '+(side==='left'||side==='right'
+   ? 'informe a distância para o lado.'
+   : 'escolha a posição da outra porta: de frente, à esquerda ou à direita.');
+  else {
+   second=roomFrame(project.rooms[item.second],1,item.shift,item.gap);
+   if(!second)secondIssue='Para mostrar '+name+', complete o contorno, a porta A–B e a altura do forro desse ambiente.';
+  }
  }
  model.append(drawFloor(floorScene(first,second,item)));
- note.textContent=missing.length?'Montagem parcial. Falta informar: '+missing.join(', ')+'.':
-  'Portas em verde e APs em azul. A porta A–B de cada ambiente está voltada para o trecho intermediário.';
+ if(secondIssue)return pending(secondIssue);
+ if(missing.length)return pending('Montagem parcial. Falta informar: '+missing.join(', ')+'.');
+ note.setAttribute('data-pending','false');
+ note.textContent='Portas em verde e APs em azul.';
+ return true;
 }
 for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height','floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('layout-form').onsubmit=event=>{
@@ -995,9 +1009,9 @@ byId('layout-form').onsubmit=event=>{
  const item=readLayout();
  if(!validLayout(item,project.rooms.length)){setStatus('Escolha ambientes diferentes e confira as medidas.');return;}
  project.layout=item;
- setStatus('Montagem salva no projeto.');
+ const complete=renderFloor();
+ setStatus(complete?'Montagem salva no projeto.':'Montagem parcial salva. Veja na prévia o que falta preencher.');
  persist();
- renderFloor();
 };
 byId('room-heat').onchange=refreshModel;
 byId('floor-heat').onchange=renderFloor;
