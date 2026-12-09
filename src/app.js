@@ -568,6 +568,7 @@ byId('example').onclick=()=>{
  step=steps.length;
  render();
  persist();
+ setStatus('Exemplo adicionado ao projeto. Use Excluir quando terminar de olhar.');
 };
 function resumeMeasurement(index){
  selected=index;
@@ -598,6 +599,37 @@ byId('room-details').onsubmit=event=>{
  persist();
 };
 byId('room').onchange=()=>{selected=Number(byId('room').value);step=current().measurements.ab ? steps.length : 0;render();};
+byId('new-project').onclick=()=>{
+ if(!confirm('Começar um projeto novo? O atual será apagado deste navegador. Exporte antes para guardá-lo.'))return;
+ project={version:1,rooms:[newRoom('Ambiente 1')]};
+ selected=step=0;
+ guidedCursor=reviewEdit=exampleRoom=apPosition=linkPoint=null;
+ render();persist();
+ setStatus('Projeto novo criado.');
+};
+byId('delete-room').onclick=()=>{
+ if(!confirm('Excluir "'+roomLabel(selected)+'" e as ligações dele? Não dá para desfazer.'))return;
+ const i=selected,shift=n=>n>i?n-1:n;
+ if(project.rooms.length===1)project={version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity};
+ else{
+  project.rooms.splice(i,1);
+  project.distances=(project.distances??[]).filter(d=>d.from!==i&&d.to!==i).map(d=>({...d,from:shift(d.from),to:shift(d.to)}));
+  const l=project.layout;
+  if(l?.first===i)delete project.layout;
+  else if(l)project.layout={...l,first:shift(l.first),second:l.second===null||l.second===i?null:shift(l.second)};
+ }
+ selected=Math.min(shift(i),project.rooms.length-1);
+ guidedCursor=null;
+ step=current().measurements.ab?steps.length:0;
+ render();persist();
+ setStatus('Ambiente excluído.');
+};
+byId('ap-remove').onclick=()=>{
+ if(!current().ap||!confirm('Remover o AP deste ambiente?'))return;
+ delete current().ap;
+ render();persist();
+ setStatus('AP removido.');
+};
 byId('save').onclick=()=>download('Rede-projeto.json',serializeProject(project),'application/json');
 byId('open').onclick=()=>byId('file').click();
 byId('file').onchange=async()=>{
@@ -605,8 +637,15 @@ byId('file').onchange=async()=>{
  if (!file) return;
  try {
   const incoming=parseProject(await file.text());
-  selected=project.rooms.length;
-  project.rooms.push(...incoming.rooms);
+  const before=project.rooms.length;
+  const roomKey=r=>JSON.stringify([r.name,r.measurements,r.notes,r.ap]);
+  const known=new Map(project.rooms.map((r,i)=>[roomKey(r),i]));
+  const map=incoming.rooms.map(r=>{
+   const k=roomKey(r);
+   if(!known.has(k)){project.rooms.push(r);known.set(k,project.rooms.length-1);}
+   return known.get(k);
+  });
+  selected=map[0];
   if(incoming.capacity){
    project.capacity??=[];
    const seen=new Set(project.capacity.map(capacityKey));
@@ -615,14 +654,21 @@ byId('file').onchange=async()=>{
     if(!seen.has(key)){project.capacity.push(item);seen.add(key);}
    }
   }
-  project.distances=[...(project.distances??[]),...(incoming.distances??[]).map(item=>({
-   ...item,from:item.from+selected,to:item.to+selected
-  }))];
-  if (incoming.layout) project.layout={...incoming.layout,first:incoming.layout.first+selected,
-   second:incoming.layout.second===null?null:incoming.layout.second+selected};
+  project.distances??=[];
+  const seenDistance=new Set(project.distances.map(d=>JSON.stringify(d)));
+  for(const item of incoming.distances??[]){
+   const next={...item,from:map[item.from],to:map[item.to]};
+   const k=JSON.stringify(next);
+   if(next.from!==next.to&&!seenDistance.has(k)){seenDistance.add(k);project.distances.push(next);}
+  }
+  const keptLayout=Boolean(incoming.layout&&project.layout);
+  if (incoming.layout&&!project.layout) project.layout={...incoming.layout,first:map[incoming.layout.first],
+   second:incoming.layout.second===null?null:map[incoming.layout.second]};
   step=current().measurements.ab ? steps.length : 0;
   render();
-  setStatus(incoming.layout?'Ambientes e montagem importados.':'Ambientes importados.');
+  const added=project.rooms.length-before;
+  setStatus((added?added+' ambiente(s) importado(s).':'Nada novo: esses ambientes já estavam no projeto.')+
+   (keptLayout?' A montagem atual foi mantida.':''));
   persist();
  } catch {setStatus('Arquivo inválido ou versão incompatível.');}
 };
@@ -679,6 +725,7 @@ function readAP() {
 function renderAP() {
  const map=byId('ap-map'),summary=byId('ap-summary'),points=geometry(current().measurements);
  byId('ap-save').disabled=!points;
+ byId('ap-remove').disabled=!current().ap;
  if(!points){map.textContent='Conclua as quatro paredes e a diagonal para posicionar o AP.';summary.textContent='';return;}
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
  const minX=Math.min(...xs),minY=Math.min(...ys);
@@ -767,7 +814,16 @@ function renderDistances() {
   position.type='button';
   position.textContent='Posicionar no 3D';
   position.onclick=()=>openDistanceLayout(item);
-  row.append(title,description,position,edit,drawing);
+  const remove=document.createElement('button');
+  remove.type='button';
+  remove.textContent='Excluir';
+  remove.onclick=()=>{
+   if(!confirm('Excluir a ligação '+title.textContent+'?'))return;
+   project.distances.splice(index,1);
+   clearDistanceForm();persist();
+   setStatus('Ligação excluída.');
+  };
+  row.append(title,description,position,edit,remove,drawing);
   list.append(row);
  });
 }

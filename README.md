@@ -4,10 +4,11 @@ Protótipo desenvolvido para uso no meu local de trabalho para medir ambientes c
 
 ## Uso
 
-1. Abra [Rede-Levantamento.html](Rede-Levantamento.html) no Chrome ou Edge.
-2. Para testar com dados fictícios, use **Importar ambientes** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json).
-3. Use **Checklist de campo** para revisar pendências e inconsistências por ambiente. O CSV exporta as cotas e seu estado.
-4. Use **Exportar projeto** para guardar o levantamento em JSON. Arquivos com dados operacionais devem ficar fora do repositório.
+1. Abra o `index.html` gerado em `dist/` (veja **Desenvolvimento**) no Chrome ou Edge. É um arquivo único: funciona offline e pode ser copiado para o celular. A cada push, o GitHub também publica esse arquivo como artefato do CI, com o nome `Rede-Levantamento`.
+2. Para testar com dados fictícios, use **Importar projeto** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json). Importar o mesmo arquivo de novo não duplica ambientes nem ligações.
+3. Use **Checklist** para revisar pendências e inconsistências por ambiente. O CSV exporta as cotas e seu estado.
+4. Use **Exportar JSON** para guardar o levantamento. Arquivos com dados operacionais devem ficar fora do repositório.
+5. **Excluir** remove o ambiente ativo e as ligações dele, e cada ligação e AP tem seu próprio botão. **Novo projeto** limpa tudo no navegador, por isso exporte antes. **Abrir exemplo** adiciona uma sala fictícia ao projeto; exclua-a quando terminar.
 
 ## Demonstrações
 
@@ -60,4 +61,4 @@ npm test
 npm run dev
 ```
 
-O núcleo de validação, geometria e leitura do projeto está em `src/project.ts`. A interface existente roda em `src/app.js` e consome esse núcleo. O HTML autônomo da raiz continua disponível para o piloto de campo. `npm run build` verifica os tipos e monta a versão web em `dist/`.
+O núcleo de validação, geometria e leitura do projeto está em `src/project.ts`. A interface existente roda em `src/app.js` e consome esse núcleo. `npm run build` verifica os tipos e gera `dist/index.html`, um arquivo único com script e estilo embutidos, que abre direto no navegador sem servidor. Essa é a única fonte do HTML autônomo; não edite cópias à mão.
