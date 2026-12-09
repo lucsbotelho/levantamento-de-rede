@@ -158,6 +158,20 @@ export function validCorridor(item: any,count: number) {
   new Set(item.rooms.map((e: any)=>e.room)).size===item.rooms.length);
 }
 
+/**
+ * Cópia do projeto sem o ambiente `index`: descarta as ligações dele, tira-o dos corredores e reindexa o resto.
+ * Não altera o projeto recebido. Usar só com projeto já migrado por `upgradeProject`.
+ */
+export function withoutRoom<T extends SurveyProject>(project: T, index: number): T {
+ const shift=(n: number)=>n>index?n-1:n;
+ const copy: T={...project,rooms:project.rooms.filter((_,i)=>i!==index)};
+ if(project.distances)copy.distances=(project.distances as any[]).filter(d=>d.from!==index&&d.to!==index)
+  .map(d=>({...d,from:shift(d.from),to:shift(d.to)}));
+ if(project.corridors)copy.corridors=project.corridors.map(c=>({...c,
+  rooms:c.rooms.filter(e=>e.room!==index).map(e=>({...e,room:shift(e.room)}))}));
+ return copy;
+}
+
 /** Lista de corredores válida: cada um válido e nenhum ambiente em mais de um corredor. */
 export function validCorridors(list: any,count: number) {
  if(!Array.isArray(list)||!list.every((item: any)=>validCorridor(item,count)))return false;

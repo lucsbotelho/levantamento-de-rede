@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { geometry, measurementError, parseProject, previewMeasurement, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject } from '../src/project.ts';
+import { geometry, measurementError, parseProject, previewMeasurement, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject, withoutRoom, valid } from '../src/project.ts';
 
 const demos = new URL('../demos/', import.meta.url);
 const measure = metres => ({metres, method: 'trena'});
@@ -100,4 +100,21 @@ test('vários corredores: cada ambiente em no máximo um', () => {
  assert.deepEqual(parseProject(serializeProject(p)).corridors,[a,b]);
  p.corridors = [a,{...b,rooms:[room(1,0)]}];
  assert.throws(()=>parseProject(serializeProject(p)),/inválido/);
+});
+
+test('withoutRoom remove um ambiente e reindexa ligações e corredores sem alterar o original', () => {
+ const p = upgradeProject(parseProject(readFileSync(new URL('Rede-Demo-Corredor.json',demos),'utf8')));
+ const before = JSON.stringify(p);
+ // ambientes: 0 Quarto 01, 1 Quarto 02, 2 Posto. Ligações: 0↔1 e 2→0. Corredor: 0 (cima, 0), 1 (cima, 5,4), 2 (baixo, 3).
+ const noFirst = withoutRoom(p, 0);
+ assert.equal(JSON.stringify(p), before, 'o original não muda');
+ assert.deepEqual(noFirst.rooms.map(r => r.name), ['Quarto 02 · demo', 'Posto de enfermagem · demo']);
+ assert.deepEqual(noFirst.distances, [], 'as duas ligações envolviam o ambiente 0');
+ assert.deepEqual(noFirst.corridors[0].rooms, [{room:0,side:-1,at:5.4},{room:1,side:1,at:3}]);
+ assert.ok(valid(noFirst));
+ const noLast = withoutRoom(p, 2);
+ assert.equal(noLast.rooms.length, 2);
+ assert.deepEqual(noLast.distances.map(d => [d.from, d.to]), [[0, 1]], 'a ligação 2→0 sai e a 0↔1 fica');
+ assert.deepEqual(noLast.corridors[0].rooms.map(e => e.room), [0, 1]);
+ assert.ok(valid(noLast));
 });

@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridors, upgradeProject, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridors, upgradeProject, withoutRoom, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
 import {roomFrame, floorScene} from "./floor.js";
@@ -29,6 +29,12 @@ try {
     Number.isInteger(cursor.step)&&cursor.step>=0&&cursor.step<=steps.length)guidedCursor=cursor;
 } catch {}
 let exampleRoom = null;
+/** O exemplo só existe na tela: o projeto que vai para o armazenamento e para os arquivos não o inclui. */
+function stored(){
+ const i=project.rooms.indexOf(exampleRoom);
+ if(i<0)return project;
+ return project.rooms.length===1?{version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity}:withoutRoom(project,i);
+}
 let editingDistance = null;
 let apPosition = null;
 function current() { return project.rooms[selected]; }
@@ -40,7 +46,7 @@ function roomLabel(index){
 function setStatus(message) { byId('status').textContent = message; }
 function persist() {
  try {
-  localStorage.setItem(storageKey, JSON.stringify(project));
+  localStorage.setItem(storageKey, JSON.stringify(stored()));
   if(guidedCursor)localStorage.setItem(guidedKey,JSON.stringify(guidedCursor));
   else localStorage.removeItem(guidedKey);
   if(guidedActive())byId('guided-storage-error').textContent='';
@@ -436,7 +442,7 @@ byId('example').onclick=()=>{
  step=steps.length;
  render();
  persist();
- setStatus('Exemplo adicionado ao projeto. Use Excluir quando terminar de olhar.');
+ setStatus('Exemplo aberto só na tela: ele não é salvo nem exportado. Use Excluir para fechá-lo.');
 };
 function resumeMeasurement(index){
  selected=index;
@@ -480,9 +486,7 @@ byId('delete-room').onclick=()=>{
  const i=selected,shift=n=>n>i?n-1:n;
  if(project.rooms.length===1)project={version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity};
  else{
-  project.rooms.splice(i,1);
-  project.distances=(project.distances??[]).filter(d=>d.from!==i&&d.to!==i).map(d=>({...d,from:shift(d.from),to:shift(d.to)}));
-  for(const c of project.corridors??[])c.rooms=c.rooms.filter(e=>e.room!==i).map(e=>({...e,room:shift(e.room)}));
+  project=withoutRoom(project,i);
  }
  selected=Math.min(shift(i),project.rooms.length-1);
  guidedCursor=null;
@@ -496,7 +500,7 @@ byId('ap-remove').onclick=()=>{
  render();persist();
  setStatus('AP removido.');
 };
-byId('save').onclick=()=>download('Rede-projeto.json',serializeProject(project),'application/json');
+byId('save').onclick=()=>download('Rede-projeto.json',serializeProject(stored()),'application/json');
 byId('open').onclick=()=>byId('file').click();
 byId('file').onchange=async()=>{
  const file=byId('file').files[0];byId('file').value='';
@@ -1183,5 +1187,5 @@ function renderField(){
  byId('field-complete-label').textContent='Ambientes completos ('+complete+')';
 }
 byId('show-field').onclick=()=>{renderField();openArea('field');};
-byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(project.rooms),'text/csv;charset=utf-8');
+byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(stored().rooms),'text/csv;charset=utf-8');
 render();
