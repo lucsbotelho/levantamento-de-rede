@@ -7,7 +7,7 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Decisão:** excluir ambiente, ligação e AP; importar sem duplicar; *Novo projeto*; HTML autônomo gerado pelo build (`vite-plugin-singlefile`, versão fixa); CI com testes, build e artefato.
 - **Por quê:** o usuário não podia desfazer um erro, e importar duas vezes duplicava tudo.
 - **Validação:** testado no navegador (importação repetida, exclusão com reindexação de ligações e montagem); CI verde no GitHub.
-- **Limite conhecido:** *Abrir exemplo* ainda grava a sala fictícia no projeto (há aviso e *Excluir*). Sem desfazer, só confirmação.
+- **Limite conhecido:** sem desfazer, só confirmação. (O exemplo deixou de ser gravado: item 5.)
 
 ## 2. O corredor é o objeto do pavimento (RF-11)
 
@@ -44,6 +44,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Migração:** `upgradeProject` (em `project.ts`, testável) leva `layout` e `corridor` para `corridors`; o corredor migrado se chama "Corredor 1". O `version` segue 1.
 - **Validação:** 2 testes novos (migração e validação entre corredores); no navegador, projeto salvo no formato anterior migrado, importação dupla sem duplicar (1 corredor, 4 ambientes), corredor novo/nome/troca/exclusão, ambiente repetido recusado, e ligação de 4,2 m colocando os Quartos A e B em 0 m e 4,2 m, com a segunda ligação (3 m) colocando o Quarto C em 7,2 m.
 - **Não feito:** pavimento sem corredor (largura 0 já permite quartos encostados); posicionamento automático durante a medição guiada; arrastar no desenho (RF-12a).
+
+## 5. O exemplo existe só na tela (RF-05)
+
+- **Decisão:** *Abrir exemplo* continua adicionando a sala a `project.rooms`, para a interface funcionar normalmente, mas tudo que sai da tela passa por `stored()`, que a remove: o `localStorage`, o JSON exportado e o CSV do checklist.
+- **Por quê:** a sala fictícia era gravada no projeto real e exportada junto.
+- **Como:** `withoutRoom` (em `project.ts`, testável) devolve uma cópia sem o ambiente, descarta as ligações dele e reindexa ligações e corredores. É a mesma função que o botão *Excluir* usa. Se o exemplo for o único ambiente, grava-se um projeto vazio padrão.
+- **Validação:** teste de `withoutRoom` (remover o primeiro e o último ambiente, original intacto, resultado válido); no navegador, exemplo colocado em um corredor continua na tela, mas o projeto salvo tem 4 ambientes, sem o exemplo e com o corredor `[1,2,3]`; JSON e CSV exportados sem ele; recarregar não o traz de volta.
+- **Limite:** o que o usuário mudar no exemplo se perde ao recarregar, de propósito.
 
 ## Como proteger uma funcionalidade validada
 
