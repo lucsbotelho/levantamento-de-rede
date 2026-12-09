@@ -1,0 +1,7 @@
+# Copiado do checkout principal para novas worktrees (só vale para arquivos também ignorados pelo git).
+# Apenas as skills do roteamento; as demais ficam de fora para não duplicar.
+.claude/skills/impeccable/**
+.claude/skills/ui-ux-pro-max/**
+.claude/skills/web-design-guidelines/**
+.claude/skills/webapp-testing/**
+skills-lock.json

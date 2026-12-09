@@ -5,3 +5,7 @@ Rede-projeto*.json
 .env.*
 node_modules/
 dist/
+.claude/skills/
+.claude/worktrees/
+.impeccable/
+/levantamento-de-rede/
