@@ -388,7 +388,13 @@ function render() {
   }
  } else {
   const [key,label,prompt] = steps[step];
-  panel.innerHTML='<small class="step-indicator">Etapa '+(step+1)+' de '+steps.length+'</small><h2>'+label+'</h2><p>'+prompt+'</p>'+(guidedActive()?'<div id="tape-guide" class="tape-guide">'+tapeGuide(key)+'</div><button id="replay-guide" type="button">Repetir animação</button>':'')+'<form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="decimal" placeholder="Ex. 3,25" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
+  const heading=reviewEdit
+   ? '<small class="step-indicator edit-indicator">Editando cota</small>'
+   : '<small class="step-indicator">Etapa '+(step+1)+' de '+steps.length+'</small>';
+  const savedValue=reviewEdit
+   ? '<p class="plan-state">'+(m[key]?'Medida salva: <strong>'+m[key].metres.toLocaleString('pt-BR')+' m</strong>':'Cota pendente')+'</p>'
+   : '';
+  panel.innerHTML=heading+'<h2>'+label+'</h2>' +savedValue+'<p>'+prompt+'</p>'+(guidedActive()?'<div id="tape-guide" class="tape-guide">'+tapeGuide(key)+'</div><button id="replay-guide" type="button">Repetir animação</button>':'')+'<form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="decimal" placeholder="Ex. 3,25" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
   const showError=error=>{byId('measurement-feedback').textContent=error;byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
