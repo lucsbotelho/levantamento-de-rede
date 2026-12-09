@@ -1,0 +1,35 @@
+# Levantamento de Rede
+
+Protótipo desenvolvido para uso no meu local de trabalho para medir ambientes com trena, montar o pavimento e planejar a rede Wi-Fi. O HTML funciona localmente no navegador, sem servidor nem dependências externas.
+
+## Uso
+
+1. Abra [Rede-Levantamento.html](Rede-Levantamento.html) no Chrome ou Edge.
+2. Para testar com dados fictícios, use **Importar ambientes** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json).
+3. Use **Exportar projeto** para guardar o levantamento em JSON. Arquivos com dados operacionais devem ficar fora do repositório.
+
+## Demonstrações
+
+| Exemplo | O que mostra |
+| --- | --- |
+| [Capacidade](demos/Rede-Demo-Capacidade.html) | Demanda de internet e intranet por grupo, pico e reserva. |
+| [Enlace](demos/Rede-Demo-Enlace.html) | Estimativa de sinal do posto ao quarto, com perdas por barreira. |
+| [Pavimento](demos/Rede-Demo-Pavimento-3D.html) | Maquete 3D com corredor, portas, APs e cobertura no piso. |
+| [Ambientes](demos/Rede-Demo-Ambientes-3D.html) | Croquis e vistas individuais. |
+| [Wi-Fi](demos/Rede-Demo-WiFi.html) | Posicionamento do AP e cobertura estimada por ambiente. |
+
+As demos são cópias autônomas de etapas diferentes. Para trabalhar com a versão atual, abra o HTML da raiz. Para executar um HTML baixado do GitHub, abra a cópia local no navegador.
+
+## Escopo do protótipo
+
+- Levantamento guiado, planta cotada, vista frontal, maquete 3D e exportação do croqui em SVG.
+- Montagem de dois ambientes e do trecho intermediário, cadastro de AP e mapa de calor por ambiente.
+- Orçamento de enlace por ponto, com perdas ajustáveis por parede e porta.
+- Estimativa de capacidade por grupo, com demanda de internet, intranet e margem de pico.
+
+## Próximas etapas
+
+1. Testar um setor com medidas reais e comparar o sinal previsto com leituras em campo.
+2. Montar pavimentos com vários ambientes e aplicar perdas por obstáculos ao mapa contínuo.
+3. Vincular grupos aos ambientes e APs e ampliar as exportações da planta e do inventário. O Packet Tracer entra na topologia lógica.
+4. Validar o fluxo Android–Windows e preparar os instaladores.

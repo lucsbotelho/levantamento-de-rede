@@ -1,0 +1,5 @@
+dados-reais/
+Rede-projeto*.json
+*.local.json
+.env
+.env.*
