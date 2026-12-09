@@ -24,8 +24,8 @@ Análise do estado do projeto em 09/12/2026 (branch `main` + trabalho recente da
 | A1 | Todo ambiente é um quadrilátero com uma única porta, sempre na parede A–B. Sala em L, vários acessos e janelas não cabem. | `steps` em `src/project.ts` |
 | A2 | Não há como excluir ambiente, ligação nem AP. O botão **Abrir exemplo** grava a sala fictícia dentro do projeto real, e ela é exportada junto. | `src/app.js` (`example`, `persist`) |
 | A3 | Importar o mesmo JSON duas vezes duplica todos os ambientes. A importação também sobrescreve a montagem (`layout`) existente. | `byId('file').onchange` |
-| A4 | O pavimento só guarda **um par** de ambientes (`project.layout` é um objeto único). O último commit precisou explicar por que o segundo ambiente não aparece. | `renderFloor`, `readLayout` |
-| A5 | A distância cadastrada em **Ligações** não alimenta o **Pavimento 3D**: o usuário mede e digita de novo (largura, deslocamento, altura). | `openDistanceLayout` |
+| A4 | O pavimento só guarda **um par** de ambientes (`project.layout` é um objeto único). O último commit precisou explicar por que o segundo ambiente não aparece. Veja também A14. | `renderFloor`, `readLayout` |
+| A5 | A distância cadastrada em **Ligações** não alimenta o **Pavimento 3D**: o usuário mede e digita de novo (largura, deslocamento, altura). Veja RF-12. | `openDistanceLayout` |
 | A6 | Formulário de Wi-Fi exige EIRP, GHz, dBm e perda adicional. Capacidade exige simultaneidade e Mb/s por dispositivo. Sem modelos prontos nem explicação. | `index.html` seções `wifi` e `capacity` |
 | A7 | Wi-Fi e capacidade não se ligam: nada diz quantos APs um setor precisa nem se o link aguenta a demanda. | `renderCapacity`, `renderAP` |
 | A8 | As seis abas têm o mesmo peso. Não há "próximo passo", nem indicação do que falta no projeto como um todo. | `.workspace-nav` |
@@ -34,6 +34,7 @@ Análise do estado do projeto em 09/12/2026 (branch `main` + trabalho recente da
 | A11 | Só existe salvamento no navegador e exportação manual. Limpar dados do navegador apaga o levantamento. | `persist` |
 | A12 | Duas fontes de verdade: `Rede-Levantamento.html` (1699 linhas) e `src/app.js`. O README também descreve botões que já mudaram ("Importar ambientes", "Exportar projeto"). | raiz, `README.md` |
 | A13 | Sem CI, sem lint, sem testes de interface. Só `project.ts` tem cobertura. | `tests/`, ausência de `.github/` |
+| A14 | **O modelo do pavimento é "dois ambientes de frente um para o outro, com um vão no meio".** O primeiro ambiente fica sempre de um lado (`roomFrame(…, -1, …)`) e o segundo sempre do lado oposto (`+1`). Não existe corredor com ambientes enfileirados, nem quarto ao lado de quarto, nem dois quartos abrindo para o mesmo lado do corredor. O seletor "O que há à frente da porta A–B?" (corredor, parede, espaço aberto, porta) descreve o vão entre dois quartos, e não o corredor real. Um JSON com quartos lado a lado não pode ser montado pela interface. Achado em 09/12/2026 a partir de capturas de tela do próprio usuário. | `roomFrame`, `floorScene`, `readLayout` |
 
 ## O que significa "facilitar para o usuário"
 
@@ -70,8 +71,16 @@ Prioridade: **P0** (corrige perda de dados ou bloqueio), **P1** (maior ganho de 
 
 ### Ligações e pavimento
 
-- **RF-11 (P1)** Ligar **Ligações** ao **Pavimento 3D**: ao salvar uma ligação, pré-preencher a montagem e perguntar só o que falta (por exemplo, a largura do corredor). [1, 3]
-- **RF-12 (P1)** Suportar **vários pares** de ambientes no mesmo pavimento (`layout` como lista) e encaixá-los automaticamente a partir das ligações. [1]
+- **RF-11 (P0)** **Modelo de corredor.** O corredor passa a ser o objeto principal do pavimento. Cada ambiente é encaixado nele com três informações: **lado** (esquerdo ou direito), **posição ao longo do corredor** (distância desde uma referência, como o início do corredor ou o ambiente anterior) e **porta** (qual abertura do ambiente dá para o corredor). Os campos do corredor são comprimento, largura e altura. [1, 2, 3]
+  - *Critérios de aceitação:*
+    1. É possível montar **dois ou mais quartos lado a lado no mesmo lado do corredor**, com as portas abrindo para ele.
+    2. É possível montar quartos **nos dois lados** do corredor, de frente ou deslocados entre si.
+    3. A vista de cima e o 3D mostram as portas na face que dá para o corredor, nunca nas faces internas entre dois quartos.
+    4. Uma parede (ou espessura de parede) entre dois quartos vizinhos é um valor opcional, e não um tipo de "corredor".
+    5. Os arquivos de `demos/` com quartos lado a lado podem ser abertos e editados pela interface, sem editar o JSON à mão.
+    6. O seletor "O que há à frente da porta A–B?" deixa de existir. A pergunta passa a ser "Em que lado do corredor está este quarto, e a quantos metros do início?".
+- **RF-12 (P0)** **Ligações e pavimento unificados.** As "Ligações" deixam de ser uma aba separada e passam a ser a **forma de preencher o corredor**: a distância medida entre as portas já define a posição do quarto no corredor, e o programa pergunta só o que falta (a largura do corredor, por exemplo). Quando houver mais de um corredor ou um pavimento sem corredor, permitir vários grupos no mesmo projeto (`layout` como lista). [1, 3]
+- **RF-12a (P1)** **Escolher a posição tocando no desenho.** Em vez de "esquerda / direita / distância", o usuário arrasta o quarto ao longo do corredor e o programa converte em metros, com encaixe nas portas. [1]
 - **RF-13 (P1)** Quando algo impede o desenho (segundo ambiente sem medidas, por exemplo), mostrar um **botão que leva ao campo faltante**, em vez de apenas uma mensagem. [3]
 
 ### Wi-Fi e capacidade
@@ -103,7 +112,7 @@ Prioridade: **P0** (corrige perda de dados ou bloqueio), **P1** (maior ganho de 
 - **RNF-03 (P1)** Dividir `src/app.js` em módulos (`medicao`, `ligacoes`, `pavimento`, `wifi`, `capacidade`, `exportacao`) e migrar para TypeScript. Eliminar as variáveis globais compartilhadas (`step`, `selected`, `pickLink`).
 - **RNF-04 (P1)** Testes para a lógica hoje sem cobertura (capacidade, orçamento de enlace, montagem do pavimento, importação com mesclagem, normalização de medidas) e ao menos um teste de interface com Playwright cobrindo o fluxo "medir um ambiente → exportar".
 - **RNF-05 (P1)** CI no GitHub Actions: `npm ci`, `npm test`, `npm run build` em cada PR.
-- **RNF-06 (P1)** Versionar o formato do JSON com migração (`version: 1 → 2`) em vez de recusar arquivos antigos, para acomodar RF-08, RF-12 e RF-17.
+- **RNF-06 (P1)** Versionar o formato do JSON com migração (`version: 1 → 2`) em vez de recusar arquivos antigos, para acomodar RF-08, RF-11, RF-12 e RF-17. A migração converte o `layout` atual (par de ambientes com vão) em um corredor com um ambiente de cada lado, e os testes de ida e volta de `demos/*.json` continuam valendo.
 - **RNF-07 (P2)** Padronizar a entrada numérica (um componente só, com `inputmode="decimal"` e vírgula) e centralizar a formatação `pt-BR`.
 - **RNF-08 (P2)** Linter e formatação (ESLint + Prettier) e revisão de acessibilidade com leitor de tela nos modais de medição.
 - **RNF-09 (P2)** Privacidade: manter `dados-reais/` e `Rede-projeto*.json` fora do repositório (já no `.gitignore`) e avisar no app que o projeto fica só no aparelho.
@@ -111,6 +120,7 @@ Prioridade: **P0** (corrige perda de dados ou bloqueio), **P1** (maior ganho de 
 ## Ordem sugerida
 
 1. **Primeiro, sem perder dados:** RF-04, RF-05, RF-19, RF-20, RNF-01, RNF-02.
-2. **Depois, menos esforço por medida:** RF-06, RF-07, RF-01, RF-02, RF-03, RF-11, RF-13.
-3. **Em seguida, o que torna o resultado útil:** RF-08, RF-12, RF-14, RF-15, RF-16, RF-21, RF-22, RF-24, RNF-03 a RNF-06.
-4. **Evolução:** RF-09, RF-10, RF-17, RF-18, RF-23, RF-25, RF-26.
+2. **Em paralelo, o modelo do pavimento (é a base do resto):** RF-11, RF-12, RNF-06. Sem isso, o 3D e o Wi-Fi do pavimento não representam o que existe no local.
+3. **Depois, menos esforço por medida:** RF-06, RF-07, RF-01, RF-02, RF-03, RF-13.
+4. **Em seguida, o que torna o resultado útil:** RF-08, RF-12a, RF-14, RF-15, RF-16, RF-21, RF-22, RF-24, RNF-03 a RNF-06.
+5. **Evolução:** RF-09, RF-10, RF-17, RF-18, RF-23, RF-25, RF-26.
