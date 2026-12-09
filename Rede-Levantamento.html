@@ -9,7 +9,14 @@
 <main><header><h1>Levantamento de Rede</h1><p>Planejamento de rede · Medição guiada com trena</p></header>
 <section><label>Ambiente<select id="room"></select></label><div class="row"><button id="add">Adicionar ambiente</button><button id="example">Abrir exemplo preenchido</button><button id="save">Exportar projeto</button><button id="open">Importar ambientes</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 <form id="add-room" hidden><label>Nome do ambiente<input id="room-name" required maxlength="120"></label><button class="primary">Criar ambiente</button> <button type="button" id="cancel-room">Cancelar</button></form></section>
-<nav class="row" aria-label="Área de trabalho"><button id="show-rooms" type="button" aria-pressed="true">Ambientes</button><button id="show-distances" type="button" aria-pressed="false">Distâncias entre ambientes</button><button id="show-wifi" type="button" aria-pressed="false">Planejamento Wi-Fi</button><button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button><button id="show-capacity" type="button" aria-pressed="false">Capacidade</button></nav>
+<nav class="row" aria-label="Área de trabalho"><button id="show-rooms" type="button" aria-pressed="true">Ambientes</button><button id="show-distances" type="button" aria-pressed="false">Distâncias entre ambientes</button><button id="show-wifi" type="button" aria-pressed="false">Planejamento Wi-Fi</button><button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button><button id="show-capacity" type="button" aria-pressed="false">Capacidade</button><button id="show-field" type="button" aria-pressed="false">Checklist de campo</button></nav>
+<section id="field" hidden>
+<h2>Checklist de campo</h2>
+<p>Confira quais ambientes precisam de cotas ou revisão antes de deixar o setor.</p>
+<button id="field-export" type="button">Exportar cotas em CSV</button>
+<div id="field-summary" role="status"></div>
+<div id="field-list"></div>
+</section>
 <section id="floor-plan" hidden>
 <h2>Pavimento 3D</h2>
 <div class="grid">
@@ -496,6 +503,7 @@ function render() {
  byId('model').innerHTML = roomModel();
  byId('svg').disabled = !geometry(m);
  renderDistances();
+ renderField();
  renderCapacity();
  loadAP();
  loadLayout();
@@ -578,7 +586,7 @@ byId('file').onchange=async()=>{
 };
 byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(null,true),'image/svg+xml');
 function openArea(area) {
- for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity']]){
+ for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity'],['field','field']]){
   byId(panel).hidden=name!==area;
   byId('show-'+name).setAttribute('aria-pressed',String(name===area));
  }
@@ -1075,5 +1083,57 @@ byId('capacity-form').onsubmit=event=>{
  byId('capacity-form').reset();
  renderCapacity();persist();
 };
+function fieldRows(room){
+ return steps.map(([key,label],index)=>{
+  const value=room.measurements[key];
+  const issue=value?measurementError(room.measurements,key):'';
+  return {label,index,value,issue,status:value?(issue?'Revisar':'Registrada'):'Pendente'};
+ });
+}
+function renderField(){
+ const list=byId('field-list'),summary=byId('field-summary');
+ list.replaceChildren();
+ const rooms=project.rooms.map(room=>({room,rows:fieldRows(room)}));
+ const complete=rooms.filter(({rows})=>rows.every(row=>row.status==='Registrada')).length;
+ const counts=rooms.flatMap(({rows})=>rows);
+ summary.textContent=complete+' de '+rooms.length+' ambientes com cotas completas · '+
+  counts.filter(row=>row.status==='Pendente').length+' cotas pendentes · '+
+  counts.filter(row=>row.status==='Revisar').length+' cotas com inconsistências.';
+ rooms.forEach(({room,rows},index)=>{
+  const details=document.createElement('details');
+  details.className='capacity-group';
+  const title=document.createElement('summary');
+  const remaining=rows.filter(row=>row.status!=='Registrada');
+  title.textContent=room.name+' · '+(remaining.length?remaining.length+' de '+rows.length+' cotas a conferir':'Cotas completas');
+  details.append(title);
+  const items=document.createElement('ul');
+  for(const row of rows){
+   const item=document.createElement('li'),button=document.createElement('button');
+   button.type='button';
+   button.textContent=row.label+' · '+(row.value?row.value.metres.toLocaleString('pt-BR')+' m · ':'')+row.status;
+   button.onclick=()=>{selected=index;step=row.index;render();openArea('rooms');byId('value').focus();};
+   item.append(button);
+   if(row.issue){
+    const note=document.createElement('small');note.textContent=' '+row.issue;item.append(note);
+   }
+   items.append(item);
+  }
+  details.append(items);list.append(details);
+ });
+}
+function fieldCSV(rooms){
+ const cell=value=>{
+  const raw=String(value??'');
+  const safe=typeof value==='number'?raw.replace('.',','):/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(raw)?"'"+raw:raw;
+  return '"'+safe.replaceAll('"','""')+'"';
+ };
+ const rows=[['Ambiente','Cota','Medida (m)','Estado','Observação']];
+ for(const room of rooms)for(const row of fieldRows(room)){
+  rows.push([room.name,row.label,row.value?.metres??'',row.status,row.issue]);
+ }
+ return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n')+'\r\n';
+}
+byId('show-field').onclick=()=>{renderField();openArea('field');};
+byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(project.rooms),'text/csv;charset=utf-8');
 render();
 </script></html>

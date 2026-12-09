@@ -6,7 +6,8 @@ Protótipo desenvolvido para uso no meu local de trabalho para medir ambientes c
 
 1. Abra [Rede-Levantamento.html](Rede-Levantamento.html) no Chrome ou Edge.
 2. Para testar com dados fictícios, use **Importar ambientes** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json).
-3. Use **Exportar projeto** para guardar o levantamento em JSON. Arquivos com dados operacionais devem ficar fora do repositório.
+3. Use **Checklist de campo** para revisar pendências e inconsistências por ambiente. O CSV exporta as cotas e seu estado.
+4. Use **Exportar projeto** para guardar o levantamento em JSON. Arquivos com dados operacionais devem ficar fora do repositório.
 
 ## Demonstrações
 
@@ -33,3 +34,18 @@ As demos são cópias autônomas de etapas diferentes. Para trabalhar com a vers
 2. Montar pavimentos com vários ambientes e aplicar perdas por obstáculos ao mapa contínuo.
 3. Vincular grupos aos ambientes e APs e ampliar as exportações da planta e do inventário. O Packet Tracer entra na topologia lógica.
 4. Validar o fluxo Android–Windows e preparar os instaladores.
+
+
+## Mensagens de commit
+
+Cada commit novo deve ter um título curto, seguido de duas seções no corpo.
+
+```text
+Título que identifica a mudança
+
+O que foi feito
+- Descreva a mudança entregue e a verificação realizada.
+
+Próximo passo
+- Registre a próxima ação concreta ou indique que não há pendência neste escopo.
+```
