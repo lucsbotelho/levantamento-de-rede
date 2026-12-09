@@ -13,6 +13,7 @@ try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(save
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
+const passageFields=['name','start','end','kind','metres'];
 let guidedCursor = null;
 let reviewEdit = null;
 try {
@@ -300,6 +301,63 @@ function rememberGuide(){
 function focusGuide(){
  if(guidedActive())byId(step===steps.length?'review':'value').focus();
 }
+function showPassage(){
+ const draft=guidedCursor.passage;
+ byId('wizard').hidden=true;
+ byId('guided-passage').hidden=false;
+ byId('passage-error').textContent='';
+ for(const field of passageFields){
+  byId('passage-'+field).value=typeof draft[field]==='string'?draft[field]:field==='kind'?'reta':'';
+ }
+ byId('passage-name').focus();
+}
+function hidePassage(){
+ byId('guided-passage').hidden=true;
+ byId('wizard').hidden=false;
+}
+function beginPassage(){
+ guidedCursor={room:selected,step:steps.length,passage:{}};
+ showPassage();
+ persist();
+}
+byId('guided-passage').oninput=()=>{
+ if(!guidedCursor?.passage)return;
+ for(const field of passageFields)guidedCursor.passage[field]=byId('passage-'+field).value;
+ byId('passage-error').textContent='';
+ persist();
+};
+byId('passage-back').onclick=()=>{
+ delete guidedCursor.passage;
+ hidePassage();
+ render();
+ rememberGuide();
+ focusGuide();
+};
+byId('guided-passage').onsubmit=event=>{
+ event.preventDefault();
+ if(!guidedCursor?.passage)return;
+ const read=field=>byId('passage-'+field).value.trim();
+ const name=read('name');
+ const item={from:selected,to:project.rooms.length,start:read('start'),end:read('end'),kind:read('kind'),metres:previewMeasurement(read('metres'),'distance')};
+ if(!name||name.length>120){
+  byId('passage-error').textContent='Informe o nome do próximo ambiente.';
+  byId('passage-name').focus();
+  return;
+ }
+ if(!validDistance(item,project.rooms.length+1)){
+  byId('passage-error').textContent='Informe os dois pontos e uma distância válida em metros.';
+  return;
+ }
+ project.rooms.push(newRoom(name));
+ (project.distances??=[]).push(item);
+ selected=item.to;
+ step=0;
+ guidedCursor={room:selected,step};
+ hidePassage();
+ render();
+ persist();
+ focusGuide();
+};
 function startGuide(){
  if(guidedCursor){selected=guidedCursor.room;step=guidedCursor.step;}
  else {
@@ -316,7 +374,9 @@ function startGuide(){
  }
  openArea('rooms');
  openMeasurementDialog();
- render();rememberGuide();focusGuide();
+ render();
+ if(guidedCursor?.passage && typeof guidedCursor.passage==='object'){showPassage();return;}
+ rememberGuide();focusGuide();
 }
 function openMeasurementDialog(){
  byId('guided-content').append(byId('wizard'));
@@ -348,6 +408,7 @@ byId('measurement-dialog').oncancel=event=>{
  finishReviewEdit();
 };
 byId('measurement-dialog').onclose=()=>{
+ hidePassage();
  const edit=reviewEdit;
  reviewEdit=null;
  if(edit)step=steps.length;
@@ -379,12 +440,17 @@ function render() {
    line.append(button); byId('review').append(line);
   });
   if(guidedActive()){
-   const done=document.createElement('button');
-   done.type='button';
-   done.className='primary';
-   done.textContent='Concluir revisão';
+   const actions=document.createElement('div');
+   actions.className='row';
+   const next=document.createElement('button'),done=document.createElement('button');
+   next.type=done.type='button';
+   next.className='primary';
+   next.textContent='Medir próximo ambiente';
+   next.onclick=beginPassage;
+   done.textContent='Concluir por agora';
    done.onclick=()=>{guidedCursor=null;persist();byId('measurement-dialog').close();};
-   byId('review').append(done);
+   actions.append(next,done);
+   byId('review').append(actions);
   }
  } else {
   const [key,label,prompt] = steps[step];

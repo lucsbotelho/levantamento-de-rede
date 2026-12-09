@@ -117,6 +117,27 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <div class="row dialog-actions"><strong id="dialog-room"></strong><button id="guided-pause" type="button">Pausar</button></div>
 <p id="guided-storage-error" role="status"></p>
 <div id="guided-content"></div>
+<form id="guided-passage" hidden>
+<h2>Medir a passagem</h2>
+<p>Anote onde a trena começa e onde termina. Se houver curvas, some os trechos do percurso.</p>
+<div class="tape-guide">
+<svg viewBox="0 0 320 130" role="img" aria-label="Trajeto ilustrativo da trena entre dois ambientes">
+<g fill="none" stroke="#8199a4" stroke-width="2">
+<path d="M118 50V22H26V91H118V69M202 50V22H294V91H202V69"/>
+</g>
+<line class="tape-stroke" pathLength="1" x1="111" y1="59" x2="209" y2="59" stroke="#00665b" stroke-width="5" stroke-linecap="round"/>
+<circle cx="111" cy="59" r="5" fill="#133344"/><circle cx="209" cy="59" r="5" fill="#00665b"/>
+<g text-anchor="middle" fill="#173145" font-size="12" font-family="system-ui"><text x="75" y="113">Origem</text><text x="245" y="113">Próximo ambiente</text></g>
+</svg>
+</div>
+<label>Nome do próximo ambiente<input id="passage-name" required maxlength="120" placeholder="Ex. Quarto 02"></label>
+<label>Ponto de partida<input id="passage-start" required maxlength="120" placeholder="Ex. Centro da porta do posto"></label>
+<label>Ponto de chegada<input id="passage-end" required maxlength="120" placeholder="Ex. Borda esquerda da porta do quarto"></label>
+<label>Tipo de medida<select id="passage-kind"><option value="reta">Linha reta</option><option value="percurso">Percurso medido</option></select></label>
+<label>Distância em metros<input id="passage-metres" inputmode="decimal" required placeholder="Ex. 2,40" aria-describedby="passage-error"></label>
+<p id="passage-error" role="status"></p>
+<div class="row"><button class="primary">Salvar passagem e medir ambiente</button><button id="passage-back" type="button">Voltar à revisão</button></div>
+</form>
 </dialog>
 <section class="room-toolbar" aria-label="Ambiente ativo">
 <label>Ambiente ativo<select id="room"></select></label>
@@ -375,6 +396,7 @@ try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(save
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
+const passageFields=['name','start','end','kind','metres'];
 let guidedCursor = null;
 let reviewEdit = null;
 try {
@@ -662,6 +684,63 @@ function rememberGuide(){
 function focusGuide(){
  if(guidedActive())byId(step===steps.length?'review':'value').focus();
 }
+function showPassage(){
+ const draft=guidedCursor.passage;
+ byId('wizard').hidden=true;
+ byId('guided-passage').hidden=false;
+ byId('passage-error').textContent='';
+ for(const field of passageFields){
+  byId('passage-'+field).value=typeof draft[field]==='string'?draft[field]:field==='kind'?'reta':'';
+ }
+ byId('passage-name').focus();
+}
+function hidePassage(){
+ byId('guided-passage').hidden=true;
+ byId('wizard').hidden=false;
+}
+function beginPassage(){
+ guidedCursor={room:selected,step:steps.length,passage:{}};
+ showPassage();
+ persist();
+}
+byId('guided-passage').oninput=()=>{
+ if(!guidedCursor?.passage)return;
+ for(const field of passageFields)guidedCursor.passage[field]=byId('passage-'+field).value;
+ byId('passage-error').textContent='';
+ persist();
+};
+byId('passage-back').onclick=()=>{
+ delete guidedCursor.passage;
+ hidePassage();
+ render();
+ rememberGuide();
+ focusGuide();
+};
+byId('guided-passage').onsubmit=event=>{
+ event.preventDefault();
+ if(!guidedCursor?.passage)return;
+ const read=field=>byId('passage-'+field).value.trim();
+ const name=read('name');
+ const item={from:selected,to:project.rooms.length,start:read('start'),end:read('end'),kind:read('kind'),metres:previewMeasurement(read('metres'),'distance')};
+ if(!name||name.length>120){
+  byId('passage-error').textContent='Informe o nome do próximo ambiente.';
+  byId('passage-name').focus();
+  return;
+ }
+ if(!validDistance(item,project.rooms.length+1)){
+  byId('passage-error').textContent='Informe os dois pontos e uma distância válida em metros.';
+  return;
+ }
+ project.rooms.push(newRoom(name));
+ (project.distances??=[]).push(item);
+ selected=item.to;
+ step=0;
+ guidedCursor={room:selected,step};
+ hidePassage();
+ render();
+ persist();
+ focusGuide();
+};
 function startGuide(){
  if(guidedCursor){selected=guidedCursor.room;step=guidedCursor.step;}
  else {
@@ -678,7 +757,9 @@ function startGuide(){
  }
  openArea('rooms');
  openMeasurementDialog();
- render();rememberGuide();focusGuide();
+ render();
+ if(guidedCursor?.passage && typeof guidedCursor.passage==='object'){showPassage();return;}
+ rememberGuide();focusGuide();
 }
 function openMeasurementDialog(){
  byId('guided-content').append(byId('wizard'));
@@ -710,6 +791,7 @@ byId('measurement-dialog').oncancel=event=>{
  finishReviewEdit();
 };
 byId('measurement-dialog').onclose=()=>{
+ hidePassage();
  const edit=reviewEdit;
  reviewEdit=null;
  if(edit)step=steps.length;
@@ -741,12 +823,17 @@ function render() {
    line.append(button); byId('review').append(line);
   });
   if(guidedActive()){
-   const done=document.createElement('button');
-   done.type='button';
-   done.className='primary';
-   done.textContent='Concluir revisão';
+   const actions=document.createElement('div');
+   actions.className='row';
+   const next=document.createElement('button'),done=document.createElement('button');
+   next.type=done.type='button';
+   next.className='primary';
+   next.textContent='Medir próximo ambiente';
+   next.onclick=beginPassage;
+   done.textContent='Concluir por agora';
    done.onclick=()=>{guidedCursor=null;persist();byId('measurement-dialog').close();};
-   byId('review').append(done);
+   actions.append(next,done);
+   byId('review').append(actions);
   }
  } else {
   const [key,label,prompt] = steps[step];
