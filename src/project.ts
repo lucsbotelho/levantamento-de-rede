@@ -14,11 +14,29 @@ export const featureNames={corredor:'Corredor',parede:'Parede',espaco:'Espaço a
 
 export type MeasurementKey = typeof steps[number][0];
 export type Measurements = Partial<Record<MeasurementKey, {metres: number; method: 'trena'} | null>>;
+/**
+ * Um ambiente encaixado no corredor.
+ * - `room`: índice em `rooms`.
+ * - `side`: -1 = lado de cima na vista de cima, 1 = lado de baixo.
+ * - `at`: metros do início do corredor até o centro da porta A–B do ambiente.
+ *   `null` enquanto o usuário não informou.
+ */
+export interface CorridorRoom { room: number; side: -1 | 1; at: number | null }
+
+/**
+ * O corredor é o objeto principal do pavimento. Os ambientes ficam nos dois lados,
+ * com a porta A–B voltada para ele. Ambientes do mesmo lado ficam lado a lado.
+ * `width` é a largura entre as paredes e `height`, o pé-direito. Ambos `null` até serem informados.
+ */
+export interface Corridor { width: number | null; height: number | null; rooms: CorridorRoom[] }
+
 export interface SurveyProject {
  version: 1;
  rooms: Array<{name: string; measurements: Measurements; notes?: string; ap?: unknown}>;
  distances?: unknown[];
+ /** Modelo antigo (um par de ambientes de frente). Arquivos novos usam `corridor`. */
  layout?: unknown;
+ corridor?: Corridor;
  capacity?: unknown[];
 }
 
@@ -36,6 +54,7 @@ export function valid(project: any): project is SurveyProject {
  return project?.version === 1 && Array.isArray(project.rooms) && project.rooms.length > 0 &&
  (project.capacity===undefined || Array.isArray(project.capacity) && project.capacity.every(validCapacity)) &&
  (project.layout===undefined || validLayout(project.layout,project.rooms.length)) &&
+ (project.corridor===undefined || validCorridor(project.corridor,project.rooms.length)) &&
  (project.distances === undefined || Array.isArray(project.distances) &&
   project.distances.every((item: unknown)=>validDistance(item,project.rooms.length))) &&
  project.rooms.every((room: any) => (room?.ap===undefined || validAP(room.ap)) && typeof room?.name === 'string' && room.name.trim() &&
@@ -125,6 +144,24 @@ export function validLayout(item: any,count: number) {
  return Boolean(item && Object.hasOwn(featureNames,item.kind) && index(item.first) &&
   (item.second===null||(index(item.second)&&item.second!==item.first)) &&
   optional(item.gap,0,200)&&optional(item.shift,-200,200)&&optional(item.height,.01,30));
+}
+
+export function validCorridor(item: any,count: number) {
+ const optional=(n: number|null,min: number,max: number)=>n===null||(Number.isFinite(n)&&n>=min&&n<=max);
+ return Boolean(item && optional(item.width,0,200) && optional(item.height,.01,30) && Array.isArray(item.rooms) &&
+  item.rooms.every((e: any)=>Number.isInteger(e?.room)&&e.room>=0&&e.room<count&&(e.side===-1||e.side===1)&&optional(e.at,-200,200)) &&
+  new Set(item.rooms.map((e: any)=>e.room)).size===item.rooms.length);
+}
+
+/**
+ * Converte o modelo antigo (primeiro ambiente de um lado, segundo do lado oposto, com um vão)
+ * em um corredor com um ambiente de cada lado. O desenho resultante é idêntico ao antigo.
+ * O tipo do vão (`kind`) deixa de existir: o vão passa a ser sempre o corredor.
+ */
+export function layoutToCorridor(layout: {first: number; second: number|null; gap: number|null; shift: number|null; height: number|null}): Corridor {
+ const rooms: CorridorRoom[]=[{room:layout.first,side:-1,at:0}];
+ if(layout.second!==null&&layout.shift!==null)rooms.push({room:layout.second,side:1,at:layout.shift});
+ return {width:layout.gap,height:layout.height,rooms};
 }
 
 export function validCapacity(item: any){

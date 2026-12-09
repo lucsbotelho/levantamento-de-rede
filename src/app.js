@@ -1,4 +1,4 @@
-import {steps, featureNames, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validLayout, validCapacity, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridor, layoutToCorridor, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 'use strict';
 const byId = id => document.getElementById(id);
 
@@ -9,7 +9,12 @@ const storageKey = 'rede-levantamento-v1';
 
 
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
-try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = saved; } catch {}
+try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgrade(saved); } catch {}
+/** Converte o modelo antigo de montagem (`layout`) em corredor. Roda ao carregar e ao importar. */
+function upgrade(p){
+ if(p.layout){p.corridor??=layoutToCorridor(p.layout);delete p.layout;}
+ return p;
+}
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
@@ -614,9 +619,8 @@ byId('delete-room').onclick=()=>{
  else{
   project.rooms.splice(i,1);
   project.distances=(project.distances??[]).filter(d=>d.from!==i&&d.to!==i).map(d=>({...d,from:shift(d.from),to:shift(d.to)}));
-  const l=project.layout;
-  if(l?.first===i)delete project.layout;
-  else if(l)project.layout={...l,first:shift(l.first),second:l.second===null||l.second===i?null:shift(l.second)};
+  const c=project.corridor;
+  if(c)c.rooms=c.rooms.filter(e=>e.room!==i).map(e=>({...e,room:shift(e.room)}));
  }
  selected=Math.min(shift(i),project.rooms.length-1);
  guidedCursor=null;
@@ -661,9 +665,10 @@ byId('file').onchange=async()=>{
    const k=JSON.stringify(next);
    if(next.from!==next.to&&!seenDistance.has(k)){seenDistance.add(k);project.distances.push(next);}
   }
-  const keptLayout=Boolean(incoming.layout&&project.layout);
-  if (incoming.layout&&!project.layout) project.layout={...incoming.layout,first:map[incoming.layout.first],
-   second:incoming.layout.second===null?null:map[incoming.layout.second]};
+  upgrade(incoming);
+  const keptLayout=Boolean(incoming.corridor&&project.corridor?.rooms.length);
+  const corridor=incoming.corridor&&{...incoming.corridor,rooms:incoming.corridor.rooms.map(e=>({...e,room:map[e.room]}))};
+  if(corridor&&!project.corridor?.rooms.length&&validCorridor(corridor,project.rooms.length))project.corridor=corridor;
   step=current().measurements.ab ? steps.length : 0;
   render();
   const added=project.rooms.length-before;
@@ -836,7 +841,7 @@ function clearDistanceForm(){
 byId('show-rooms').onclick=()=>openArea('rooms');
 byId('show-distances').onclick=()=>openArea('distances');
 byId('show-wifi').onclick=()=>openArea('wifi');
-byId('show-floor').onclick=()=>{openArea('floor');renderFloor();};
+byId('show-floor').onclick=()=>{openArea('floor');loadLayout();};
 byId('distance-new').onclick=()=>{
  clearDistanceForm();
  byId('distance-form-title').textContent='Nova ligação';
@@ -863,48 +868,92 @@ byId('distance-form').onsubmit=event=>{
  persist();
 };
 
-function openDistanceLayout(distance){
- const from=byId('layout-first'),to=byId('layout-second');
- const samePair=Number(from.value)===distance.from && to.value!=='' && Number(to.value)===distance.to;
- if(!samePair){
-  from.value=String(distance.from);
-  to.value=String(distance.to);
-  byId('layout-kind').value='corredor';
-  for(const key of ['gap','shift','height','side'])byId('layout-'+key).value='';
-  linkPoint=null;
+/**
+ * Corredor do pavimento. É criado vazio na primeira vez que o usuário o usa e fica em `project.corridor`.
+ * Cada ambiente do corredor tem lado (-1 cima, 1 baixo) e posição da porta em metros (ver `Corridor` em project.ts).
+ */
+function ensureCorridor(){return project.corridor??={width:null,height:null,rooms:[]};}
+/** Lê um campo numérico; vazio ou fora da faixa vira `null` (o projeto nunca guarda valor inválido). */
+const inRange=(raw,min,max)=>{const n=raw===''?NaN:Number(raw);return n>=min&&n<=max?n:null;};
+/** Sugere lado e posição de um ambiente a partir de uma ligação medida com um ambiente já posicionado. */
+function suggestPlacement(index,corridor){
+ for(const d of project.distances??[]){
+  const other=d.from===index?d.to:d.to===index?d.from:-1;
+  const placed=corridor.rooms.find(e=>e.room===other&&e.at!==null);
+  if(placed)return {side:placed.side,at:Math.round((placed.at+d.metres)*100)/100,from:roomLabel(other),metres:d.metres};
  }
- openArea('floor');
- const help=byId('layout-from-distance');
- help.textContent='Distância anotada: '+distance.metres.toLocaleString('pt-BR')+
-  ' m. Para o desenho, meça a largura entre as paredes e quanto a segunda porta está para o lado.';
- help.hidden=false;
+ return {side:-1,at:corridor.rooms.length?null:0};
+}
+function addToCorridor(index){
+ const corridor=ensureCorridor(),suggestion=suggestPlacement(index,corridor);
+ corridor.rooms.push({room:index,side:suggestion.side,at:suggestion.at});
+ return suggestion;
+}
+function corridorChanged(){
+ linkPoint=null;
+ byId('layout-from-distance').hidden=true;
  renderFloor();
- byId('layout-gap').focus();
+ persist();
+}
+/** "Posicionar no 3D" nas Ligações: coloca os dois ambientes no corredor, usando a distância medida como sugestão. */
+function openDistanceLayout(distance){
+ const corridor=ensureCorridor();
+ const hints=[distance.from,distance.to].filter(i=>!corridor.rooms.some(e=>e.room===i)).map(addToCorridor).filter(s=>s.from);
+ openArea('floor');
+ loadLayout();
+ persist();
+ const help=byId('layout-from-distance');
+ help.textContent='Ligação de '+distance.metres.toLocaleString('pt-BR')+' m. '+(hints.length
+  ? 'A posição foi sugerida por ela. Confira o lado e o sentido.'
+  : 'Informe o lado e a posição de cada ambiente no corredor.');
+ help.hidden=false;
 }
 function loadLayout(){
  byId('layout-from-distance').hidden=true;
- const item=project.layout;
- for(const [id,includeEmpty] of [['layout-first',false],['layout-second',true]]) {
-  byId(id).replaceChildren(...(includeEmpty?[new Option('Sem segundo ambiente','')]:[]),
-   ...project.rooms.map((room,index)=>new Option(roomLabel(index),String(index))));
- }
- byId('layout-first').value=String(item?.first??selected);
- byId('layout-second').value=item?.second==null?'':String(item.second);
- byId('layout-kind').value=item?.kind??'corredor';
- for(const key of ['gap','height'])byId('layout-'+key).value=item?.[key]??'';
- const shift=item?.shift;
- byId('layout-side').value=shift==null?'':shift===0?'aligned':shift<0?'left':'right';
- byId('layout-shift').value=shift==null||shift===0?'':Math.abs(shift);
+ byId('corridor-width').value=project.corridor?.width??'';
+ byId('corridor-height').value=project.corridor?.height??'';
+ renderCorridorRooms();
  renderFloor();
 }
-function readLayout(){
- const value=id=>byId('layout-'+id).value;
- const number=id=>value(id)===''?null:Number(value(id));
- const second=number('second'), side=value('side'), amount=number('shift');
- const shift=second===null||side===''||amount===null&&side!=='aligned'?null:
-  side==='aligned'?0:amount<0?NaN:side==='left'?-amount:amount;
- return {first:number('first'),second,kind:value('kind'),gap:number('gap'),shift,height:number('height')};
+function renderCorridorRooms(){
+ const rooms=project.corridor?.rooms??[];
+ const field=(text,control)=>{const label=document.createElement('label');label.append(text,control);return label;};
+ byId('corridor-rooms').replaceChildren(...rooms.map((entry,n)=>{
+  const row=document.createElement('fieldset');
+  const pick=document.createElement('select'),side=document.createElement('select'),at=document.createElement('input'),remove=document.createElement('button');
+  pick.append(...project.rooms.map((_,i)=>new Option(roomLabel(i),String(i))));
+  pick.value=String(entry.room);
+  side.append(new Option('Lado de cima',-1),new Option('Lado de baixo',1));
+  side.value=String(entry.side);
+  Object.assign(at,{type:'number',min:-200,max:200,step:.01,placeholder:'Ex. 3,50',value:entry.at??''});
+  remove.type='button';
+  remove.textContent='Remover do corredor';
+  pick.onchange=()=>{
+   const index=Number(pick.value);
+   if(rooms.some(e=>e!==entry&&e.room===index)){pick.value=String(entry.room);setStatus('Esse ambiente já está no corredor.');return;}
+   entry.room=index;corridorChanged();
+  };
+  side.onchange=()=>{entry.side=Number(side.value);corridorChanged();};
+  at.oninput=()=>{entry.at=inRange(at.value,-200,200);corridorChanged();};
+  remove.onclick=()=>{rooms.splice(n,1);renderCorridorRooms();corridorChanged();};
+  row.append(field('Ambiente',pick),field('Em que lado do corredor?',side),field('Posição da porta (m desde o início do corredor)',at),remove);
+  return row;
+ }));
 }
+byId('corridor-form').onsubmit=event=>event.preventDefault();
+for(const key of ['width','height'])byId('corridor-'+key).oninput=()=>{
+ ensureCorridor()[key]=key==='width'?inRange(byId('corridor-width').value,0,200):inRange(byId('corridor-height').value,.01,30);
+ corridorChanged();
+};
+byId('corridor-add').onclick=()=>{
+ const corridor=ensureCorridor();
+ const free=corridor.rooms.some(e=>e.room===selected)?project.rooms.findIndex((_,i)=>!corridor.rooms.some(e=>e.room===i)):selected;
+ if(free===-1){setStatus('Todos os ambientes já estão no corredor. Crie outro ambiente para adicioná-lo.');return;}
+ const suggestion=addToCorridor(free);
+ renderCorridorRooms();
+ corridorChanged();
+ setStatus(suggestion.from?'Posição sugerida pela ligação com '+suggestion.from+' ('+suggestion.metres.toLocaleString('pt-BR')+' m). Confira o lado e o sentido.':'');
+};
 function roomFrame(room,side,centre,face){
  const corners=geometry(room.measurements);
  const m=room.measurements;
@@ -925,7 +974,8 @@ function roomFrame(room,side,centre,face){
  const apPoint=local?place(local):null;
  return {points:corners.map(place),door,height,top,apPoint,ap,apName:ap?.name,name:room.name};
 }
-function floorScene(first,second,item){
+/** Cena 3D do pavimento: ambientes nos dois lados do corredor (`item.width` x `item.height`). */
+function floorScene(frames,item){
  const faces=[], marks=[], outlines=[], rooms=[], barriers=[];
  const polygon=(points,fill)=>faces.push({points,fill});
  const edge=(a,b,low,high,fill)=>polygon([[...a,low],[...b,low],[...b,high],[...a,high]],fill);
@@ -946,19 +996,17 @@ function floorScene(first,second,item){
   marks.push({point:[...centre,.02],text:room.name});
   if(room.apPoint)marks.push({point:[...room.apPoint,room.height],text:room.apName,ap:true});
  }
- if(first)addRoom(first,'#d4ede9');
- if(second)addRoom(second,'#dce9f8');
- if(first && item.gap!==null && item.height!==null){
-  const xs=[...first.points,...(second?.points??[])].map(p=>p[0]);
-  const left=Math.min(...xs),right=Math.max(...xs),gap=item.gap;
+ for(const frame of frames)addRoom(frame,frame.side<0?'#d4ede9':'#dce9f8');
+ if(frames.length && item.width!==null && item.height!==null){
+  const xs=frames.flatMap(f=>f.points).map(p=>p[0]);
+  const left=Math.min(...xs),right=Math.max(...xs),gap=item.width;
   if(gap>0)polygon([[left,0,0],[right,0,0],[right,gap,0],[left,gap,0]],'#f2dfbf');
-  if(item.kind==='parede'){edge([left,gap],[right,gap],0,item.height,'#a694897f');barriers.push({a:[left,gap],b:[right,gap],height:item.height});}
-  if(item.kind==='corredor' && gap>0){
+  if(gap>0){
    barriers.push(...[left,right].map(x=>({a:[x,0],b:[x,gap],height:item.height})));
    edge([left,0],[left,gap],0,item.height,'#dfc9a673');
    edge([right,0],[right,gap],0,item.height,'#dfc9a673');
   }
-  if(gap>0)marks.push({point:[(left+right)/2,gap/2,.02],text:featureNames[item.kind]+' · '+gap.toLocaleString('pt-BR')+' m'});
+  if(gap>0)marks.push({point:[(left+right)/2,gap/2,.02],text:'Corredor · '+gap.toLocaleString('pt-BR')+' m'});
  }
  return {faces,marks,outlines,rooms,barriers};
 }
@@ -1020,55 +1068,75 @@ function drawFloor(scene){
  };
  return view;
 }
+/** Vista de cima do corredor: mostra de que lado cada ambiente está e para onde as portas abrem. */
+function planView(frames,corridor){
+ const esc=text=>String(text).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
+ const width=corridor.width??0;
+ const xs=frames.flatMap(f=>f.points.map(p=>p[0])),ys=[0,width,...frames.flatMap(f=>f.points.map(p=>p[1]))];
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+ const W=420,H=230,pad=26,scale=Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad)/((y1-y0)||1));
+ const P=([x,y])=>[pad+(x-x0)*scale,pad+(y-y0)*scale];
+ const list=points=>points.map(p=>P(p).map(n=>n.toFixed(1)).join(',')).join(' ');
+ const view=document.createElementNS(svgNS,'svg');
+ view.setAttribute('viewBox','0 0 '+W+' '+H);
+ view.setAttribute('role','img');
+ view.setAttribute('aria-label','Vista de cima do corredor com os ambientes e as portas');
+ const text=(x,y,content,size=12,fill='#173448')=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-family="system-ui" font-size="'+size+'" fill="'+fill+'">'+esc(content)+'</text>';
+ view.innerHTML=(width>0?'<polygon points="'+list([[x0,0],[x1,0],[x1,width],[x0,width]])+'" fill="#f2dfbf"/>':'')+
+  frames.map(f=>{
+   const [mx,my]=P(f.points.reduce(([x,y],[a,b])=>[x+a/4,y+b/4],[0,0]));
+   return '<polygon points="'+list(f.points)+'" fill="'+(f.side<0?'#d4ede9':'#dce9f8')+'" stroke="#486575" stroke-width="1.5"/>'+
+    '<polyline points="'+list(f.door)+'" stroke="#00786a" stroke-width="5" fill="none"/>'+
+    text(mx,my,f.name.length>24?f.name.slice(0,23)+'…':f.name);
+  }).join('')+text(60,13,'Lado de cima',11,'#476274')+text(60,H-5,'Lado de baixo',11,'#476274');
+ return view;
+}
+/**
+ * Monta a prévia do corredor a partir de `project.corridor`.
+ * Devolve `true` quando está completo e `false` quando falta algo, que é explicado em `#floor-note`.
+ */
 function renderFloor(){
- const item=readLayout(), model=byId('floor-model'), note=byId('floor-note');
- byId('layout-door-position').hidden=item.second===null;
- const side=byId('layout-side').value;
- byId('layout-shift-label').hidden=item.second===null||!['left','right'].includes(side);
+ const corridor=project.corridor, model=byId('floor-model'), note=byId('floor-note');
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
- byId('link-result').textContent='Monte o pavimento para selecionar um AP e um ponto.';
+ byId('floor-plan-2d').replaceChildren();
+ byId('link-result').textContent='Monte o corredor para selecionar um AP e um ponto.';
  const pending=message=>{
   note.setAttribute('data-pending','true');
   note.textContent=message;
   return false;
  };
- if(!validLayout(item,project.rooms.length))return pending('Escolha ambientes diferentes e confira as medidas informadas.');
- const first=roomFrame(project.rooms[item.first],-1,0,0);
- if(!first)return pending('Para desenhar '+roomLabel(item.first)+', complete o contorno, a porta A–B e a altura do forro.');
- const missing=[];
- if(item.gap===null)missing.push('largura do espaço entre as paredes');
- if(item.height===null)missing.push('altura do trecho');
- if(item.kind==='porta' && item.second===null)missing.push('segundo ambiente');
- let second=null, secondIssue='';
- if(item.second!==null){
-  const name=roomLabel(item.second);
-  if(item.gap===null)secondIssue='Para mostrar '+name+', informe a largura do espaço entre as paredes.';
-  else if(item.shift===null)secondIssue='Para mostrar '+name+', '+(side==='left'||side==='right'
-   ? 'informe a distância para o lado.'
-   : 'escolha a posição da outra porta: de frente, à esquerda ou à direita.');
-  else {
-   second=roomFrame(project.rooms[item.second],1,item.shift,item.gap);
-   if(!second)secondIssue='Para mostrar '+name+', complete o contorno, a porta A–B e a altura do forro desse ambiente.';
-  }
+ if(!corridor?.rooms.length)return pending('Adicione os ambientes ao corredor.');
+ const issues=[], frames=[];
+ for(const entry of corridor.rooms){
+  const name=roomLabel(entry.room);
+  if(entry.at===null){issues.push(name+': informe a posição da porta no corredor.');continue;}
+  if(entry.side>0&&corridor.width===null)continue;
+  const frame=roomFrame(project.rooms[entry.room],entry.side,entry.at,entry.side<0?0:corridor.width);
+  if(!frame){issues.push(name+': complete o contorno, a porta A–B e a altura do forro.');continue;}
+  frames.push({...frame,side:entry.side});
  }
- model.append(drawFloor(floorScene(first,second,item)));
- if(secondIssue)return pending(secondIssue);
- if(missing.length)return pending('Montagem parcial. Falta informar: '+missing.join(', ')+'.');
+ for(const side of [-1,1]){
+  const row=frames.filter(f=>f.side===side).map(f=>{
+   const xs=f.points.map(p=>p[0]);
+   return {name:f.name,min:Math.min(...xs),max:Math.max(...xs)};
+  }).sort((a,b)=>a.min-b.min);
+  row.forEach((item,i)=>{
+   if(i&&item.min<row[i-1].max-1e-6)issues.push(row[i-1].name+' e '+item.name+' se sobrepõem no lado de '+(side<0?'cima':'baixo')+'. Confira as posições.');
+  });
+ }
+ if(corridor.width===null)issues.push('Falta a largura do corredor.');
+ if(corridor.height===null)issues.push('Falta a altura do corredor.');
+ if(frames.length){
+  model.append(drawFloor(floorScene(frames,corridor)));
+  byId('floor-plan-2d').append(planView(frames,corridor));
+ }
+ if(issues.length)return pending(issues.join(' '));
  note.setAttribute('data-pending','false');
  note.textContent='Portas em verde e APs em azul.';
  return true;
 }
-for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height','floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
-byId('layout-form').onsubmit=event=>{
- event.preventDefault();
- const item=readLayout();
- if(!validLayout(item,project.rooms.length)){setStatus('Escolha ambientes diferentes e confira as medidas.');return;}
- project.layout=item;
- const complete=renderFloor();
- setStatus(complete?'Montagem salva no projeto.':'Montagem parcial salva. Veja na prévia o que falta preencher.');
- persist();
-};
+for(const id of ['floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('room-heat').onchange=refreshModel;
 byId('floor-heat').onchange=renderFloor;
 byId('floor-reset').onclick=()=>{
@@ -1139,13 +1207,6 @@ function renderLink(scene){
 byId('link-pick').onclick=()=>setPick(!pickLink);
 byId('link-clear').onclick=()=>{linkPoint=null;setPick(false);renderFloor();};
 for(const id of ['ap','height','gain','wall','door'])byId('link-'+id).oninput=renderFloor;
-for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height']){
- byId(id).oninput=()=>{
-  if(id==='layout-first'||id==='layout-second')byId('layout-from-distance').hidden=true;
-  linkPoint=null;
-  renderFloor();
- };
-}
 
 function capacityKey(item){
  return JSON.stringify([item.name.trim(),item.count,item.peak,item.internet,item.intranet]);

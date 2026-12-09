@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "rooms": [
+    {
+      "name": "Quarto 01 · demo",
+      "measurements": {
+        "ab": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.403,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.4,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.2,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.8,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-01 · demo 6 GHz",
+        "frequency": 5.975,
+        "eirp": 15,
+        "target": -67,
+        "loss": 20,
+        "x": 0.38,
+        "y": 0.45
+      }
+    },
+    {
+      "name": "Quarto 02 · demo",
+      "measurements": {
+        "ab": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.403,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.4,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.2,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.8,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-02 · demo 6 GHz",
+        "frequency": 5.975,
+        "eirp": 15,
+        "target": -67,
+        "loss": 20,
+        "x": 0.38,
+        "y": 0.45
+      }
+    },
+    {
+      "name": "Posto de enfermagem · demo",
+      "measurements": {
+        "ab": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 3,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 3,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.65,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 0.9,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.7,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-03 · demo 5 GHz",
+        "frequency": 5.18,
+        "eirp": 15,
+        "target": -67,
+        "loss": 20,
+        "x": 0.36,
+        "y": 0.42
+      }
+    }
+  ],
+  "distances": [
+    {
+      "from": 0,
+      "to": 1,
+      "start": "Centro da porta do quarto 01",
+      "end": "Centro da porta do quarto 02",
+      "kind": "reta",
+      "metres": 5.4
+    },
+    {
+      "from": 2,
+      "to": 0,
+      "start": "Centro da porta do posto",
+      "end": "Centro da porta do quarto 01",
+      "kind": "reta",
+      "metres": 3.84
+    }
+  ],
+  "corridor": {
+    "width": 2.4,
+    "height": 2.7,
+    "rooms": [
+      {
+        "room": 0,
+        "side": -1,
+        "at": 0
+      },
+      {
+        "room": 1,
+        "side": -1,
+        "at": 5.4
+      },
+      {
+        "room": 2,
+        "side": 1,
+        "at": 3
+      }
+    ]
+  },
+  "capacity": [
+    {
+      "name": "Pacientes · cenário fictício de 102 leitos",
+      "count": 102,
+      "peak": 60,
+      "internet": 3,
+      "intranet": 0
+    },
+    {
+      "name": "Equipe · cenário fictício",
+      "count": 30,
+      "peak": 50,
+      "internet": 0.5,
+      "intranet": 2
+    }
+  ]
+}
