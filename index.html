@@ -110,7 +110,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <main>
 <header class="site-header">
 <div><h1>Levantamento de Rede</h1><p>Medição guiada com trena</p></div>
-<div class="row"><button id="open" type="button">Importar projeto</button><button id="save" type="button">Exportar JSON</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<div class="row"><button id="open" type="button">Importar projeto</button><button id="save" type="button">Exportar JSON</button><button id="new-project" type="button">Novo projeto</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 </header>
 <nav class="row workspace-nav" aria-label="Área de trabalho">
 <button id="show-rooms" type="button" aria-pressed="true">Ambientes</button>
@@ -153,7 +153,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 </dialog>
 <section id="room-toolbar" class="room-toolbar" aria-label="Ambiente ativo">
 <label>Ambiente ativo<select id="room"></select></label>
-<div id="room-actions" class="row room-actions"><button id="add" type="button">Novo ambiente</button><button id="edit-room" type="button">Editar</button><button id="resume-room" class="primary" type="button">Retomar medição</button><button id="example" type="button">Abrir exemplo</button></div>
+<div id="room-actions" class="row room-actions"><button id="add" type="button">Novo ambiente</button><button id="edit-room" type="button">Editar</button><button id="delete-room" type="button">Excluir</button><button id="resume-room" class="primary" type="button">Retomar medição</button><button id="example" type="button">Abrir exemplo</button></div>
 <form id="add-room" hidden><label>Nome do ambiente<input id="room-name" required maxlength="120"></label><button class="primary">Criar ambiente</button> <button type="button" id="cancel-room">Cancelar</button></form>
 <form id="room-details" hidden>
 <label>Nome do ambiente<input id="edit-room-name" required maxlength="120"></label>
@@ -253,7 +253,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <label>EIRP em dBm<input id="ap-eirp" type="number" min="-30" max="60" step="0.1" placeholder="Consulte a ficha técnica" required></label>
 <label>Sinal mínimo em dBm<input id="ap-target" type="number" min="-110" max="-20" step="0.1" value="-67" required></label>
 <label>Perda adicional estimada em dB<input id="ap-loss" type="number" min="0" max="80" step="0.1" value="0" required></label>
-<button id="ap-save" class="primary">Salvar AP</button>
+<button id="ap-save" class="primary">Salvar AP</button> <button id="ap-remove" type="button">Remover AP</button>
 </form><div>
 <div id="ap-map"></div><p id="ap-summary" class="plan-state"></p>
 <p class="plan-state">Estimativa em espaço livre com margem fixa. Considere separadamente paredes, antena, cliente e medição no setor.</p>

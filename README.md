@@ -5,9 +5,10 @@ Protótipo desenvolvido para uso no meu local de trabalho para medir ambientes c
 ## Uso
 
 1. Abra [Rede-Levantamento.html](Rede-Levantamento.html) no Chrome ou Edge.
-2. Para testar com dados fictícios, use **Importar ambientes** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json).
-3. Use **Checklist de campo** para revisar pendências e inconsistências por ambiente. O CSV exporta as cotas e seu estado.
-4. Use **Exportar projeto** para guardar o levantamento em JSON. Arquivos com dados operacionais devem ficar fora do repositório.
+2. Para testar com dados fictícios, use **Importar projeto** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json). Importar o mesmo arquivo de novo não duplica ambientes nem ligações.
+3. Use **Checklist** para revisar pendências e inconsistências por ambiente. O CSV exporta as cotas e seu estado.
+4. Use **Exportar JSON** para guardar o levantamento. Arquivos com dados operacionais devem ficar fora do repositório.
+5. **Excluir** remove o ambiente ativo e as ligações dele, e cada ligação e AP tem seu próprio botão. **Novo projeto** limpa tudo no navegador, por isso exporte antes. **Abrir exemplo** adiciona uma sala fictícia ao projeto; exclua-a quando terminar.
 
 ## Demonstrações
 
