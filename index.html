@@ -94,6 +94,10 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 .tape-stroke { stroke-dasharray: 1; stroke-dashoffset: 0; animation: extend-tape 1s ease-out both; }
 @keyframes extend-tape { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .tape-stroke { animation: none; } }
+.layout-guide { height: auto; max-height: 195px; display: block; }
+#layout-form fieldset { margin: 0 0 12px; }
+#layout-form small { display: block; }
+.distance-card button { margin: 4px 8px 0 0; }
 </style>
 <main>
 <header class="site-header">
@@ -119,7 +123,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <div id="guided-content"></div>
 <form id="guided-passage" hidden>
 <h2>Medir a passagem</h2>
-<p>Anote onde a trena começa e onde termina. Se houver curvas, some os trechos do percurso.</p>
+<p>Registre a distância entre dois pontos que você consiga identificar depois, como os centros das portas. Se seguir o corredor com curvas, some os trechos.</p>
 <div class="tape-guide">
 <svg viewBox="0 0 320 130" role="img" aria-label="Trajeto ilustrativo da trena entre dois ambientes">
 <g fill="none" stroke="#8199a4" stroke-width="2">
@@ -157,15 +161,34 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 </section>
 <section id="floor-plan" hidden>
 <h2>Pavimento 3D</h2>
+<p>Posicione dois ambientes e o espaço entre eles. Use as portas da parede A–B como referência. A montagem atual mostra um par de ambientes por vez.</p>
+<p id="layout-from-distance" class="plan-state" hidden></p>
 <div class="grid">
 <form id="layout-form">
-<label>Ambiente de referência<select id="layout-first" required></select></label>
+<fieldset><legend>1. Escolha os ambientes</legend>
+<label>Ambiente onde você está<select id="layout-first" required></select></label>
 <label>O que há à frente da porta A–B?<select id="layout-kind"><option value="corredor">Corredor</option><option value="parede">Parede</option><option value="espaco">Espaço aberto</option><option value="porta">Porta de outro ambiente</option></select></label>
-<label>Ambiente do outro lado<select id="layout-second"></select></label>
-<label>Distância perpendicular entre as faces em metros<input id="layout-gap" type="number" min="0" max="200" step="0.01" placeholder="Ex. 2,40"></label>
-<label>Deslocamento da segunda porta em metros<input id="layout-shift" type="number" min="-200" max="200" step="0.01" placeholder="0 se estiver alinhada"></label>
-<small>Olhando de dentro do ambiente de referência para fora, use valor positivo para a direita e negativo para a esquerda.</small>
-<label>Altura do trecho intermediário em metros<input id="layout-height" type="number" min="0.01" max="30" step="0.01" placeholder="Ex. 2,70"></label>
+<label>Ambiente do outro lado da passagem<select id="layout-second"></select></label>
+</fieldset>
+<fieldset><legend>2. Posicione as portas</legend>
+<svg class="layout-guide" viewBox="0 0 360 195" role="img" aria-labelledby="layout-guide-title">
+<title id="layout-guide-title">Vista de cima. Meça a largura do corredor de parede a parede e depois quanto a porta do outro lado está para a direita ou esquerda.</title>
+<rect x="20" y="48" width="320" height="100" fill="#edf6f5"/>
+<path d="M20 48H223M273 48H340M20 148H107M157 148H340" fill="none" stroke="#536d7a" stroke-width="4"/>
+<path d="M223 48H273M107 148H157" fill="none" stroke="#00665b" stroke-width="6"/>
+<path d="M75 48V148M69 56L75 48L81 56M69 140L75 148L81 140" fill="none" stroke="#245cab" stroke-width="2"/>
+<path d="M132 148V74M248 48V74" fill="none" stroke="#8a500e" stroke-dasharray="4 4"/>
+<path d="M132 74H248M140 68L132 74L140 80M240 68L248 74L240 80" fill="none" stroke="#8a500e" stroke-width="2"/>
+<g fill="#173145" font-family="system-ui" font-size="13" text-anchor="middle">
+<text x="248" y="33">Porta do outro lado</text><text x="132" y="172">Sua porta</text>
+<text x="190" y="99" fill="#8a500e">Quanto para o lado?</text><text x="75" y="125" fill="#245cab">Largura</text>
+</g></svg>
+<label>Largura do espaço entre as paredes (m)<input id="layout-gap" type="number" min="0" max="200" step="0.01" placeholder="Ex. 2,40" aria-describedby="layout-gap-help"></label>
+<small id="layout-gap-help">Meça de uma parede à outra, atravessando de frente. Se as faces se encostam, use 0.</small>
+<label id="layout-shift-label">Quanto a segunda porta está para o lado? (m)<input id="layout-shift" type="number" min="-200" max="200" step="0.01" placeholder="Ex. 1,20" aria-describedby="layout-shift-help"></label>
+<small id="layout-shift-help">De dentro da sua porta, olhando para fora: direita é positiva, esquerda é negativa e alinhada é 0. Use o centro de cada porta.</small>
+<label>Altura do piso ao teto nesse trecho (m)<input id="layout-height" type="number" min="0.01" max="30" step="0.01" placeholder="Ex. 2,70"></label>
+</fieldset>
 <button class="primary">Salvar montagem</button>
 </form>
 <div>
@@ -177,7 +200,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <label class="heat-toggle"><input id="floor-heat" type="checkbox" checked>Mostrar cobertura Wi-Fi no piso</label>
 <button id="floor-reset" type="button">Restaurar vista</button>
 <div id="floor-model" class="viewport-3d"></div>
-<fieldset><legend>Orçamento de enlace</legend>
+<details class="view-details"><summary>Teste de sinal Wi-Fi</summary><fieldset><legend>Orçamento de enlace</legend>
 <label>AP de teste<select id="link-ap"></select></label>
 <div class="row"><button id="link-pick" type="button" aria-pressed="false">Marcar ponto no piso</button><button id="link-clear" type="button">Limpar ponto</button></div>
 <label>Altura do receptor em metros<input id="link-height" type="number" min="0" max="10" step="0.1" value="1.2"></label>
@@ -185,7 +208,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <label>Perda por parede em dB na frequência do AP<input id="link-wall" type="number" min="0" max="80" step="0.1" value="8"></label>
 <label>Perda por porta em dB na frequência do AP<input id="link-door" type="number" min="0" max="80" step="0.1" value="2"></label>
 <p class="plan-state">Valores iniciais fictícios. Ajuste as perdas com medições. A margem adicional cadastrada no AP deve representar outras perdas.</p>
-<div id="link-result" role="status"></div></fieldset>
+<div id="link-result" role="status"></div></fieldset></details>
 <p class="plan-state">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p>
 <p class="plan-state" id="floor-heat-note">Estimativa por ambiente. Amarelo: limiar; laranja e vermelho: +6 e +12 dB. O modelo não calcula travessia entre ambientes.</p>
 <p id="floor-note" class="plan-state"></p>
@@ -219,7 +242,11 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 </div></div></section>
 <section id="distances" hidden>
 <h2>Distâncias entre ambientes</h2>
-<p>Identifique os dois pontos da trena. Para um percurso com curvas, registre a soma dos trechos.</p>
+<p>Use esta tela para anotar quanto mede de um ponto a outro. Para encaixar as salas no desenho, use <strong>Posicionar no 3D</strong> na distância salva.</p>
+<details class="view-details"><summary>Qual medida usar?</summary>
+<ul><li><strong>Linha reta:</strong> meça diretamente entre dois pontos visíveis, como os centros de duas portas.</li>
+<li><strong>Percurso:</strong> some os trechos que você percorre. Por exemplo, 8 m até a curva + 4 m depois dela = 12 m.</li></ul>
+</details>
 <form id="distance-form">
 <label>Ambiente de origem<select id="distance-from" required></select></label>
 <label>Ponto de origem<input id="point-from" required maxlength="120" placeholder="Ex. borda esquerda da porta"></label>

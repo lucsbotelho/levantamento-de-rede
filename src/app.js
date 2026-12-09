@@ -747,7 +747,11 @@ function renderDistances() {
    byId('distance-cancel').hidden=false;
    byId('point-from').focus();
   };
-  row.append(distanceDrawing(item),description,edit);
+  const position=document.createElement('button');
+  position.type='button';
+  position.textContent='Posicionar no 3D';
+  position.onclick=()=>openDistanceLayout(item);
+  row.append(distanceDrawing(item),description,edit,position);
   list.append(row);
  });
 }
@@ -781,7 +785,26 @@ byId('distance-form').onsubmit=event=>{
  persist();
 };
 
+function openDistanceLayout(distance){
+ const from=byId('layout-first'),to=byId('layout-second');
+ const samePair=Number(from.value)===distance.from && to.value!=='' && Number(to.value)===distance.to;
+ if(!samePair){
+  from.value=String(distance.from);
+  to.value=String(distance.to);
+  byId('layout-kind').value='corredor';
+  for(const key of ['gap','shift','height'])byId('layout-'+key).value='';
+  linkPoint=null;
+ }
+ openArea('floor');
+ const help=byId('layout-from-distance');
+ help.textContent='Distância anotada: '+distance.metres.toLocaleString('pt-BR')+
+  ' m. Para o desenho, meça a largura entre as paredes e quanto a segunda porta está para o lado.';
+ help.hidden=false;
+ renderFloor();
+ byId('layout-gap').focus();
+}
 function loadLayout(){
+ byId('layout-from-distance').hidden=true;
  const item=project.layout;
  for(const [id,includeEmpty] of [['layout-first',false],['layout-second',true]]) {
   byId(id).replaceChildren(...(includeEmpty?[new Option('Sem segundo ambiente','')]:[]),
@@ -916,6 +939,7 @@ function drawFloor(scene){
 }
 function renderFloor(){
  const item=readLayout(), model=byId('floor-model'), note=byId('floor-note');
+ byId('layout-shift-label').hidden=byId('layout-shift-help').hidden=item.second===null;
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
  byId('link-result').textContent='Monte o pavimento para selecionar um AP e um ponto.';
@@ -923,9 +947,9 @@ function renderFloor(){
  const first=roomFrame(project.rooms[item.first],-1,0,0);
  if(!first){note.textContent='Complete o contorno, a porta A–B e a altura do forro do ambiente de referência.';return;}
  const missing=[];
- if(item.gap===null)missing.push('distância perpendicular');
+ if(item.gap===null)missing.push('largura do espaço entre as paredes');
  if(item.height===null)missing.push('altura do trecho');
- if(item.second!==null && item.shift===null)missing.push('deslocamento da segunda porta');
+ if(item.second!==null && item.shift===null)missing.push('quanto a segunda porta está para o lado');
  if(item.kind==='porta' && item.second===null)missing.push('segundo ambiente');
  let second=null;
  if(item.second!==null && item.gap!==null && item.shift!==null){
@@ -1017,7 +1041,11 @@ byId('link-pick').onclick=()=>setPick(!pickLink);
 byId('link-clear').onclick=()=>{linkPoint=null;setPick(false);renderFloor();};
 for(const id of ['ap','height','gain','wall','door'])byId('link-'+id).oninput=renderFloor;
 for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-shift','layout-height']){
- byId(id).oninput=()=>{linkPoint=null;renderFloor();};
+ byId(id).oninput=()=>{
+  if(id==='layout-first'||id==='layout-second')byId('layout-from-distance').hidden=true;
+  linkPoint=null;
+  renderFloor();
+ };
 }
 
 function capacityKey(item){
