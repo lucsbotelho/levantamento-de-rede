@@ -1,0 +1,25 @@
+{
+  "nota": "Skills de terceiros usadas pelo roteamento do CLAUDE.md. Não são versionadas; o sha256 fixa o conteúdo aprovado. Conferir com: node .claude/skills-check.mjs",
+  "skills": {
+    "impeccable": {
+      "versao": "4.13.2",
+      "origem": "pbakaus/impeccable (inferida do launcher; commit não registrado)",
+      "sha256": "1e553083259546783ecb2e10310e74154ab277e113b7acfa29917ae56406a706"
+    },
+    "ui-ux-pro-max": {
+      "versao": "não declarada",
+      "origem": "não registrada na instalação",
+      "sha256": "26d48ef152b7044793f6c6f72da98fbb780253a4a7f18f4672c8661b9c1d631c"
+    },
+    "web-design-guidelines": {
+      "versao": "1.1.0",
+      "origem": "vercel-labs/agent-skills@5a37a6329fbad3666c3207392a6a7c0110e92efb (ver skills-lock.json)",
+      "sha256": "e6d5d193937379d601baafb394340515ccfa90138a8102536870b282f572c519"
+    },
+    "webapp-testing": {
+      "versao": "sem versão",
+      "origem": "anthropics/skills@c82f95bc9d46711013adb11f692bcd915f559ce0 (ver skills-lock.json)",
+      "sha256": "564acfdb5fc84463905a3c4e2562cb325ae6ffaf2a4bac92d93777373363501f"
+    }
+  }
+}

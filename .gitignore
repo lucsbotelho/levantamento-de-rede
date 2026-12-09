@@ -8,5 +8,4 @@ dist/
 .claude/skills/
 .claude/worktrees/
 .impeccable/
-skills-lock.json
 /levantamento-de-rede/

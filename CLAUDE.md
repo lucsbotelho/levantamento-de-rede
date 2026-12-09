@@ -12,10 +12,12 @@ Protótipo em HTML/JS sem framework (Vite + arquivo único). Leia o [README](REA
 
 Instaladas localmente em `.claude/skills/` (não versionadas). Uma por tarefa, a mais específica:
 
-- `impeccable`: direção e refinamento visual. Os hooks dela só rodam se o skill existir.
+- `impeccable`: direção e refinamento visual. Auditoria sob demanda (`/impeccable audit`); sem hooks por edição, e as demos ficam fora da auditoria.
 - `web-design-guidelines`: auditoria de UI e acessibilidade.
 - `ui-ux-pro-max`: consulta pontual de padrões, nunca carga integral.
-- `webapp-testing`: verificação no navegador.
+- `webapp-testing`: verificação no navegador. Não usar `with_server.py`; sem instalação global do Playwright (detalhes no agente).
+
+Disponibilidade e versões: [.worktreeinclude](.worktreeinclude) copia as quatro skills do checkout principal para novas worktrees; [.claude/skills-manifest.json](.claude/skills-manifest.json) fixa versão, origem e hash. Confira com `node .claude/skills-check.mjs`. Não reinstale se o resultado for `OK`; nada é instalado globalmente.
 - `frontend-design` (plugin): só para tela nova sem referência. Em ajustes, não use.
 - Fora do escopo: `design`, `brand`, `banner-design`, `slides`, `ui-styling`, `design-system`.
 
