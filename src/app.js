@@ -14,6 +14,7 @@ let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
 let guidedCursor = null;
+let reviewEdit = null;
 try {
  const cursor=JSON.parse(localStorage.getItem(guidedKey));
  if(Number.isInteger(cursor?.room)&&cursor.room>=0&&cursor.room<project.rooms.length&&
@@ -314,17 +315,45 @@ function startGuide(){
   step=nextMeasurementStep(current().measurements);
  }
  openArea('rooms');
- const dialog=byId('measurement-dialog');
- byId('guided-content').append(byId('wizard'));
- dialog.showModal();
+ openMeasurementDialog();
  render();rememberGuide();focusGuide();
 }
+function openMeasurementDialog(){
+ byId('guided-content').append(byId('wizard'));
+ byId('measurement-dialog').showModal();
+}
+function editReviewedMeasure(index){
+ reviewEdit={index,inGuide:guidedActive()};
+ step=index;
+ if(!reviewEdit.inGuide)openMeasurementDialog();
+ render();
+ focusGuide();
+}
+function finishReviewEdit(){
+ const edit=reviewEdit;
+ if(!edit.inGuide){byId('measurement-dialog').close();return;}
+ reviewEdit=null;
+ step=steps.length;
+ render();
+ byId('review-measure-'+edit.index).focus();
+}
 byId('guided-start').onclick=startGuide;
-byId('guided-pause').onclick=()=>byId('measurement-dialog').close();
+byId('guided-pause').onclick=()=>{
+ if(reviewEdit)finishReviewEdit();
+ else byId('measurement-dialog').close();
+};
+byId('measurement-dialog').oncancel=event=>{
+ if(!reviewEdit)return;
+ event.preventDefault();
+ finishReviewEdit();
+};
 byId('measurement-dialog').onclose=()=>{
+ const edit=reviewEdit;
+ reviewEdit=null;
+ if(edit)step=steps.length;
  byId('wizard-home').append(byId('wizard'));
  render();
- byId('guided-start').focus();
+ byId(edit?'review-measure-'+edit.index:'guided-start').focus();
 };
 function render() {
  setStatus('');
@@ -335,6 +364,7 @@ function render() {
   current().name!=='Ambiente 1'||Object.keys(current().measurements).length>0||Boolean(current().notes||current().ap);
  byId('guided-start').textContent=guidedCursor?'Retomar medição guiada':'Iniciar medições';
  byId('dialog-room').textContent=current().name;
+ byId('guided-pause').textContent=reviewEdit?'Cancelar edição':'Pausar';
  const m = current().measurements;
  const panel = byId('wizard');
  if (step === steps.length) {
@@ -343,7 +373,9 @@ function render() {
    const line=document.createElement('div');
    const button=document.createElement('button');
    button.textContent=label+' — '+(m[key] ? m[key].metres.toLocaleString('pt-BR')+' m' : 'Pendente');
-   button.onclick=()=>{step=index;render();rememberGuide();focusGuide();};
+   button.id='review-measure-'+index;
+   button.type='button';
+   button.onclick=()=>editReviewedMeasure(index);
    line.append(button); byId('review').append(line);
   });
   if(guidedActive()){
@@ -371,6 +403,10 @@ function render() {
   if(guidedActive())byId('replay-guide').onclick=()=>{byId('tape-guide').innerHTML=tapeGuide(key);};
   byId('value').oninput=feedback;
   byId('back').disabled = step === 0;
+  if(reviewEdit){
+   byId('entry').querySelector('button.primary').textContent='Salvar cota';
+   for(const id of ['skip','back','reviewNow'])byId(id).hidden=true;
+  }
   byId('value').value=m[key]?.metres.toString().replace('.',',') ?? '';
   byId('back').onclick=()=>{step--;render();rememberGuide();focusGuide();};
   byId('reviewNow').onclick=()=>{step=steps.length;render();rememberGuide();focusGuide();};
@@ -384,6 +420,11 @@ function render() {
    const error=measurementError({...m,[key]:{metres}},key);
    if (error) {showError(error);return;}
    m[key]={metres,method:'trena'};
+   if(reviewEdit){
+    finishReviewEdit();
+    persist();
+    return;
+   }
    advance();
   };
  }
