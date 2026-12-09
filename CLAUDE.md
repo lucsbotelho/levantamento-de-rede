@@ -7,6 +7,7 @@ Protótipo em HTML/JS sem framework (Vite + arquivo único). Leia o [README](REA
 - Trabalho de interface (layout, CSS, acessibilidade, responsividade, revisão visual) vai para o agente `frontend-specialist` (Sonnet). O agente principal só orquestra, revisa o diff e valida.
 - Lógica (`src/project.ts`, geometria, Wi-Fi, capacidade, formato do JSON) fica fora do agente de frontend.
 - Um agente por vez em um mesmo arquivo. Nunca dois escrevendo em `index.html` ou `src/app.js` ao mesmo tempo.
+- O agente está validado e autorizado para tarefas de interface ([decisão 7](docs/DECISOES.md)). Ajustes na definição dele só a partir de problemas reais observados e só valem depois do merge: o subagente lê a definição do checkout principal, não da worktree.
 
 ## Skills: carregue sob demanda
 
