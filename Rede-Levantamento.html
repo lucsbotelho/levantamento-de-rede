@@ -98,6 +98,13 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 #layout-form fieldset { margin: 0 0 12px; }
 #layout-form small { display: block; }
 .distance-card button { margin: 4px 8px 0 0; }
+.connection-form { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+.connection-form h3, #floor-plan h3 { margin-top: 0; }
+.distance-card h3 { margin: 0 0 4px; font-size: 1rem; }
+.distance-card .view-details svg { margin-top: 8px; }
+#field-list h3 { font-size: 1rem; margin: 0; }
+#field-list .capacity-group > .row { justify-content: space-between; gap: 10px; }
+#field-complete, #field-export { margin-top: 14px; }
 </style>
 <main>
 <header class="site-header">
@@ -107,13 +114,13 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <nav class="row workspace-nav" aria-label="Área de trabalho">
 <button id="show-rooms" type="button" aria-pressed="true">Ambientes</button>
 <button id="show-field" type="button" aria-pressed="false">Checklist</button>
-<button id="show-distances" type="button" aria-pressed="false">Distâncias</button>
+<button id="show-distances" type="button" aria-pressed="false">Ligações</button>
 <button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button>
 <button id="show-wifi" type="button" aria-pressed="false">Wi-Fi</button>
 <button id="show-capacity" type="button" aria-pressed="false">Capacidade</button>
 </nav>
 <p id="status" role="status"></p>
-<section class="guided-launch" aria-label="Medição guiada">
+<section id="guided-launch" class="guided-launch" aria-label="Medição guiada">
 <label id="guided-name-label">Nome do primeiro ambiente<input id="guided-name" maxlength="120" placeholder="Ex. Quarto 01"></label>
 <button id="guided-start" class="primary" type="button">Iniciar medições</button>
 </section>
@@ -143,9 +150,9 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <div class="row"><button class="primary">Salvar passagem e medir ambiente</button><button id="passage-back" type="button">Voltar à revisão</button></div>
 </form>
 </dialog>
-<section class="room-toolbar" aria-label="Ambiente ativo">
+<section id="room-toolbar" class="room-toolbar" aria-label="Ambiente ativo">
 <label>Ambiente ativo<select id="room"></select></label>
-<div class="row room-actions"><button id="add" type="button">Novo ambiente</button><button id="edit-room" type="button">Editar</button><button id="resume-room" class="primary" type="button">Retomar medição</button><button id="example" type="button">Abrir exemplo</button></div>
+<div id="room-actions" class="row room-actions"><button id="add" type="button">Novo ambiente</button><button id="edit-room" type="button">Editar</button><button id="resume-room" class="primary" type="button">Retomar medição</button><button id="example" type="button">Abrir exemplo</button></div>
 <form id="add-room" hidden><label>Nome do ambiente<input id="room-name" required maxlength="120"></label><button class="primary">Criar ambiente</button> <button type="button" id="cancel-room">Cancelar</button></form>
 <form id="room-details" hidden>
 <label>Nome do ambiente<input id="edit-room-name" required maxlength="120"></label>
@@ -155,9 +162,10 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <section id="field" hidden>
 <h2>Checklist de campo</h2>
 <p>Confira quais ambientes precisam de cotas ou revisão antes de deixar o setor.</p>
-<button id="field-export" type="button">Exportar cotas em CSV</button>
 <div id="field-summary" role="status"></div>
 <div id="field-list"></div>
+<details id="field-complete" class="view-details"><summary id="field-complete-label">Ambientes completos</summary><div id="field-complete-list"></div></details>
+<button id="field-export" type="button">Exportar checklist em CSV</button>
 </section>
 <section id="floor-plan" hidden>
 <h2>Pavimento 3D</h2>
@@ -185,21 +193,33 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 </g></svg>
 <label>Largura do espaço entre as paredes (m)<input id="layout-gap" type="number" min="0" max="200" step="0.01" placeholder="Ex. 2,40" aria-describedby="layout-gap-help"></label>
 <small id="layout-gap-help">Meça de uma parede à outra, atravessando de frente. Se as faces se encostam, use 0.</small>
-<label id="layout-shift-label">Quanto a segunda porta está para o lado? (m)<input id="layout-shift" type="number" min="-200" max="200" step="0.01" placeholder="Ex. 1,20" aria-describedby="layout-shift-help"></label>
-<small id="layout-shift-help">De dentro da sua porta, olhando para fora: direita é positiva, esquerda é negativa e alinhada é 0. Use o centro de cada porta.</small>
+<div id="layout-door-position">
+<label>Posição da outra porta<select id="layout-side">
+<option value="">Escolha a posição</option><option value="aligned">De frente / alinhada</option>
+<option value="left">À esquerda</option><option value="right">À direita</option>
+</select></label>
+<small>Olhe para fora da sua porta e compare os centros das duas portas.</small>
+<label id="layout-shift-label">Distância para o lado (m)<input id="layout-shift" type="number" min="0" max="200" step="0.01" placeholder="Ex. 1,20"></label>
+</div>
 <label>Altura do piso ao teto nesse trecho (m)<input id="layout-height" type="number" min="0.01" max="30" step="0.01" placeholder="Ex. 2,70"></label>
 </fieldset>
 <button class="primary">Salvar montagem</button>
 </form>
 <div>
+<h3>Prévia da passagem</h3>
+<div id="floor-model" class="viewport-3d"></div>
+<p id="floor-note" class="plan-state" role="status"></p>
+<details class="view-details"><summary>Ajustes da vista</summary>
 <div class="row floor-controls">
-<label>Eixo X<input id="floor-x" type="range" min="-180" max="180" value="55"></label>
-<label>Eixo Y<input id="floor-y" type="range" min="-180" max="180" value="0"></label>
-<label>Eixo Z<input id="floor-z" type="range" min="-180" max="180" value="-25"></label>
+<label>Inclinação<input id="floor-x" type="range" min="-180" max="180" value="55"></label>
+<label>Inclinação lateral<input id="floor-y" type="range" min="-180" max="180" value="0"></label>
+<label>Giro<input id="floor-z" type="range" min="-180" max="180" value="-25"></label>
 </div>
 <label class="heat-toggle"><input id="floor-heat" type="checkbox" checked>Mostrar cobertura Wi-Fi no piso</label>
 <button id="floor-reset" type="button">Restaurar vista</button>
-<div id="floor-model" class="viewport-3d"></div>
+<p class="plan-state">Arraste para girar e role para aproximar.</p>
+<p class="plan-state" id="floor-heat-note">Estimativa por ambiente. Amarelo: limiar; laranja e vermelho: +6 e +12 dB.</p>
+</details>
 <details class="view-details"><summary>Teste de sinal Wi-Fi</summary><fieldset><legend>Orçamento de enlace</legend>
 <label>AP de teste<select id="link-ap"></select></label>
 <div class="row"><button id="link-pick" type="button" aria-pressed="false">Marcar ponto no piso</button><button id="link-clear" type="button">Limpar ponto</button></div>
@@ -209,9 +229,6 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <label>Perda por porta em dB na frequência do AP<input id="link-door" type="number" min="0" max="80" step="0.1" value="2"></label>
 <p class="plan-state">Valores iniciais fictícios. Ajuste as perdas com medições. A margem adicional cadastrada no AP deve representar outras perdas.</p>
 <div id="link-result" role="status"></div></fieldset></details>
-<p class="plan-state">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p>
-<p class="plan-state" id="floor-heat-note">Estimativa por ambiente. Amarelo: limiar; laranja e vermelho: +6 e +12 dB. O modelo não calcula travessia entre ambientes.</p>
-<p id="floor-note" class="plan-state"></p>
 </div></div></section>
 <section id="capacity" hidden>
 <h2>Capacidade e internet</h2>
@@ -241,22 +258,20 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; }
 <p class="plan-state">Estimativa em espaço livre com margem fixa. Considere separadamente paredes, antena, cliente e medição no setor.</p>
 </div></div></section>
 <section id="distances" hidden>
-<h2>Distâncias entre ambientes</h2>
-<p>Use esta tela para anotar quanto mede de um ponto a outro. Para encaixar as salas no desenho, use <strong>Posicionar no 3D</strong> na distância salva.</p>
-<details class="view-details"><summary>Qual medida usar?</summary>
-<ul><li><strong>Linha reta:</strong> meça diretamente entre dois pontos visíveis, como os centros de duas portas.</li>
-<li><strong>Percurso:</strong> some os trechos que você percorre. Por exemplo, 8 m até a curva + 4 m depois dela = 12 m.</li></ul>
-</details>
-<form id="distance-form">
-<label>Ambiente de origem<select id="distance-from" required></select></label>
-<label>Ponto de origem<input id="point-from" required maxlength="120" placeholder="Ex. borda esquerda da porta"></label>
-<label>Ambiente de destino<select id="distance-to" required></select></label>
-<label>Ponto de destino<input id="point-to" required maxlength="120" placeholder="Ex. canto A da sala"></label>
-<label>Tipo de medida<select id="distance-kind"><option value="reta">Linha reta</option><option value="percurso">Percurso medido</option></select></label>
-<label>Distância em metros<input id="distance-value" inputmode="decimal" required placeholder="Ex. 12,40"></label>
-<button id="distance-save" class="primary">Salvar distância</button> <button id="distance-cancel" type="button" hidden>Cancelar edição</button>
-</form>
+<h2>Ligações entre ambientes</h2>
+<div class="row"><button id="distance-new" class="primary" type="button">Nova ligação</button></div>
 <div id="distance-list"></div>
+<form id="distance-form" class="connection-form" hidden>
+<h3 id="distance-form-title">Nova ligação</h3>
+
+<label>De qual ambiente você saiu?<select id="distance-from" required></select></label>
+<label>De onde mediu?<input id="point-from" required maxlength="120" placeholder="Ex. borda esquerda da porta"></label>
+<label>A qual ambiente chegou?<select id="distance-to" required></select></label>
+<label>Até onde mediu?<input id="point-to" required maxlength="120" placeholder="Ex. canto A da sala"></label>
+<label>Tipo de medida<select id="distance-kind"><option value="reta">Direto entre os dois pontos</option><option value="percurso">Seguindo o caminho</option></select></label>
+<label>Distância em metros<input id="distance-value" inputmode="decimal" required placeholder="Ex. 12,40"></label>
+<button id="distance-save" class="primary">Salvar ligação</button> <button id="distance-cancel" type="button">Cancelar</button>
+</form>
 </section>
 <div class="grid" id="room-views"><div id="wizard-home"><section id="wizard"></section></div><section><h2>Croqui do ambiente</h2><label id="progress-label" for="progress"></label><progress id="progress" max="9"></progress><div id="drawing"></div><details class="view-details"><summary>Vista frontal</summary><div id="elevation"></div></details><details class="view-details"><summary>Vista 3D do ambiente</summary><label>Eixo X · inclinação<input id="angle-x" type="range" min="-180" max="180" value="29"></label>
 <label>Eixo Y · inclinação lateral<input id="angle-y" type="range" min="-180" max="180" value="0"></label>
@@ -435,6 +450,11 @@ let exampleRoom = null;
 let editingDistance = null;
 let apPosition = null;
 function current() { return project.rooms[selected]; }
+function roomLabel(index){
+ const name=project.rooms[index].name;
+ const matches=project.rooms.flatMap((room,i)=>room.name===name?[i]:[]);
+ return matches.length===1?name:name+' ('+(matches.indexOf(index)+1)+')';
+}
 function setStatus(message) { byId('status').textContent = message; }
 function persist() {
  try {
@@ -829,7 +849,7 @@ byId('measurement-dialog').onclose=()=>{
 function render() {
  setStatus('');
  byId('room-details').hidden=true;
- byId('room').replaceChildren(...project.rooms.map((r,i)=>new Option(r.name,i)));
+ byId('room').replaceChildren(...project.rooms.map((r,i)=>new Option(roomLabel(i),i)));
  byId('room').value = selected;
  byId('guided-name-label').hidden=Boolean(guidedCursor)||project.rooms.length!==1||
   current().name!=='Ambiente 1'||Object.keys(current().measurements).length>0||Boolean(current().notes||current().ap);
@@ -1033,6 +1053,9 @@ byId('file').onchange=async()=>{
 };
 byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(null,true),'image/svg+xml');
 function openArea(area) {
+ byId('guided-launch').hidden=area!=='rooms';
+ byId('room-toolbar').hidden=!['rooms','wifi'].includes(area);
+ byId('room-actions').hidden=area!=='rooms';
  for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity'],['field','field']]){
   byId(panel).hidden=name!==area;
   byId('show-'+name).setAttribute('aria-pressed',String(name===area));
@@ -1130,10 +1153,10 @@ function renderDistances() {
  for(const [id,fallback] of [['distance-from',0],['distance-to',1]]) {
   const select=byId(id);
   const value=select.value ? Number(select.value) : fallback;
-  select.replaceChildren(...project.rooms.map((room,index)=>new Option(room.name,index)));
+  select.replaceChildren(...project.rooms.map((room,index)=>new Option(roomLabel(index),index)));
   select.value=String(Math.min(value,project.rooms.length-1));
  }
- byId('distance-save').disabled=project.rooms.length<2;
+ byId('distance-save').disabled=byId('distance-new').disabled=project.rooms.length<2;
  const list=byId('distance-list');
  list.replaceChildren();
  const records=project.distances??[];
@@ -1142,40 +1165,54 @@ function renderDistances() {
  records.forEach((item,index)=>{
   const row=document.createElement('div');
   row.className='distance-card';
-  const description=document.createElement('span');
-  description.textContent=project.rooms[item.from].name+' ('+item.start+') → '+
-   project.rooms[item.to].name+' ('+item.end+') · '+item.metres.toLocaleString('pt-BR')+' m · '+
-   (item.kind==='reta'?'Linha reta':'Percurso medido')+' ';
+  const title=document.createElement('h3');
+  title.textContent=roomLabel(item.from)+' → '+roomLabel(item.to);
+  const description=document.createElement('p');
+  description.textContent=item.metres.toLocaleString('pt-BR')+' m · '+
+   (item.kind==='reta'?'Direto entre os pontos':'Seguindo o caminho');
+  const drawing=document.createElement('details'),summary=document.createElement('summary');
+  drawing.className='view-details';
+  summary.textContent='Ver pontos medidos e croqui';
+  const points=document.createElement('p');
+  points.textContent=item.start+' → '+item.end;
+  drawing.append(summary,points,distanceDrawing(item));
   const edit=document.createElement('button');
   edit.type='button';
   edit.textContent='Editar';
   edit.onclick=()=>{
    editingDistance=index;
+   byId('distance-form').hidden=false;
+   byId('distance-form-title').textContent='Editar ligação';
    byId('distance-from').value=item.from;byId('distance-to').value=item.to;
    byId('point-from').value=item.start;byId('point-to').value=item.end;
    byId('distance-kind').value=item.kind;byId('distance-value').value=item.metres.toString().replace('.',',');
-   byId('distance-cancel').hidden=false;
    byId('point-from').focus();
   };
   const position=document.createElement('button');
   position.type='button';
   position.textContent='Posicionar no 3D';
   position.onclick=()=>openDistanceLayout(item);
-  row.append(distanceDrawing(item),description,edit,position);
+  row.append(title,description,position,edit,drawing);
   list.append(row);
  });
 }
 function clearDistanceForm(){
  editingDistance=null;
  byId('distance-form').reset();
- byId('distance-cancel').hidden=true;
+ byId('distance-form').hidden=true;
  renderDistances();
 }
 byId('show-rooms').onclick=()=>openArea('rooms');
 byId('show-distances').onclick=()=>openArea('distances');
 byId('show-wifi').onclick=()=>openArea('wifi');
 byId('show-floor').onclick=()=>{openArea('floor');renderFloor();};
-byId('distance-cancel').onclick=clearDistanceForm;
+byId('distance-new').onclick=()=>{
+ clearDistanceForm();
+ byId('distance-form-title').textContent='Nova ligação';
+ byId('distance-form').hidden=false;
+ byId('distance-from').focus();
+};
+byId('distance-cancel').onclick=()=>{clearDistanceForm();byId('distance-new').focus();};
 byId('distance-form').onsubmit=event=>{
  event.preventDefault();
  const item={
@@ -1202,7 +1239,7 @@ function openDistanceLayout(distance){
   from.value=String(distance.from);
   to.value=String(distance.to);
   byId('layout-kind').value='corredor';
-  for(const key of ['gap','shift','height'])byId('layout-'+key).value='';
+  for(const key of ['gap','shift','height','side'])byId('layout-'+key).value='';
   linkPoint=null;
  }
  openArea('floor');
@@ -1218,19 +1255,24 @@ function loadLayout(){
  const item=project.layout;
  for(const [id,includeEmpty] of [['layout-first',false],['layout-second',true]]) {
   byId(id).replaceChildren(...(includeEmpty?[new Option('Sem segundo ambiente','')]:[]),
-   ...project.rooms.map((room,index)=>new Option(room.name,String(index))));
+   ...project.rooms.map((room,index)=>new Option(roomLabel(index),String(index))));
  }
  byId('layout-first').value=String(item?.first??selected);
  byId('layout-second').value=item?.second==null?'':String(item.second);
  byId('layout-kind').value=item?.kind??'corredor';
- for(const key of ['gap','shift','height'])byId('layout-'+key).value=item?.[key]??'';
+ for(const key of ['gap','height'])byId('layout-'+key).value=item?.[key]??'';
+ const shift=item?.shift;
+ byId('layout-side').value=shift==null?'':shift===0?'aligned':shift<0?'left':'right';
+ byId('layout-shift').value=shift==null||shift===0?'':Math.abs(shift);
  renderFloor();
 }
 function readLayout(){
  const value=id=>byId('layout-'+id).value;
  const number=id=>value(id)===''?null:Number(value(id));
- return {first:number('first'),second:number('second'),kind:value('kind'),
-  gap:number('gap'),shift:number('shift'),height:number('height')};
+ const second=number('second'), side=value('side'), amount=number('shift');
+ const shift=second===null||side===''||amount===null&&side!=='aligned'?null:
+  side==='aligned'?0:amount<0?NaN:side==='left'?-amount:amount;
+ return {first:number('first'),second,kind:value('kind'),gap:number('gap'),shift,height:number('height')};
 }
 function roomFrame(room,side,centre,face){
  const corners=geometry(room.measurements);
@@ -1349,7 +1391,9 @@ function drawFloor(scene){
 }
 function renderFloor(){
  const item=readLayout(), model=byId('floor-model'), note=byId('floor-note');
- byId('layout-shift-label').hidden=byId('layout-shift-help').hidden=item.second===null;
+ byId('layout-door-position').hidden=item.second===null;
+ const side=byId('layout-side').value;
+ byId('layout-shift-label').hidden=item.second===null||!['left','right'].includes(side);
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
  byId('link-result').textContent='Monte o pavimento para selecionar um AP e um ponto.';
@@ -1370,7 +1414,7 @@ function renderFloor(){
  note.textContent=missing.length?'Montagem parcial. Falta informar: '+missing.join(', ')+'.':
   'Portas em verde e APs em azul. A porta A–B de cada ambiente está voltada para o trecho intermediário.';
 }
-for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-shift','layout-height','floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
+for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height','floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('layout-form').onsubmit=event=>{
  event.preventDefault();
  const item=readLayout();
@@ -1450,7 +1494,7 @@ function renderLink(scene){
 byId('link-pick').onclick=()=>setPick(!pickLink);
 byId('link-clear').onclick=()=>{linkPoint=null;setPick(false);renderFloor();};
 for(const id of ['ap','height','gain','wall','door'])byId('link-'+id).oninput=renderFloor;
-for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-shift','layout-height']){
+for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height']){
  byId(id).oninput=()=>{
   if(id==='layout-first'||id==='layout-second')byId('layout-from-distance').hidden=true;
   linkPoint=null;
@@ -1556,48 +1600,70 @@ function fieldRows(room){
  });
 }
 function renderField(){
- const list=byId('field-list'),summary=byId('field-summary');
+ const list=byId('field-list'),completeList=byId('field-complete-list');
  list.replaceChildren();
- const rooms=project.rooms.map(room=>({room,rows:fieldRows(room)}));
- const complete=rooms.filter(({rows})=>rows.every(row=>row.status==='Registrada')).length;
- const counts=rooms.flatMap(({rows})=>rows);
- summary.textContent=complete+' de '+rooms.length+' ambientes com cotas completas · '+
-  counts.filter(row=>row.status==='Pendente').length+' cotas pendentes · '+
-  counts.filter(row=>row.status==='Revisar').length+' cotas com inconsistências.';
- rooms.forEach(({room,rows},index)=>{
-  const details=document.createElement('details');
-  details.className='capacity-group';
-  const title=document.createElement('summary');
+ completeList.replaceChildren();
+ let complete=0,pending=0,issues=0;
+ project.rooms.forEach((room,index)=>{
+  const rows=fieldRows(room);
   const remaining=rows.filter(row=>row.status!=='Registrada');
-  title.textContent=room.name+' · '+(remaining.length?remaining.length+' de '+rows.length+' cotas a conferir':'Cotas completas');
-  details.append(title);
+  pending+=remaining.filter(row=>row.status==='Pendente').length;
+  issues+=remaining.filter(row=>row.status==='Revisar').length;
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent=remaining.length?'Ver cotas a conferir':'Ver medidas';
   if(room.notes){
    const note=document.createElement('p');
    note.className='field-note';
    note.textContent=room.notes;
-   details.append(note);
-  }
-  if(remaining.length){
-   const resume=document.createElement('button');
-   resume.type='button';
-   resume.textContent='Retomar medição';
-   resume.onclick=()=>resumeMeasurement(index);
-   details.append(resume);
-  }
+   details.append(summary,note);
+  }else details.append(summary);
   const items=document.createElement('ul');
-  for(const row of rows){
+  for(const row of remaining.length?remaining:rows){
    const item=document.createElement('li'),button=document.createElement('button');
    button.type='button';
-   button.textContent=row.label+' · '+(row.value?row.value.metres.toLocaleString('pt-BR')+' m · ':'')+row.status;
-   button.onclick=()=>{selected=index;step=row.index;render();openArea('rooms');byId('value').focus();};
+   button.textContent=row.label+(row.status==='Pendente'?' · Pendente':row.status==='Revisar'?' · Revisar':' · '+row.value.metres.toLocaleString('pt-BR')+' m');
+   button.onclick=()=>{
+    selected=index;
+    step=steps.length;
+    openArea('rooms');
+    editReviewedMeasure(row.index);
+   };
    item.append(button);
    if(row.issue){
-    const note=document.createElement('small');note.textContent=' '+row.issue;item.append(note);
+    const note=document.createElement('small');
+    note.textContent=' '+row.issue;
+    item.append(note);
    }
    items.append(item);
   }
-  details.append(items);list.append(details);
+  details.append(items);
+  const card=document.createElement('article'),heading=document.createElement('h3');
+  card.className='capacity-group';
+  heading.textContent=roomLabel(index);
+  if(remaining.length){
+   const header=document.createElement('div'),resume=document.createElement('button');
+   header.className='row';
+   resume.type='button';
+   resume.className='primary';
+   resume.textContent='Conferir próxima cota';
+   resume.onclick=()=>{
+    selected=index;
+    step=steps.length;
+    openArea('rooms');
+    editReviewedMeasure(remaining[0].index);
+   };
+   header.append(heading,resume);
+   card.append(header,details);
+   list.append(card);
+  }else{
+   complete++;
+   card.append(heading,details);
+   completeList.append(card);
+  }
  });
+ byId('field-summary').textContent=(pending||issues)?pending+' cotas pendentes · '+issues+' para revisar.':'Todas as cotas registradas e sem inconsistências.';
+ byId('field-complete').hidden=complete===0;
+ byId('field-complete-label').textContent='Ambientes completos ('+complete+')';
 }
 function fieldCSV(rooms){
  const cell=value=>{

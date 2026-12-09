@@ -25,6 +25,11 @@ let exampleRoom = null;
 let editingDistance = null;
 let apPosition = null;
 function current() { return project.rooms[selected]; }
+function roomLabel(index){
+ const name=project.rooms[index].name;
+ const matches=project.rooms.flatMap((room,i)=>room.name===name?[i]:[]);
+ return matches.length===1?name:name+' ('+(matches.indexOf(index)+1)+')';
+}
 function setStatus(message) { byId('status').textContent = message; }
 function persist() {
  try {
@@ -419,7 +424,7 @@ byId('measurement-dialog').onclose=()=>{
 function render() {
  setStatus('');
  byId('room-details').hidden=true;
- byId('room').replaceChildren(...project.rooms.map((r,i)=>new Option(r.name,i)));
+ byId('room').replaceChildren(...project.rooms.map((r,i)=>new Option(roomLabel(i),i)));
  byId('room').value = selected;
  byId('guided-name-label').hidden=Boolean(guidedCursor)||project.rooms.length!==1||
   current().name!=='Ambiente 1'||Object.keys(current().measurements).length>0||Boolean(current().notes||current().ap);
@@ -623,6 +628,9 @@ byId('file').onchange=async()=>{
 };
 byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(null,true),'image/svg+xml');
 function openArea(area) {
+ byId('guided-launch').hidden=area!=='rooms';
+ byId('room-toolbar').hidden=!['rooms','wifi'].includes(area);
+ byId('room-actions').hidden=area!=='rooms';
  for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity'],['field','field']]){
   byId(panel).hidden=name!==area;
   byId('show-'+name).setAttribute('aria-pressed',String(name===area));
@@ -720,10 +728,10 @@ function renderDistances() {
  for(const [id,fallback] of [['distance-from',0],['distance-to',1]]) {
   const select=byId(id);
   const value=select.value ? Number(select.value) : fallback;
-  select.replaceChildren(...project.rooms.map((room,index)=>new Option(room.name,index)));
+  select.replaceChildren(...project.rooms.map((room,index)=>new Option(roomLabel(index),index)));
   select.value=String(Math.min(value,project.rooms.length-1));
  }
- byId('distance-save').disabled=project.rooms.length<2;
+ byId('distance-save').disabled=byId('distance-new').disabled=project.rooms.length<2;
  const list=byId('distance-list');
  list.replaceChildren();
  const records=project.distances??[];
@@ -732,40 +740,54 @@ function renderDistances() {
  records.forEach((item,index)=>{
   const row=document.createElement('div');
   row.className='distance-card';
-  const description=document.createElement('span');
-  description.textContent=project.rooms[item.from].name+' ('+item.start+') → '+
-   project.rooms[item.to].name+' ('+item.end+') · '+item.metres.toLocaleString('pt-BR')+' m · '+
-   (item.kind==='reta'?'Linha reta':'Percurso medido')+' ';
+  const title=document.createElement('h3');
+  title.textContent=roomLabel(item.from)+' → '+roomLabel(item.to);
+  const description=document.createElement('p');
+  description.textContent=item.metres.toLocaleString('pt-BR')+' m · '+
+   (item.kind==='reta'?'Direto entre os pontos':'Seguindo o caminho');
+  const drawing=document.createElement('details'),summary=document.createElement('summary');
+  drawing.className='view-details';
+  summary.textContent='Ver pontos medidos e croqui';
+  const points=document.createElement('p');
+  points.textContent=item.start+' → '+item.end;
+  drawing.append(summary,points,distanceDrawing(item));
   const edit=document.createElement('button');
   edit.type='button';
   edit.textContent='Editar';
   edit.onclick=()=>{
    editingDistance=index;
+   byId('distance-form').hidden=false;
+   byId('distance-form-title').textContent='Editar ligação';
    byId('distance-from').value=item.from;byId('distance-to').value=item.to;
    byId('point-from').value=item.start;byId('point-to').value=item.end;
    byId('distance-kind').value=item.kind;byId('distance-value').value=item.metres.toString().replace('.',',');
-   byId('distance-cancel').hidden=false;
    byId('point-from').focus();
   };
   const position=document.createElement('button');
   position.type='button';
   position.textContent='Posicionar no 3D';
   position.onclick=()=>openDistanceLayout(item);
-  row.append(distanceDrawing(item),description,edit,position);
+  row.append(title,description,position,edit,drawing);
   list.append(row);
  });
 }
 function clearDistanceForm(){
  editingDistance=null;
  byId('distance-form').reset();
- byId('distance-cancel').hidden=true;
+ byId('distance-form').hidden=true;
  renderDistances();
 }
 byId('show-rooms').onclick=()=>openArea('rooms');
 byId('show-distances').onclick=()=>openArea('distances');
 byId('show-wifi').onclick=()=>openArea('wifi');
 byId('show-floor').onclick=()=>{openArea('floor');renderFloor();};
-byId('distance-cancel').onclick=clearDistanceForm;
+byId('distance-new').onclick=()=>{
+ clearDistanceForm();
+ byId('distance-form-title').textContent='Nova ligação';
+ byId('distance-form').hidden=false;
+ byId('distance-from').focus();
+};
+byId('distance-cancel').onclick=()=>{clearDistanceForm();byId('distance-new').focus();};
 byId('distance-form').onsubmit=event=>{
  event.preventDefault();
  const item={
@@ -792,7 +814,7 @@ function openDistanceLayout(distance){
   from.value=String(distance.from);
   to.value=String(distance.to);
   byId('layout-kind').value='corredor';
-  for(const key of ['gap','shift','height'])byId('layout-'+key).value='';
+  for(const key of ['gap','shift','height','side'])byId('layout-'+key).value='';
   linkPoint=null;
  }
  openArea('floor');
@@ -808,19 +830,24 @@ function loadLayout(){
  const item=project.layout;
  for(const [id,includeEmpty] of [['layout-first',false],['layout-second',true]]) {
   byId(id).replaceChildren(...(includeEmpty?[new Option('Sem segundo ambiente','')]:[]),
-   ...project.rooms.map((room,index)=>new Option(room.name,String(index))));
+   ...project.rooms.map((room,index)=>new Option(roomLabel(index),String(index))));
  }
  byId('layout-first').value=String(item?.first??selected);
  byId('layout-second').value=item?.second==null?'':String(item.second);
  byId('layout-kind').value=item?.kind??'corredor';
- for(const key of ['gap','shift','height'])byId('layout-'+key).value=item?.[key]??'';
+ for(const key of ['gap','height'])byId('layout-'+key).value=item?.[key]??'';
+ const shift=item?.shift;
+ byId('layout-side').value=shift==null?'':shift===0?'aligned':shift<0?'left':'right';
+ byId('layout-shift').value=shift==null||shift===0?'':Math.abs(shift);
  renderFloor();
 }
 function readLayout(){
  const value=id=>byId('layout-'+id).value;
  const number=id=>value(id)===''?null:Number(value(id));
- return {first:number('first'),second:number('second'),kind:value('kind'),
-  gap:number('gap'),shift:number('shift'),height:number('height')};
+ const second=number('second'), side=value('side'), amount=number('shift');
+ const shift=second===null||side===''||amount===null&&side!=='aligned'?null:
+  side==='aligned'?0:amount<0?NaN:side==='left'?-amount:amount;
+ return {first:number('first'),second,kind:value('kind'),gap:number('gap'),shift,height:number('height')};
 }
 function roomFrame(room,side,centre,face){
  const corners=geometry(room.measurements);
@@ -939,7 +966,9 @@ function drawFloor(scene){
 }
 function renderFloor(){
  const item=readLayout(), model=byId('floor-model'), note=byId('floor-note');
- byId('layout-shift-label').hidden=byId('layout-shift-help').hidden=item.second===null;
+ byId('layout-door-position').hidden=item.second===null;
+ const side=byId('layout-side').value;
+ byId('layout-shift-label').hidden=item.second===null||!['left','right'].includes(side);
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
  byId('link-result').textContent='Monte o pavimento para selecionar um AP e um ponto.';
@@ -960,7 +989,7 @@ function renderFloor(){
  note.textContent=missing.length?'Montagem parcial. Falta informar: '+missing.join(', ')+'.':
   'Portas em verde e APs em azul. A porta A–B de cada ambiente está voltada para o trecho intermediário.';
 }
-for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-shift','layout-height','floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
+for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height','floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('layout-form').onsubmit=event=>{
  event.preventDefault();
  const item=readLayout();
@@ -1040,7 +1069,7 @@ function renderLink(scene){
 byId('link-pick').onclick=()=>setPick(!pickLink);
 byId('link-clear').onclick=()=>{linkPoint=null;setPick(false);renderFloor();};
 for(const id of ['ap','height','gain','wall','door'])byId('link-'+id).oninput=renderFloor;
-for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-shift','layout-height']){
+for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-side','layout-shift','layout-height']){
  byId(id).oninput=()=>{
   if(id==='layout-first'||id==='layout-second')byId('layout-from-distance').hidden=true;
   linkPoint=null;
@@ -1146,48 +1175,70 @@ function fieldRows(room){
  });
 }
 function renderField(){
- const list=byId('field-list'),summary=byId('field-summary');
+ const list=byId('field-list'),completeList=byId('field-complete-list');
  list.replaceChildren();
- const rooms=project.rooms.map(room=>({room,rows:fieldRows(room)}));
- const complete=rooms.filter(({rows})=>rows.every(row=>row.status==='Registrada')).length;
- const counts=rooms.flatMap(({rows})=>rows);
- summary.textContent=complete+' de '+rooms.length+' ambientes com cotas completas · '+
-  counts.filter(row=>row.status==='Pendente').length+' cotas pendentes · '+
-  counts.filter(row=>row.status==='Revisar').length+' cotas com inconsistências.';
- rooms.forEach(({room,rows},index)=>{
-  const details=document.createElement('details');
-  details.className='capacity-group';
-  const title=document.createElement('summary');
+ completeList.replaceChildren();
+ let complete=0,pending=0,issues=0;
+ project.rooms.forEach((room,index)=>{
+  const rows=fieldRows(room);
   const remaining=rows.filter(row=>row.status!=='Registrada');
-  title.textContent=room.name+' · '+(remaining.length?remaining.length+' de '+rows.length+' cotas a conferir':'Cotas completas');
-  details.append(title);
+  pending+=remaining.filter(row=>row.status==='Pendente').length;
+  issues+=remaining.filter(row=>row.status==='Revisar').length;
+  const details=document.createElement('details'),summary=document.createElement('summary');
+  summary.textContent=remaining.length?'Ver cotas a conferir':'Ver medidas';
   if(room.notes){
    const note=document.createElement('p');
    note.className='field-note';
    note.textContent=room.notes;
-   details.append(note);
-  }
-  if(remaining.length){
-   const resume=document.createElement('button');
-   resume.type='button';
-   resume.textContent='Retomar medição';
-   resume.onclick=()=>resumeMeasurement(index);
-   details.append(resume);
-  }
+   details.append(summary,note);
+  }else details.append(summary);
   const items=document.createElement('ul');
-  for(const row of rows){
+  for(const row of remaining.length?remaining:rows){
    const item=document.createElement('li'),button=document.createElement('button');
    button.type='button';
-   button.textContent=row.label+' · '+(row.value?row.value.metres.toLocaleString('pt-BR')+' m · ':'')+row.status;
-   button.onclick=()=>{selected=index;step=row.index;render();openArea('rooms');byId('value').focus();};
+   button.textContent=row.label+(row.status==='Pendente'?' · Pendente':row.status==='Revisar'?' · Revisar':' · '+row.value.metres.toLocaleString('pt-BR')+' m');
+   button.onclick=()=>{
+    selected=index;
+    step=steps.length;
+    openArea('rooms');
+    editReviewedMeasure(row.index);
+   };
    item.append(button);
    if(row.issue){
-    const note=document.createElement('small');note.textContent=' '+row.issue;item.append(note);
+    const note=document.createElement('small');
+    note.textContent=' '+row.issue;
+    item.append(note);
    }
    items.append(item);
   }
-  details.append(items);list.append(details);
+  details.append(items);
+  const card=document.createElement('article'),heading=document.createElement('h3');
+  card.className='capacity-group';
+  heading.textContent=roomLabel(index);
+  if(remaining.length){
+   const header=document.createElement('div'),resume=document.createElement('button');
+   header.className='row';
+   resume.type='button';
+   resume.className='primary';
+   resume.textContent='Conferir próxima cota';
+   resume.onclick=()=>{
+    selected=index;
+    step=steps.length;
+    openArea('rooms');
+    editReviewedMeasure(remaining[0].index);
+   };
+   header.append(heading,resume);
+   card.append(header,details);
+   list.append(card);
+  }else{
+   complete++;
+   card.append(heading,details);
+   completeList.append(card);
+  }
  });
+ byId('field-summary').textContent=(pending||issues)?pending+' cotas pendentes · '+issues+' para revisar.':'Todas as cotas registradas e sem inconsistências.';
+ byId('field-complete').hidden=complete===0;
+ byId('field-complete-label').textContent='Ambientes completos ('+complete+')';
 }
 function fieldCSV(rooms){
  const cell=value=>{
