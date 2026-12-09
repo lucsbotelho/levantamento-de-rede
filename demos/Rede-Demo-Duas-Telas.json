@@ -1,0 +1,183 @@
+{
+  "version": 1,
+  "rooms": [
+    {
+      "name": "Posto de enfermagem · demo",
+      "measurements": {
+        "ab": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 3,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 3,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.65,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 0.9,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.7,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      }
+    },
+    {
+      "name": "Quarto de internação · demo",
+      "measurements": {
+        "ab": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.403,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.4,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.2,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.8,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      }
+    },
+    {
+      "name": "Sala de medicação fora de esquadro · demo",
+      "measurements": {
+        "ab": {
+          "metres": 4.6,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 3.513,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 4.31,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 3.2,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 5.544,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.8,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 0.95,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.65,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.12,
+          "method": "trena"
+        }
+      }
+    },
+    {
+      "name": "Corredor em levantamento · demo",
+      "measurements": {
+        "ab": {
+          "metres": 9,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 2.4,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 9,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 2.4,
+          "method": "trena"
+        },
+        "ac": null,
+        "offset": null,
+        "door": null,
+        "height": {
+          "metres": 2.85,
+          "method": "trena"
+        },
+        "doorHeight": null
+      }
+    }
+  ],
+  "distances": [
+    {
+      "from": 0,
+      "to": 3,
+      "start": "Borda esquerda da porta do posto",
+      "end": "Canto A do corredor",
+      "kind": "reta",
+      "metres": 1.85
+    },
+    {
+      "from": 0,
+      "to": 1,
+      "start": "Centro da porta do posto",
+      "end": "Centro da porta do quarto",
+      "kind": "percurso",
+      "metres": 12.4
+    },
+    {
+      "from": 3,
+      "to": 2,
+      "start": "Canto B do corredor",
+      "end": "Centro da porta da sala",
+      "kind": "reta",
+      "metres": 3.25
+    }
+  ]
+}
