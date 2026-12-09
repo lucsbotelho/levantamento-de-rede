@@ -17,7 +17,7 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Migração:** `layoutToCorridor` roda ao abrir e ao importar, e remove `layout`. O desenho resultante é o mesmo. O formato continua `version: 1`: `layout` segue válido na leitura e `corridor` é um campo opcional novo.
 - **Posição sugerida:** ao adicionar um ambiente com uma ligação medida a um ambiente já posicionado, `at = posição do vizinho + metros`, no mesmo lado. É só sugestão; o app avisa para conferir lado e sentido.
 - **Validação:** 3 testes de modelo e migração em [`tests/project.test.js`](../tests/project.test.js), 3 de geometria do corredor em [`tests/modules.test.js`](../tests/modules.test.js); no navegador, projeto antigo migrado e [`demos/Rede-Demo-Corredor.json`](../demos/Rede-Demo-Corredor.json) (2 quartos no mesmo lado, 1 no oposto, portas voltadas ao corredor, aviso de sobreposição).
-- **Ainda não feito:** *Ligações* continua uma aba própria (só alimenta a posição sugerida); um único corredor por projeto; arrastar o ambiente no desenho (RF-12a); os lados são "de cima" e "de baixo" na vista de cima, sem nomes de usuário.
+- **Ainda não feito:** arrastar o ambiente no desenho (RF-12a); os lados são "de cima" e "de baixo" na vista de cima, sem nomes de usuário. (Aba de Ligações e corredor único foram resolvidos no item 4.)
 
 ## 3. Modularização de `src/app.js`
 
@@ -35,6 +35,15 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 
 - **Não feito, de propósito:** um módulo de estado compartilhado para dividir as telas. Mexeria em centenas de referências para ganho só estético. **Regra:** uma tela sai de `app.js` junto com uma mudança real nela, nunca isolada. Reavaliar se uma segunda pessoa passar a trabalhar no código ou se uma tela precisar de teste de interface.
 - **Validação:** `tsc` e build; percurso por todas as telas no navegador sem erro; 8 testes novos em [`tests/modules.test.js`](../tests/modules.test.js) cobrindo `roomFrame`, `floorScene`, `linkBudget`, `radiusFor`, `fieldRows` e `fieldCSV` (inclui a proteção contra fórmulas no CSV).
+
+## 4. Ligações dentro do pavimento e vários corredores (RF-12)
+
+- **Decisão:** a aba *Ligações* deixa de existir; as medidas entre portas aparecem na tela do pavimento. Ao salvar uma ligação, os ambientes que ainda não estão em nenhum corredor são colocados no corredor atual com a posição sugerida pela medida (`placeDistance`). O projeto passa a ter uma lista `corridors`, cada corredor com nome, e um seletor para trocar de corredor.
+- **Por quê:** o usuário media a distância e depois digitava a mesma informação de novo no pavimento. Uma ala com corredor próprio era impossível.
+- **Regras:** um ambiente pertence a no máximo um corredor (`validCorridors`). Se um dos dois ambientes da ligação já está em um corredor, o outro entra nele. A medida só **sugere**: ambientes já posicionados não são movidos, e editar uma ligação não reposiciona. Importar o mesmo arquivo de novo não duplica corredores.
+- **Migração:** `upgradeProject` (em `project.ts`, testável) leva `layout` e `corridor` para `corridors`; o corredor migrado se chama "Corredor 1". O `version` segue 1.
+- **Validação:** 2 testes novos (migração e validação entre corredores); no navegador, projeto salvo no formato anterior migrado, importação dupla sem duplicar (1 corredor, 4 ambientes), corredor novo/nome/troca/exclusão, ambiente repetido recusado, e ligação de 4,2 m colocando os Quartos A e B em 0 m e 4,2 m, com a segunda ligação (3 m) colocando o Quarto C em 7,2 m.
+- **Não feito:** pavimento sem corredor (largura 0 já permite quartos encostados); posicionamento automático durante a medição guiada; arrastar no desenho (RF-12a).
 
 ## Como proteger uma funcionalidade validada
 

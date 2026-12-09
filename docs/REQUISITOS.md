@@ -45,14 +45,14 @@ Detalhes e validações em [DECISOES.md](DECISOES.md).
 | RF-04 excluir ambiente, ligação e AP | Feito (PR #1). Sem botão de desfazer, só confirmação. |
 | RF-05 exemplo fora do projeto | **Pendente.** O exemplo ainda é gravado; há aviso e *Excluir*. |
 | RF-11 modelo de corredor | Feito (critérios 1 a 6, exceto "nomes do usuário para os lados"). |
-| RF-12 ligações e pavimento unificados | **Parcial.** A ligação sugere a posição no corredor; a aba continua separada e só há um corredor. |
+| RF-12 ligações e pavimento unificados | Feito (item 4 de DECISOES.md). Sem aba própria; várias alas; a medida posiciona os ambientes. Falta RF-12a (arrastar no desenho). |
 | RF-19 importar sem duplicar | Feito (PR #1). |
 | RF-20 novo projeto | Feito (PR #1). |
 | RNF-01 uma fonte do HTML autônomo | Feito (PR #1). |
 | RNF-02 README atualizado | Feito. |
 | RNF-03 dividir `app.js` | **Parcial.** Lógica pura extraída e testada; as telas seguem em `app.js` (ver DECISOES.md, item 3). |
 | RNF-05 CI | Feito (PR #1). |
-| RNF-06 migração do formato | Parcial: `layout` → `corridor` migrado; o `version` segue 1. |
+| RNF-06 migração do formato | Parcial: `layout` e `corridor` migram para `corridors` (`upgradeProject`); o `version` segue 1. |
 
 ## O que significa "facilitar para o usuário"
 

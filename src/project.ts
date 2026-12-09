@@ -28,7 +28,7 @@ export interface CorridorRoom { room: number; side: -1 | 1; at: number | null }
  * com a porta A–B voltada para ele. Ambientes do mesmo lado ficam lado a lado.
  * `width` é a largura entre as paredes e `height`, o pé-direito. Ambos `null` até serem informados.
  */
-export interface Corridor { width: number | null; height: number | null; rooms: CorridorRoom[] }
+export interface Corridor { name?: string; width: number | null; height: number | null; rooms: CorridorRoom[] }
 
 export interface SurveyProject {
  version: 1;
@@ -36,7 +36,10 @@ export interface SurveyProject {
  distances?: unknown[];
  /** Modelo antigo (um par de ambientes de frente). Arquivos novos usam `corridor`. */
  layout?: unknown;
+ /** Modelo anterior (um único corredor). Lido e convertido para `corridors` por `upgradeProject`. */
  corridor?: Corridor;
+ /** Corredores do projeto. Um ambiente pertence a no máximo um deles. */
+ corridors?: Corridor[];
  capacity?: unknown[];
 }
 
@@ -55,6 +58,7 @@ export function valid(project: any): project is SurveyProject {
  (project.capacity===undefined || Array.isArray(project.capacity) && project.capacity.every(validCapacity)) &&
  (project.layout===undefined || validLayout(project.layout,project.rooms.length)) &&
  (project.corridor===undefined || validCorridor(project.corridor,project.rooms.length)) &&
+ (project.corridors===undefined || validCorridors(project.corridors,project.rooms.length)) &&
  (project.distances === undefined || Array.isArray(project.distances) &&
   project.distances.every((item: unknown)=>validDistance(item,project.rooms.length))) &&
  project.rooms.every((room: any) => (room?.ap===undefined || validAP(room.ap)) && typeof room?.name === 'string' && room.name.trim() &&
@@ -148,9 +152,30 @@ export function validLayout(item: any,count: number) {
 
 export function validCorridor(item: any,count: number) {
  const optional=(n: number|null,min: number,max: number)=>n===null||(Number.isFinite(n)&&n>=min&&n<=max);
- return Boolean(item && optional(item.width,0,200) && optional(item.height,.01,30) && Array.isArray(item.rooms) &&
+ return Boolean(item && (item.name===undefined||typeof item.name==='string'&&item.name.length<=120) &&
+  optional(item.width,0,200) && optional(item.height,.01,30) && Array.isArray(item.rooms) &&
   item.rooms.every((e: any)=>Number.isInteger(e?.room)&&e.room>=0&&e.room<count&&(e.side===-1||e.side===1)&&optional(e.at,-200,200)) &&
   new Set(item.rooms.map((e: any)=>e.room)).size===item.rooms.length);
+}
+
+/** Lista de corredores válida: cada um válido e nenhum ambiente em mais de um corredor. */
+export function validCorridors(list: any,count: number) {
+ if(!Array.isArray(list)||!list.every((item: any)=>validCorridor(item,count)))return false;
+ const rooms=list.flatMap((item: Corridor)=>item.rooms.map(e=>e.room));
+ return new Set(rooms).size===rooms.length;
+}
+
+/**
+ * Leva um projeto lido ao formato atual (idempotente): `layout` vira `corridor` e `corridor` vira `corridors`.
+ * Roda ao abrir e ao importar. Altera e devolve o próprio objeto.
+ */
+export function upgradeProject<T extends SurveyProject>(project: T): T {
+ if(project.layout){project.corridor??=layoutToCorridor(project.layout as any);delete project.layout;}
+ if(project.corridor){
+  if(!project.corridors?.length)project.corridors=[{name:'Corredor 1',...project.corridor}];
+  delete project.corridor;
+ }
+ return project;
 }
 
 /**

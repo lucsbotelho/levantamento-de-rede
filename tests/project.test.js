@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { geometry, measurementError, parseProject, previewMeasurement, serializeProject, validCorridor, layoutToCorridor } from '../src/project.ts';
+import { geometry, measurementError, parseProject, previewMeasurement, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject } from '../src/project.ts';
 
 const demos = new URL('../demos/', import.meta.url);
 const measure = metres => ({metres, method: 'trena'});
@@ -67,5 +67,37 @@ test('um projeto com corredor passa pela exportação sem perder campos', () => 
  p.corridor = {width:2.4,height:2.7,rooms:[{room:0,side:-1,at:0},{room:1,side:-1,at:4.5}]};
  assert.deepEqual(parseProject(serializeProject(p)).corridor,p.corridor);
  p.corridor.rooms.push({room:0,side:1,at:1});
+ assert.throws(()=>parseProject(serializeProject(p)),/inválido/);
+});
+
+test('upgradeProject leva layout e corredor único para a lista de corredores', () => {
+ const old = parseProject(readFileSync(new URL('Rede-Demo-Enlace.json',demos),'utf8'));
+ assert.ok(old.layout, 'a demo ainda usa o modelo mais antigo');
+ const up = upgradeProject(old);
+ assert.equal(up.layout, undefined);
+ assert.equal(up.corridor, undefined);
+ assert.equal(up.corridors.length, 1);
+ assert.equal(up.corridors[0].name, 'Corredor 1');
+ assert.equal(up.corridors[0].rooms.length, 2);
+ assert.deepEqual(upgradeProject(structuredClone(up)), up, 'idempotente');
+ const single = parseProject(readFileSync(new URL('Rede-Demo-Corredor.json',demos),'utf8'));
+ assert.equal(upgradeProject(single).corridors[0].rooms.length, 3);
+ assert.equal(single.corridor, undefined);
+});
+
+test('vários corredores: cada ambiente em no máximo um', () => {
+ const room = (index,at) => ({room:index,side:-1,at});
+ const a = {name:'Ala norte',width:2.4,height:2.7,rooms:[room(0,0),room(1,5)]};
+ const b = {name:'Ala sul',width:null,height:null,rooms:[room(2,0)]};
+ assert.ok(validCorridors([a,b],3));
+ assert.ok(validCorridors([],3));
+ assert.ok(!validCorridors([a,{...b,rooms:[room(1,0)]}],3), 'ambiente 1 já está na ala norte');
+ assert.ok(!validCorridors([{...a,name:'x'.repeat(121)}],3), 'nome longo demais');
+ assert.ok(!validCorridors({},3));
+ const p = parseProject(readFileSync(new URL('Rede-Demo-Corredor.json',demos),'utf8'));
+ delete p.corridor;
+ p.corridors = [a,b];
+ assert.deepEqual(parseProject(serializeProject(p)).corridors,[a,b]);
+ p.corridors = [a,{...b,rooms:[room(1,0)]}];
  assert.throws(()=>parseProject(serializeProject(p)),/inválido/);
 });

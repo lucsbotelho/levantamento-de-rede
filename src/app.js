@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridor, layoutToCorridor, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridors, upgradeProject, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
 import {roomFrame, floorScene} from "./floor.js";
@@ -15,12 +15,8 @@ const storageKey = 'rede-levantamento-v1';
 
 
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
-try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgrade(saved); } catch {}
-/** Converte o modelo antigo de montagem (`layout`) em corredor. Roda ao carregar e ao importar. */
-function upgrade(p){
- if(p.layout){p.corridor??=layoutToCorridor(p.layout);delete p.layout;}
- return p;
-}
+try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgradeProject(saved); } catch {}
+let corridorIndex = 0;
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
@@ -486,8 +482,7 @@ byId('delete-room').onclick=()=>{
  else{
   project.rooms.splice(i,1);
   project.distances=(project.distances??[]).filter(d=>d.from!==i&&d.to!==i).map(d=>({...d,from:shift(d.from),to:shift(d.to)}));
-  const c=project.corridor;
-  if(c)c.rooms=c.rooms.filter(e=>e.room!==i).map(e=>({...e,room:shift(e.room)}));
+  for(const c of project.corridors??[])c.rooms=c.rooms.filter(e=>e.room!==i).map(e=>({...e,room:shift(e.room)}));
  }
  selected=Math.min(shift(i),project.rooms.length-1);
  guidedCursor=null;
@@ -532,15 +527,16 @@ byId('file').onchange=async()=>{
    const k=JSON.stringify(next);
    if(next.from!==next.to&&!seenDistance.has(k)){seenDistance.add(k);project.distances.push(next);}
   }
-  upgrade(incoming);
-  const keptLayout=Boolean(incoming.corridor&&project.corridor?.rooms.length);
-  const corridor=incoming.corridor&&{...incoming.corridor,rooms:incoming.corridor.rooms.map(e=>({...e,room:map[e.room]}))};
-  if(corridor&&!project.corridor?.rooms.length&&validCorridor(corridor,project.rooms.length))project.corridor=corridor;
+  upgradeProject(incoming);
+  const mapped=(incoming.corridors??[]).map(c=>({...c,rooms:c.rooms.map(e=>({...e,room:map[e.room]}))}));
+  const fresh=mapped.filter(c=>c.rooms.every(e=>!inCorridor(e.room)));
+  if(fresh.length&&validCorridors([...(project.corridors??[]),...fresh],project.rooms.length))(project.corridors??=[]).push(...fresh);
+  const keptLayout=fresh.length<mapped.length;
   step=current().measurements.ab ? steps.length : 0;
   render();
   const added=project.rooms.length-before;
-  setStatus((added?added+' ambiente(s) importado(s).':'Nada novo: esses ambientes já estavam no projeto.')+
-   (keptLayout?' A montagem atual foi mantida.':''));
+  setStatus((added||fresh.length?added+' ambiente(s) e '+fresh.length+' corredor(es) importado(s).':'Nada novo: esses ambientes já estavam no projeto.')+
+   (keptLayout?' Os corredores já existentes foram mantidos.':''));
   persist();
  } catch {setStatus('Arquivo inválido ou versão incompatível.');}
 };
@@ -550,8 +546,8 @@ function openArea(area) {
  byId('room-toolbar').hidden=!['rooms','wifi'].includes(area);
  byId('room-actions').hidden=area!=='rooms';
  for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity'],['field','field']]){
-  byId(panel).hidden=name!==area;
-  byId('show-'+name).setAttribute('aria-pressed',String(name===area));
+  byId(panel).hidden=!(name===area||name==='distances'&&area==='floor');
+  byId('show-'+name)?.setAttribute('aria-pressed',String(name===area));
  }
  setStatus('');
 }
@@ -681,7 +677,7 @@ function renderDistances() {
   };
   const position=document.createElement('button');
   position.type='button';
-  position.textContent='Posicionar no 3D';
+  position.textContent='Encaixar no corredor';
   position.onclick=()=>openDistanceLayout(item);
   const remove=document.createElement('button');
   remove.type='button';
@@ -703,7 +699,6 @@ function clearDistanceForm(){
  renderDistances();
 }
 byId('show-rooms').onclick=()=>openArea('rooms');
-byId('show-distances').onclick=()=>openArea('distances');
 byId('show-wifi').onclick=()=>openArea('wifi');
 byId('show-floor').onclick=()=>{openArea('floor');loadLayout();};
 byId('distance-new').onclick=()=>{
@@ -727,16 +722,26 @@ byId('distance-form').onsubmit=event=>{
  project.distances??=[];
  if(editingDistance===null) project.distances.push(item);
  else project.distances[editingDistance]=item;
+ const hinted=editingDistance===null?placeDistance(item):0;
  clearDistanceForm();
- setStatus('Distância salva.');
+ loadLayout();
+ setStatus('Distância salva.'+(hinted?' Os ambientes foram colocados no corredor; confira o lado e o sentido.':''));
  persist();
 };
 
 /**
- * Corredor do pavimento. É criado vazio na primeira vez que o usuário o usa e fica em `project.corridor`.
+ * Corredores do pavimento, em `project.corridors`. O que aparece na tela é o de `corridorIndex`;
+ * ele é criado vazio na primeira vez que o usuário o usa.
  * Cada ambiente do corredor tem lado (-1 cima, 1 baixo) e posição da porta em metros (ver `Corridor` em project.ts).
  */
-function ensureCorridor(){return project.corridor??={width:null,height:null,rooms:[]};}
+const newCorridor=n=>({name:'Corredor '+(n+1),width:null,height:null,rooms:[]});
+const currentCorridor=()=>project.corridors?.[corridorIndex];
+function ensureCorridor(){
+ const list=project.corridors??=[];
+ return list[corridorIndex]??=newCorridor(list.length);
+}
+/** Um ambiente pertence a no máximo um corredor. `except` ignora a própria linha ao conferir duplicatas. */
+const inCorridor=(index,except=null)=>(project.corridors??[]).some(c=>c.rooms.some(e=>e!==except&&e.room===index));
 /** Lê um campo numérico; vazio ou fora da faixa vira `null` (o projeto nunca guarda valor inválido). */
 const inRange=(raw,min,max)=>{const n=raw===''?NaN:Number(raw);return n>=min&&n<=max?n:null;};
 /** Sugere lado e posição de um ambiente a partir de uma ligação medida com um ambiente já posicionado. */
@@ -759,28 +764,44 @@ function corridorChanged(){
  renderFloor();
  persist();
 }
-/** "Posicionar no 3D" nas Ligações: coloca os dois ambientes no corredor, usando a distância medida como sugestão. */
+/**
+ * Coloca no corredor os ambientes de uma ligação que ainda não estão em nenhum, usando a medida como sugestão.
+ * Se um dos dois já está em um corredor, é nele que o outro entra. Devolve quantos receberam posição sugerida.
+ */
+function placeDistance(distance){
+ const found=(project.corridors??[]).findIndex(c=>c.rooms.some(e=>e.room===distance.from||e.room===distance.to));
+ if(found>=0)corridorIndex=found;
+ ensureCorridor();
+ return [distance.from,distance.to].filter(i=>!inCorridor(i)).map(addToCorridor).filter(s=>s.from).length;
+}
+/** "Encaixar no corredor" em uma ligação já medida. */
 function openDistanceLayout(distance){
- const corridor=ensureCorridor();
- const hints=[distance.from,distance.to].filter(i=>!corridor.rooms.some(e=>e.room===i)).map(addToCorridor).filter(s=>s.from);
+ const hinted=placeDistance(distance);
  openArea('floor');
  loadLayout();
  persist();
  const help=byId('layout-from-distance');
- help.textContent='Ligação de '+distance.metres.toLocaleString('pt-BR')+' m. '+(hints.length
+ help.textContent='Ligação de '+distance.metres.toLocaleString('pt-BR')+' m. '+(hinted
   ? 'A posição foi sugerida por ela. Confira o lado e o sentido.'
   : 'Informe o lado e a posição de cada ambiente no corredor.');
  help.hidden=false;
 }
 function loadLayout(){
  byId('layout-from-distance').hidden=true;
- byId('corridor-width').value=project.corridor?.width??'';
- byId('corridor-height').value=project.corridor?.height??'';
+ corridorIndex=Math.min(corridorIndex,Math.max(0,(project.corridors?.length??1)-1));
+ const corridor=currentCorridor();
+ byId('corridor-pick').replaceChildren(...(project.corridors?.length?project.corridors:[newCorridor(0)])
+  .map((c,i)=>new Option(c.name??'Corredor '+(i+1),String(i))));
+ byId('corridor-pick').value=String(corridorIndex);
+ byId('corridor-delete').disabled=!corridor;
+ byId('corridor-name').value=corridor?.name??'Corredor 1';
+ byId('corridor-width').value=corridor?.width??'';
+ byId('corridor-height').value=corridor?.height??'';
  renderCorridorRooms();
  renderFloor();
 }
 function renderCorridorRooms(){
- const rooms=project.corridor?.rooms??[];
+ const rooms=currentCorridor()?.rooms??[];
  const field=(text,control)=>{const label=document.createElement('label');label.append(text,control);return label;};
  byId('corridor-rooms').replaceChildren(...rooms.map((entry,n)=>{
   const row=document.createElement('fieldset');
@@ -794,7 +815,7 @@ function renderCorridorRooms(){
   remove.textContent='Remover do corredor';
   pick.onchange=()=>{
    const index=Number(pick.value);
-   if(rooms.some(e=>e!==entry&&e.room===index)){pick.value=String(entry.room);setStatus('Esse ambiente já está no corredor.');return;}
+   if(inCorridor(index,entry)){pick.value=String(entry.room);setStatus('Esse ambiente já está em um corredor.');return;}
    entry.room=index;corridorChanged();
   };
   side.onchange=()=>{entry.side=Number(side.value);corridorChanged();};
@@ -805,20 +826,42 @@ function renderCorridorRooms(){
  }));
 }
 byId('corridor-form').onsubmit=event=>event.preventDefault();
+byId('corridor-pick').onchange=()=>{corridorIndex=Number(byId('corridor-pick').value);linkPoint=null;loadLayout();};
+byId('corridor-new').onclick=()=>{
+ ensureCorridor();
+ project.corridors.push(newCorridor(project.corridors.length));
+ corridorIndex=project.corridors.length-1;
+ linkPoint=null;
+ loadLayout();persist();
+};
+byId('corridor-delete').onclick=()=>{
+ const corridor=currentCorridor();
+ if(!corridor||!confirm('Excluir "'+(corridor.name??'este corredor')+'"? Os ambientes continuam no projeto, só saem do corredor.'))return;
+ project.corridors.splice(corridorIndex,1);
+ if(!project.corridors.length)delete project.corridors;
+ linkPoint=null;
+ loadLayout();persist();
+ setStatus('Corredor excluído.');
+};
+byId('corridor-name').oninput=()=>{
+ const name=byId('corridor-name').value.trim(),corridor=ensureCorridor();
+ if(name)corridor.name=name;else delete corridor.name;
+ byId('corridor-pick').options[corridorIndex].textContent=corridor.name??'Corredor '+(corridorIndex+1);
+ persist();
+};
 for(const key of ['width','height'])byId('corridor-'+key).oninput=()=>{
  ensureCorridor()[key]=key==='width'?inRange(byId('corridor-width').value,0,200):inRange(byId('corridor-height').value,.01,30);
  corridorChanged();
 };
 byId('corridor-add').onclick=()=>{
- const corridor=ensureCorridor();
- const free=corridor.rooms.some(e=>e.room===selected)?project.rooms.findIndex((_,i)=>!corridor.rooms.some(e=>e.room===i)):selected;
- if(free===-1){setStatus('Todos os ambientes já estão no corredor. Crie outro ambiente para adicioná-lo.');return;}
+ ensureCorridor();
+ const free=inCorridor(selected)?project.rooms.findIndex((_,i)=>!inCorridor(i)):selected;
+ if(free===-1){setStatus('Todos os ambientes já estão em um corredor. Crie outro ambiente para adicioná-lo.');return;}
  const suggestion=addToCorridor(free);
  renderCorridorRooms();
  corridorChanged();
  setStatus(suggestion.from?'Posição sugerida pela ligação com '+suggestion.from+' ('+suggestion.metres.toLocaleString('pt-BR')+' m). Confira o lado e o sentido.':'');
 };
-/** Cena 3D do pavimento: ambientes nos dois lados do corredor (`item.width` x `item.height`). */
 function drawFloor(scene){
  const radians=id=>Number(byId('floor-'+id).value)*Math.PI/180;
  const angles=['x','y','z'].map(radians);
@@ -901,11 +944,11 @@ function planView(frames,corridor){
  return view;
 }
 /**
- * Monta a prévia do corredor a partir de `project.corridor`.
+ * Monta a prévia do corredor atual (`currentCorridor()`).
  * Devolve `true` quando está completo e `false` quando falta algo, que é explicado em `#floor-note`.
  */
 function renderFloor(){
- const corridor=project.corridor, model=byId('floor-model'), note=byId('floor-note');
+ const corridor=currentCorridor(), model=byId('floor-model'), note=byId('floor-note');
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
  byId('floor-plan-2d').replaceChildren();

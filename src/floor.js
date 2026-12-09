@@ -22,6 +22,7 @@ export function roomFrame(room,side,centre,face){
  const apPoint=local?place(local):null;
  return {points:corners.map(place),door,height,top,apPoint,ap,apName:ap?.name,name:room.name};
 }
+/** Cena 3D do pavimento: ambientes nos dois lados do corredor (`item.width` x `item.height`). */
 export function floorScene(frames,item){
  const faces=[], marks=[], outlines=[], rooms=[], barriers=[];
  const polygon=(points,fill)=>faces.push({points,fill});
