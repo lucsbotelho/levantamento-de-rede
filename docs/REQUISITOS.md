@@ -36,6 +36,24 @@ Análise do estado do projeto em 09/12/2026 (branch `main` + trabalho recente da
 | A13 | Sem CI, sem lint, sem testes de interface. Só `project.ts` tem cobertura. | `tests/`, ausência de `.github/` |
 | A14 | **O modelo do pavimento é "dois ambientes de frente um para o outro, com um vão no meio".** O primeiro ambiente fica sempre de um lado (`roomFrame(…, -1, …)`) e o segundo sempre do lado oposto (`+1`). Não existe corredor com ambientes enfileirados, nem quarto ao lado de quarto, nem dois quartos abrindo para o mesmo lado do corredor. O seletor "O que há à frente da porta A–B?" (corredor, parede, espaço aberto, porta) descreve o vão entre dois quartos, e não o corredor real. Um JSON com quartos lado a lado não pode ser montado pela interface. Achado em 09/12/2026 a partir de capturas de tela do próprio usuário. | `roomFrame`, `floorScene`, `readLayout` |
 
+## Estado de implementação
+
+Detalhes e validações em [DECISOES.md](DECISOES.md).
+
+| Requisito | Estado |
+| --- | --- |
+| RF-04 excluir ambiente, ligação e AP | Feito (PR #1). Sem botão de desfazer, só confirmação. |
+| RF-05 exemplo fora do projeto | **Pendente.** O exemplo ainda é gravado; há aviso e *Excluir*. |
+| RF-11 modelo de corredor | Feito (critérios 1 a 6, exceto "nomes do usuário para os lados"). |
+| RF-12 ligações e pavimento unificados | **Parcial.** A ligação sugere a posição no corredor; a aba continua separada e só há um corredor. |
+| RF-19 importar sem duplicar | Feito (PR #1). |
+| RF-20 novo projeto | Feito (PR #1). |
+| RNF-01 uma fonte do HTML autônomo | Feito (PR #1). |
+| RNF-02 README atualizado | Feito. |
+| RNF-03 dividir `app.js` | **Parcial.** Lógica pura extraída e testada; as telas seguem em `app.js` (ver DECISOES.md, item 3). |
+| RNF-05 CI | Feito (PR #1). |
+| RNF-06 migração do formato | Parcial: `layout` → `corridor` migrado; o `version` segue 1. |
+
 ## O que significa "facilitar para o usuário"
 
 O usuário é um técnico em campo, com uma trena na mão e um celular na outra, num corredor ou quarto, sem tempo para interpretar uma tela. Facilitar, para este projeto, quer dizer:

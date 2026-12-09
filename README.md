@@ -16,6 +16,7 @@ Protótipo desenvolvido para uso no meu local de trabalho para medir ambientes c
 | --- | --- |
 | [Capacidade](demos/Rede-Demo-Capacidade.html) | Demanda de internet e intranet por grupo, pico e reserva. |
 | [Enlace](demos/Rede-Demo-Enlace.html) | Estimativa de sinal do posto ao quarto, com perdas por barreira. |
+| [Corredor](demos/Rede-Demo-Corredor.json) | Projeto para **Importar projeto**: dois quartos lado a lado e um posto do lado oposto do corredor. |
 | [Pavimento](demos/Rede-Demo-Pavimento-3D.html) | Maquete 3D com corredor, portas, APs e cobertura no piso. |
 | [Ambientes](demos/Rede-Demo-Ambientes-3D.html) | Croquis e vistas individuais. |
 | [Wi-Fi](demos/Rede-Demo-WiFi.html) | Posicionamento do AP e cobertura estimada por ambiente. |
@@ -61,4 +62,4 @@ npm test
 npm run dev
 ```
 
-O núcleo de validação, geometria e leitura do projeto está em `src/project.ts`. A interface existente roda em `src/app.js` e consome esse núcleo. `npm run build` verifica os tipos e gera `dist/index.html`, um arquivo único com script e estilo embutidos, que abre direto no navegador sem servidor. Essa é a única fonte do HTML autônomo; não edite cópias à mão.
+O núcleo de validação, geometria e leitura do projeto está em `src/project.ts`. A interface roda em `src/app.js` e consome esse núcleo. A lógica pura (Wi-Fi, pavimento, desenhos, CSV) fica em módulos próprios de `src/`, com testes em `tests/`. O registro das decisões está em [docs/DECISOES.md](docs/DECISOES.md) e os requisitos em [docs/REQUISITOS.md](docs/REQUISITOS.md). `npm run build` verifica os tipos e gera `dist/index.html`, um arquivo único com script e estilo embutidos, que abre direto no navegador sem servidor. Essa é a única fonte do HTML autônomo; não edite cópias à mão.
