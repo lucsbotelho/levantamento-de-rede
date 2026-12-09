@@ -5,10 +5,17 @@
 *{box-sizing:border-box}body{margin:0;background:#edf2f5;color:#183347;font:16px system-ui}main{max-width:950px;margin:auto;padding:24px}header{margin-bottom:24px}header p{color:#486575}h1{margin:0}section{background:white;border-radius:14px;padding:20px;border:1px solid #cbd9e0}label{display:block;font-weight:600;margin:12px 0}input,select,button{font:inherit;padding:10px;border:1px solid #8198a5;border-radius:7px}input,select{width:100%;margin-top:5px}button{cursor:pointer;background:white;color:#183347;margin:4px 0}button.primary{background:#006759;color:white;border-color:#006759}.row{display:flex;gap:8px;flex-wrap:wrap}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}@media(max-width:700px){.grid{grid-template-columns:1fr}main{padding:12px}}svg{width:100%;height:240px}small{color:#486575} .viewport-3d{touch-action:none;cursor:grab;overflow:hidden;background:#f4f7fa;border:1px solid #cbd9e0;border-radius:10px}.viewport-3d:active{cursor:grabbing}.viewport-3d svg{display:block;width:100%;height:auto}.heat-toggle input{width:auto;margin-right:7px}.distance-card{border-top:1px solid #cbd9e0;padding:12px 0}.distance-card svg{height:auto;max-height:165px}#ap-map svg{height:auto;touch-action:manipulation}#status{min-height:24px;color:#774100}
 [hidden]{display:none!important}nav button[aria-pressed="true"]{background:#006759;color:white}.plan-state{margin:8px 0;color:#486575;font-size:14px}.plan-details{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:14px}.plan-details strong{display:block}.grid section h2{margin-top:0}progress{width:100%;accent-color:#006759}
 .capacity-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.capacity-kpi,.capacity-group,.capacity-link{padding:14px;border:1px solid #cbd9e0;border-radius:10px;background:#f4f8fa}.capacity-kpi strong{display:block;font-size:1.45rem;color:#183347}.capacity-kpi small{display:block}.capacity-group{margin:12px 0}.capacity-group header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0}.capacity-group h3{margin:0;overflow-wrap:anywhere}.capacity-line{margin:8px 0}.capacity-line span{display:block;font-size:.9rem}.capacity-track{height:11px;background:#dfe8ed;border-radius:8px;overflow:hidden;display:flex;margin-top:4px}.capacity-track i{display:block;height:100%;font-style:normal}.capacity-wan{background:#00786a}.capacity-lan{background:#365ea3}.capacity-headroom{background:repeating-linear-gradient(135deg,#e6a34a 0 4px,#ffd28a 4px 8px)}.capacity-legend{display:flex;gap:14px;flex-wrap:wrap}.capacity-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
+#room-details textarea{display:block;width:100%;font:inherit;box-sizing:border-box;padding:.6rem;margin:.35rem 0;resize:vertical}
+#field-list .field-note{white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 <main><header><h1>Levantamento de Rede</h1><p>Planejamento de rede · Medição guiada com trena</p></header>
-<section><label>Ambiente<select id="room"></select></label><div class="row"><button id="add">Adicionar ambiente</button><button id="example">Abrir exemplo preenchido</button><button id="save">Exportar projeto</button><button id="open">Importar ambientes</button><input type="file" id="file" accept=".json,application/json" hidden></div>
-<form id="add-room" hidden><label>Nome do ambiente<input id="room-name" required maxlength="120"></label><button class="primary">Criar ambiente</button> <button type="button" id="cancel-room">Cancelar</button></form></section>
+<section><label>Ambiente<select id="room"></select></label><div class="row"><button id="add">Adicionar ambiente</button><button id="edit-room" type="button">Editar ambiente</button><button id="resume-room" type="button">Retomar medição</button><button id="example">Abrir exemplo preenchido</button><button id="save">Exportar projeto</button><button id="open">Importar ambientes</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<form id="add-room" hidden><label>Nome do ambiente<input id="room-name" required maxlength="120"></label><button class="primary">Criar ambiente</button> <button type="button" id="cancel-room">Cancelar</button></form>
+<form id="room-details" hidden>
+<label>Nome do ambiente<input id="edit-room-name" required maxlength="120"></label>
+<label>Observações de campo<textarea id="edit-room-notes" rows="3" maxlength="1000" placeholder="Ex.: conferir a diagonal quando a sala estiver livre."></textarea></label>
+<button class="primary">Salvar ambiente</button> <button id="cancel-details" type="button">Cancelar</button>
+</form></section>
 <nav class="row" aria-label="Área de trabalho"><button id="show-rooms" type="button" aria-pressed="true">Ambientes</button><button id="show-distances" type="button" aria-pressed="false">Distâncias entre ambientes</button><button id="show-wifi" type="button" aria-pressed="false">Planejamento Wi-Fi</button><button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button><button id="show-capacity" type="button" aria-pressed="false">Capacidade</button><button id="show-field" type="button" aria-pressed="false">Checklist de campo</button></nav>
 <section id="field" hidden>
 <h2>Checklist de campo</h2>
@@ -101,8 +108,6 @@
 <p class="plan-state">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p><button id="svg">Exportar croqui SVG</button></section></div>
 <p id="status" role="status"></p></main>
 <script>
-'use strict';
-const byId = id => document.getElementById(id);
 const steps = [
  ['ab','Parede A → B','Escolha um canto como A. Meça a primeira parede até o canto B.'],
  ['bc','Parede B → C','Continue no mesmo sentido até o próximo canto, C.'],
@@ -113,65 +118,76 @@ const steps = [
  ['door','Largura da porta','Na parede A–B, meça a abertura entre as duas bordas da porta.'],
  ['height','Altura do forro','Meça do piso acabado até a face inferior do forro.'],
  ['doorHeight','Altura da abertura','Na parede A–B, meça do piso acabado até a borda superior da abertura.']
-];
-function newRoom(name) { return {name, measurements:{}}; }
-const storageKey = 'rede-levantamento-v1';
-function valid(project) {
+]         ;
+
+const featureNames={corredor:'Corredor',parede:'Parede',espaco:'Espaço aberto',porta:'Porta de outro ambiente'};
+
+                                                     
+                                                                                                     
+                                
+            
+                                                                                        
+                       
+                  
+                      
+ 
+
+function parseProject(raw        )                {
+ const value          = JSON.parse(raw);
+ if (!valid(value)) throw new Error('Arquivo inválido ou versão incompatível.');
+ return value;
+}
+
+function serializeProject(project               )         {
+ return JSON.stringify(project,null,2);
+}
+
+function valid(project     )                           {
  return project?.version === 1 && Array.isArray(project.rooms) && project.rooms.length > 0 &&
  (project.capacity===undefined || Array.isArray(project.capacity) && project.capacity.every(validCapacity)) &&
  (project.layout===undefined || validLayout(project.layout,project.rooms.length)) &&
  (project.distances === undefined || Array.isArray(project.distances) &&
-  project.distances.every(item=>validDistance(item,project.rooms.length))) &&
- project.rooms.every(room => (room?.ap===undefined || validAP(room.ap)) && typeof room?.name === 'string' && room.name.trim() &&
+  project.distances.every((item         )=>validDistance(item,project.rooms.length))) &&
+ project.rooms.every((room     ) => (room?.ap===undefined || validAP(room.ap)) && typeof room?.name === 'string' && room.name.trim() &&
+ (room.notes===undefined || typeof room.notes==='string' && room.notes.length<=1000) &&
  steps.every(([key]) => {
   const m = room.measurements?.[key];
   return m === null || m === undefined ||
    (Number.isFinite(m.metres) && m.metres <= 1000 && (key === 'offset' ? m.metres >= 0 : m.metres > 0) && m.method === 'trena');
  }) && room.measurements && typeof room.measurements === 'object' && !Array.isArray(room.measurements));
 }
-function validDistance(item,count) {
+
+function validDistance(item     ,count        ) {
  return Boolean(item && [item.from,item.to].every(index=>Number.isInteger(index) && index>=0 && index<count) &&
   item.from!==item.to && [item.start,item.end].every(point=>typeof point==='string' && point.trim() && point.length<=120) &&
   ['reta','percurso'].includes(item.kind) && Number.isFinite(item.metres) && item.metres>0 && item.metres<=1000);
 }
-function validAP(ap) {
- const between=(value,min,max)=>Number.isFinite(value)&&value>=min&&value<=max;
+
+function validAP(ap     ) {
+ const between=(value        ,min        ,max        )=>Number.isFinite(value)&&value>=min&&value<=max;
  return Boolean(ap && typeof ap.name==='string' && ap.name.trim() && ap.name.length<=120 &&
   between(ap.frequency,2.4,7.125) && between(ap.eirp,-30,60) && between(ap.target,-110,-20) &&
   between(ap.loss,0,80) && between(ap.x,0,1) && between(ap.y,0,1));
 }
-const featureNames={corredor:'Corredor',parede:'Parede',espaco:'Espaço aberto',porta:'Porta de outro ambiente'};
-let project = {version:1, rooms:[newRoom('Ambiente 1')]};
-try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = saved; } catch {}
-let selected = 0;
-let step = 0;
-let exampleRoom = null;
-let editingDistance = null;
-let apPosition = null;
-function current() { return project.rooms[selected]; }
-function setStatus(message) { byId('status').textContent = message; }
-function persist() {
- try { localStorage.setItem(storageKey, JSON.stringify(project)); }
- catch { setStatus('O navegador não salvou a sessão. Exporte o projeto para guardar as medidas.'); }
-}
-function measurementError(m, key) {
- const metres = id => m[id]?.metres;
- const format = value => Number(value.toFixed(8)).toLocaleString('pt-BR',{maximumFractionDigits:8})+' m';
- const checks = [
+
+function measurementError(m              , key                ) {
+ const metres = (id                ) => m[id]?.metres;
+ const format = (value        ) => Number(value.toFixed(8)).toLocaleString('pt-BR',{maximumFractionDigits:8})+' m';
+ const checks                               = [
   [['ab','bc','ac'],'triângulo A–B–C'],
   [['da','cd','ac'],'triângulo A–D–C'],
   [['ab','bc','cd','da'],'contorno A–B–C–D']
  ];
  const limits = checks.filter(([ids])=>ids.includes(key) && ids.every(id=>metres(id)!==undefined))
   .map(([ids,name])=>{
-   const others=ids.filter(id=>id!==key).map(metres);
+   const others=ids.filter(id=>id!==key).map(id=>metres(id) );
    const total=others.reduce((sum,value)=>sum+value,0);
    return {name,min:Math.max(0,2*Math.max(...others)-total),max:total};
   });
  if (limits.length) {
   const min=Math.max(...limits.map(item=>item.min));
   const max=Math.min(...limits.map(item=>item.max));
-  const value=metres(key);
+  const value=metres(key) ;
   if (min>=max-1e-9) return 'As medidas já salvas não permitem um valor compatível. Revise as paredes e a diagonal.';
   const conflicts=limits.filter(item=>value<=item.min+1e-9 || value>=item.max-1e-9);
   if (conflicts.length) {
@@ -197,20 +213,70 @@ function measurementError(m, key) {
  }
  return '';
 }
-function geometry(m) {
+
+function geometry(m              )                                    {
  const [ab,bc,cd,da,ac] = steps.slice(0,5).map(([key]) => m[key]?.metres);
- if ([ab,bc,cd,da,ac].some(value => value === undefined)) return null;
+ if (ab===undefined || bc===undefined || cd===undefined || da===undefined || ac===undefined) return null;
  if (Math.abs(ab-bc) >= ac || ab+bc <= ac || Math.abs(da-cd) >= ac || da+cd <= ac) return false;
  const bx = (ab*ab+ac*ac-bc*bc)/(2*ac);
  const dx = (da*da+ac*ac-cd*cd)/(2*ac);
  return [[0,0],[bx,Math.sqrt(Math.max(0,ab*ab-bx*bx))],[ac,0],[dx,-Math.sqrt(Math.max(0,da*da-dx*dx))]];
 }
 
-function previewMeasurement(raw, key) {
+function previewMeasurement(raw        , key        ) {
  const value = Number(raw.replace(',', '.'));
  return /^\d+(?:[,.]\d+)?$/.test(raw) && value <= 1000 &&
   (key === 'offset' ? value >= 0 : value > 0) ? value : null;
 }
+
+function validLayout(item     ,count        ) {
+ const index=(n        )=>Number.isInteger(n)&&n>=0&&n<count;
+ const optional=(n             ,min        ,max        )=>n===null||(Number.isFinite(n)&&n>=min&&n<=max);
+ return Boolean(item && Object.hasOwn(featureNames,item.kind) && index(item.first) &&
+  (item.second===null||(index(item.second)&&item.second!==item.first)) &&
+  optional(item.gap,0,200)&&optional(item.shift,-200,200)&&optional(item.height,.01,30));
+}
+
+function validCapacity(item     ){
+ const range=(key        ,min        ,max        )=>Number.isFinite(item[key])&&item[key]>=min&&item[key]<=max;
+ return Boolean(item&&typeof item.name==='string'&&item.name.trim()&&item.name.length<=120&&
+  Number.isInteger(item.count)&&range('count',1,100000)&&range('peak',0,100)&&range('internet',0,10000)&&range('intranet',0,10000));
+}
+
+
+function nextMeasurementStep(measurements              )         {
+ const pending=steps.findIndex(([key])=>!measurements[key]);
+ if(pending!==-1)return pending;
+ const inconsistent=steps.findIndex(([key])=>measurementError(measurements,key));
+ return inconsistent===-1?steps.length:inconsistent;
+}
+
+'use strict';
+const byId = id => document.getElementById(id);
+
+function newRoom(name) { return {name, measurements:{}}; }
+const storageKey = 'rede-levantamento-v1';
+
+
+
+
+let project = {version:1, rooms:[newRoom('Ambiente 1')]};
+try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = saved; } catch {}
+let selected = 0;
+let step = 0;
+let exampleRoom = null;
+let editingDistance = null;
+let apPosition = null;
+function current() { return project.rooms[selected]; }
+function setStatus(message) { byId('status').textContent = message; }
+function persist() {
+ try { localStorage.setItem(storageKey, JSON.stringify(project)); }
+ catch { setStatus('O navegador não salvou a sessão. Exporte o projeto para guardar as medidas.'); }
+}
+
+
+
+
 function croqui(draft = null, exporting = false) {
  const saved = current().measurements;
  const active = exporting ? null : steps[step]?.[0];
@@ -450,12 +516,13 @@ function roomModel(draft = null) {
 }
 function render() {
  setStatus('');
+ byId('room-details').hidden=true;
  byId('room').replaceChildren(...project.rooms.map((r,i)=>new Option(r.name,i)));
  byId('room').value = selected;
  const m = current().measurements;
  const panel = byId('wizard');
  if (step === steps.length) {
-  panel.innerHTML='<h2>Revisão</h2><div id="review"></div>';
+  panel.innerHTML='<h2>Revisão</h2><div id="review" tabindex="-1"></div>';
   steps.forEach(([key,label],index)=>{
    const line=document.createElement('div');
    const button=document.createElement('button');
@@ -526,6 +593,7 @@ byId('reset-angles').onclick=()=>{
  refreshModel();
 };
 byId('add').onclick=()=>{
+ byId('room-details').hidden=true;
  byId('add-room').hidden=false;
  byId('room-name').focus();
 };
@@ -554,15 +622,42 @@ byId('example').onclick=()=>{
  render();
  persist();
 };
+function resumeMeasurement(index){
+ selected=index;
+ step=nextMeasurementStep(current().measurements);
+ render();
+ openArea('rooms');
+ byId(step===steps.length?'review':'value').focus();
+}
+byId('resume-room').onclick=()=>resumeMeasurement(selected);
+byId('edit-room').onclick=()=>{
+ byId('add-room').hidden=true;
+ byId('edit-room-name').value=current().name;
+ byId('edit-room-notes').value=current().notes??'';
+ byId('room-details').hidden=false;
+ byId('edit-room-name').focus();
+};
+byId('cancel-details').onclick=()=>{byId('room-details').hidden=true;byId('edit-room').focus();};
+byId('room-details').onsubmit=event=>{
+ event.preventDefault();
+ const name=byId('edit-room-name').value.trim(),notes=byId('edit-room-notes').value.trim();
+ if(!name || name.length>120 || notes.length>1000){setStatus('Confira o nome e o limite das observações.');return;}
+ const room=current();
+ room.name=name;
+ if(notes)room.notes=notes;
+ else delete room.notes;
+ render();
+ setStatus('Ambiente atualizado.');
+ persist();
+};
 byId('room').onchange=()=>{selected=Number(byId('room').value);step=current().measurements.ab ? steps.length : 0;render();};
-byId('save').onclick=()=>download('Rede-projeto.json',JSON.stringify(project,null,2),'application/json');
+byId('save').onclick=()=>download('Rede-projeto.json',serializeProject(project),'application/json');
 byId('open').onclick=()=>byId('file').click();
 byId('file').onchange=async()=>{
  const file=byId('file').files[0];byId('file').value='';
  if (!file) return;
  try {
-  const incoming=JSON.parse(await file.text());
-  if (!valid(incoming)) throw Error();
+  const incoming=parseProject(await file.text());
   selected=project.rooms.length;
   project.rooms.push(...incoming.rooms);
   if(incoming.capacity){
@@ -743,13 +838,7 @@ byId('distance-form').onsubmit=event=>{
  setStatus('Distância salva.');
  persist();
 };
-function validLayout(item,count) {
- const index=n=>Number.isInteger(n)&&n>=0&&n<count;
- const optional=(n,min,max)=>n===null||(Number.isFinite(n)&&n>=min&&n<=max);
- return Boolean(item && Object.hasOwn(featureNames,item.kind) && index(item.first) &&
-  (item.second===null||(index(item.second)&&item.second!==item.first)) &&
-  optional(item.gap,0,200)&&optional(item.shift,-200,200)&&optional(item.height,.01,30));
-}
+
 function loadLayout(){
  const item=project.layout;
  for(const [id,includeEmpty] of [['layout-first',false],['layout-second',true]]) {
@@ -988,11 +1077,7 @@ for(const id of ['ap','height','gain','wall','door'])byId('link-'+id).oninput=re
 for(const id of ['layout-first','layout-second','layout-kind','layout-gap','layout-shift','layout-height']){
  byId(id).oninput=()=>{linkPoint=null;renderFloor();};
 }
-function validCapacity(item){
- const range=(key,min,max)=>Number.isFinite(item[key])&&item[key]>=min&&item[key]<=max;
- return Boolean(item&&typeof item.name==='string'&&item.name.trim()&&item.name.length<=120&&
-  Number.isInteger(item.count)&&range('count',1,100000)&&range('peak',0,100)&&range('internet',0,10000)&&range('intranet',0,10000));
-}
+
 function capacityKey(item){
  return JSON.stringify([item.name.trim(),item.count,item.peak,item.internet,item.intranet]);
 }
@@ -1106,6 +1191,19 @@ function renderField(){
   const remaining=rows.filter(row=>row.status!=='Registrada');
   title.textContent=room.name+' · '+(remaining.length?remaining.length+' de '+rows.length+' cotas a conferir':'Cotas completas');
   details.append(title);
+  if(room.notes){
+   const note=document.createElement('p');
+   note.className='field-note';
+   note.textContent=room.notes;
+   details.append(note);
+  }
+  if(remaining.length){
+   const resume=document.createElement('button');
+   resume.type='button';
+   resume.textContent='Retomar medição';
+   resume.onclick=()=>resumeMeasurement(index);
+   details.append(resume);
+  }
   const items=document.createElement('ul');
   for(const row of rows){
    const item=document.createElement('li'),button=document.createElement('button');
@@ -1127,13 +1225,14 @@ function fieldCSV(rooms){
   const safe=typeof value==='number'?raw.replace('.',','):/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(raw)?"'"+raw:raw;
   return '"'+safe.replaceAll('"','""')+'"';
  };
- const rows=[['Ambiente','Cota','Medida (m)','Estado','Observação']];
+ const rows=[['Ambiente','Cota','Medida (m)','Estado','Inconsistência','Observações do ambiente']];
  for(const room of rooms)for(const row of fieldRows(room)){
-  rows.push([room.name,row.label,row.value?.metres??'',row.status,row.issue]);
+  rows.push([room.name,row.label,row.value?.metres??'',row.status,row.issue,room.notes??'']);
  }
  return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n')+'\r\n';
 }
 byId('show-field').onclick=()=>{renderField();openArea('field');};
 byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(project.rooms),'text/csv;charset=utf-8');
 render();
+
 </script></html>

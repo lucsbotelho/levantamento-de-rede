@@ -1,4 +1,4 @@
-import {steps, featureNames, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validLayout, validCapacity, parseProject, serializeProject} from "./project.ts";
+import {steps, featureNames, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validLayout, validCapacity, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 'use strict';
 const byId = id => document.getElementById(id);
 
@@ -264,12 +264,13 @@ function roomModel(draft = null) {
 }
 function render() {
  setStatus('');
+ byId('room-details').hidden=true;
  byId('room').replaceChildren(...project.rooms.map((r,i)=>new Option(r.name,i)));
  byId('room').value = selected;
  const m = current().measurements;
  const panel = byId('wizard');
  if (step === steps.length) {
-  panel.innerHTML='<h2>Revisão</h2><div id="review"></div>';
+  panel.innerHTML='<h2>Revisão</h2><div id="review" tabindex="-1"></div>';
   steps.forEach(([key,label],index)=>{
    const line=document.createElement('div');
    const button=document.createElement('button');
@@ -340,6 +341,7 @@ byId('reset-angles').onclick=()=>{
  refreshModel();
 };
 byId('add').onclick=()=>{
+ byId('room-details').hidden=true;
  byId('add-room').hidden=false;
  byId('room-name').focus();
 };
@@ -366,6 +368,34 @@ byId('example').onclick=()=>{
  selected=project.rooms.indexOf(exampleRoom);
  step=steps.length;
  render();
+ persist();
+};
+function resumeMeasurement(index){
+ selected=index;
+ step=nextMeasurementStep(current().measurements);
+ render();
+ openArea('rooms');
+ byId(step===steps.length?'review':'value').focus();
+}
+byId('resume-room').onclick=()=>resumeMeasurement(selected);
+byId('edit-room').onclick=()=>{
+ byId('add-room').hidden=true;
+ byId('edit-room-name').value=current().name;
+ byId('edit-room-notes').value=current().notes??'';
+ byId('room-details').hidden=false;
+ byId('edit-room-name').focus();
+};
+byId('cancel-details').onclick=()=>{byId('room-details').hidden=true;byId('edit-room').focus();};
+byId('room-details').onsubmit=event=>{
+ event.preventDefault();
+ const name=byId('edit-room-name').value.trim(),notes=byId('edit-room-notes').value.trim();
+ if(!name || name.length>120 || notes.length>1000){setStatus('Confira o nome e o limite das observações.');return;}
+ const room=current();
+ room.name=name;
+ if(notes)room.notes=notes;
+ else delete room.notes;
+ render();
+ setStatus('Ambiente atualizado.');
  persist();
 };
 byId('room').onchange=()=>{selected=Number(byId('room').value);step=current().measurements.ab ? steps.length : 0;render();};
@@ -909,6 +939,19 @@ function renderField(){
   const remaining=rows.filter(row=>row.status!=='Registrada');
   title.textContent=room.name+' · '+(remaining.length?remaining.length+' de '+rows.length+' cotas a conferir':'Cotas completas');
   details.append(title);
+  if(room.notes){
+   const note=document.createElement('p');
+   note.className='field-note';
+   note.textContent=room.notes;
+   details.append(note);
+  }
+  if(remaining.length){
+   const resume=document.createElement('button');
+   resume.type='button';
+   resume.textContent='Retomar medição';
+   resume.onclick=()=>resumeMeasurement(index);
+   details.append(resume);
+  }
   const items=document.createElement('ul');
   for(const row of rows){
    const item=document.createElement('li'),button=document.createElement('button');
@@ -930,9 +973,9 @@ function fieldCSV(rooms){
   const safe=typeof value==='number'?raw.replace('.',','):/^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(raw)?"'"+raw:raw;
   return '"'+safe.replaceAll('"','""')+'"';
  };
- const rows=[['Ambiente','Cota','Medida (m)','Estado','Observação']];
+ const rows=[['Ambiente','Cota','Medida (m)','Estado','Inconsistência','Observações do ambiente']];
  for(const room of rooms)for(const row of fieldRows(room)){
-  rows.push([room.name,row.label,row.value?.metres??'',row.status,row.issue]);
+  rows.push([room.name,row.label,row.value?.metres??'',row.status,row.issue,room.notes??'']);
  }
  return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n')+'\r\n';
 }

@@ -16,7 +16,7 @@ export type MeasurementKey = typeof steps[number][0];
 export type Measurements = Partial<Record<MeasurementKey, {metres: number; method: 'trena'} | null>>;
 export interface SurveyProject {
  version: 1;
- rooms: Array<{name: string; measurements: Measurements; ap?: unknown}>;
+ rooms: Array<{name: string; measurements: Measurements; notes?: string; ap?: unknown}>;
  distances?: unknown[];
  layout?: unknown;
  capacity?: unknown[];
@@ -39,6 +39,7 @@ export function valid(project: any): project is SurveyProject {
  (project.distances === undefined || Array.isArray(project.distances) &&
   project.distances.every((item: unknown)=>validDistance(item,project.rooms.length))) &&
  project.rooms.every((room: any) => (room?.ap===undefined || validAP(room.ap)) && typeof room?.name === 'string' && room.name.trim() &&
+ (room.notes===undefined || typeof room.notes==='string' && room.notes.length<=1000) &&
  steps.every(([key]) => {
   const m = room.measurements?.[key];
   return m === null || m === undefined ||
@@ -130,4 +131,12 @@ export function validCapacity(item: any){
  const range=(key: string,min: number,max: number)=>Number.isFinite(item[key])&&item[key]>=min&&item[key]<=max;
  return Boolean(item&&typeof item.name==='string'&&item.name.trim()&&item.name.length<=120&&
   Number.isInteger(item.count)&&range('count',1,100000)&&range('peak',0,100)&&range('internet',0,10000)&&range('intranet',0,10000));
+}
+
+
+export function nextMeasurementStep(measurements: Measurements): number {
+ const pending=steps.findIndex(([key])=>!measurements[key]);
+ if(pending!==-1)return pending;
+ const inconsistent=steps.findIndex(([key])=>measurementError(measurements,key));
+ return inconsistent===-1?steps.length:inconsistent;
 }
