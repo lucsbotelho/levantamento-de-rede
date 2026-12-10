@@ -24,6 +24,7 @@ const storageKey = 'rede-levantamento-v1';
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
 try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgradeProject(saved); } catch {}
 let corridorIndex = 0;
+let flSelected = null, flView = {frames: [], corridor: null, pending: 0}, floorBoxes = '';
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
@@ -94,7 +95,7 @@ function setupViewport(id,camera,axes,refresh,width,height){
   const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
   drag.x=event.clientX;drag.y=event.clientY;
   if(drag.pan||event.shiftKey){
-   const rect=pane.getBoundingClientRect(),scale=Math.min(rect.width/width,rect.height/height)||1;
+   const rect=pane.getBoundingClientRect(),size=value=>typeof value==='function'?value():value,scale=Math.min(rect.width/size(width),rect.height/size(height))||1;
    camera.x+=dx/scale;camera.y+=dy/scale;
   }else{turn(axes[0],dy*.65);turn(axes[2],dx*.65);}
   refresh();
@@ -652,6 +653,8 @@ function openArea(area) {
   byId(panel).hidden=!(name===area||name==='distances'&&area==='floor');
   byId('show-'+name)?.setAttribute('aria-pressed',String(name===area));
  }
+ document.documentElement.classList.toggle('fl-on',area==='floor');
+ if(area==='floor'&&matchMedia('(max-width: 999px)').matches)requestAnimationFrame(()=>window.scrollTo(0,byId('floor-plan').getBoundingClientRect().top+window.scrollY));
  setStatus('');
 }
 /** Abre uma área pelo nome ('rooms','floor','wifi','capacity'), com o que cada aba carrega ao abrir. 'field' abre o checklist do Início sem trocar a área. */
@@ -946,6 +949,8 @@ function renderCorridorRooms(){
  const field=(text,control)=>{const label=document.createElement('label');label.append(text,control);return label;};
  byId('corridor-rooms').replaceChildren(...rooms.map((entry,n)=>{
   const row=document.createElement('fieldset');
+  row.className='fl-room';
+  row.addEventListener('focusin',()=>selectRoom(entry));
   const pick=document.createElement('select'),side=document.createElement('select'),at=document.createElement('input'),remove=document.createElement('button');
   pick.append(...project.rooms.map((_,i)=>new Option(roomLabel(i),String(i))));
   pick.value=String(entry.room);
@@ -953,6 +958,7 @@ function renderCorridorRooms(){
   side.value=String(entry.side);
   Object.assign(at,{type:'number',min:-200,max:200,step:.01,placeholder:'Ex. 3,50',value:entry.at??''});
   remove.type='button';
+  remove.className='fl-remove';
   remove.textContent='Remover do corredor';
   pick.onchange=()=>{
    const index=Number(pick.value);
@@ -961,8 +967,9 @@ function renderCorridorRooms(){
   };
   side.onchange=()=>{entry.side=Number(side.value);corridorChanged();};
   at.oninput=()=>{entry.at=inRange(at.value,-200,200);corridorChanged();};
-  remove.onclick=()=>{rooms.splice(n,1);renderCorridorRooms();corridorChanged();};
+  remove.onclick=()=>{if(flSelected===entry)flSelected=null;rooms.splice(n,1);renderCorridorRooms();corridorChanged();};
   row.append(field('Ambiente',pick),field('Em que lado do corredor?',side),field('Posição da porta (m desde o início do corredor)',at),remove);
+  if(entry===flSelected){row.dataset.sel='';row.setAttribute('aria-current','true');}
   return row;
  }));
 }
@@ -1003,15 +1010,54 @@ byId('corridor-add').onclick=()=>{
  corridorChanged();
  setStatus(suggestion.from?'Posição sugerida pela ligação com '+suggestion.from+' ('+suggestion.metres.toLocaleString('pt-BR')+' m). Confira o lado e o sentido.':'');
 };
+/** Tamanho em pixels de um contêiner de desenho. O SVG usa viewBox igual a ele (1 unidade = 1 px), então o texto sai em tamanho real. */
+function boxOf(id,fallbackW,fallbackH){
+ const node=byId(id);
+ return {w:node.clientWidth||fallbackW,h:node.clientHeight||fallbackH};
+}
+/**
+ * Posiciona os rótulos da prévia 3D sem sobreposição. Ambientes têm prioridade, depois APs e por fim o corredor.
+ * Cada rótulo tenta a posição natural e deslocamentos verticais; o AP que não couber perde só o texto (o ponto fica,
+ * com o nome em `<title>`), o corredor que não couber some e o nome de ambiente é abreviado antes de ser omitido.
+ */
+function placeMarks(marks,screen,W,H,fontSize){
+ const charW=fontSize*.6,lineH=fontSize+4;
+ const rank=mark=>mark.ap?1:/^Corredor · /.test(mark.text)?2:0;
+ const placed=[];
+ const hit=box=>placed.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]);
+ const inside=box=>box[0]>=0&&box[2]<=W&&box[1]>=0&&box[3]<=H;
+ const items=marks.map((mark,index)=>{
+  const [u,v]=screen(mark.point);
+  return {mark,index,u,v,rank:rank(mark),label:mark.text.length>38?mark.text.slice(0,37)+'…':mark.text};
+ });
+ for(const item of items.filter(i=>i.mark.ap))placed.push([item.u-6,item.v-6,item.u+6,item.v+6]);
+ const out=[];
+ for(const item of items.sort((a,b)=>a.rank-b.rank||a.index-b.index)){
+  const base=item.v+(item.mark.ap?-9:11),offsets=item.mark.ap?[0,-lineH,lineH+4,-2*lineH]:[0,lineH,-lineH,2*lineH,-2*lineH];
+  let chosen=null;
+  for(const label of [item.label,...(item.rank===0&&item.label.length>12?[item.label.slice(0,10)+'…']:[])]){
+   const half=label.length*charW/2+3,x=Math.max(half,Math.min(W-half,item.u));
+   for(const dy of offsets){
+    const y=base+dy,box=[x-half,y-fontSize,x+half,y+4];
+    if(inside(box)&&!hit(box)){chosen={x,y,label,box};break;}
+   }
+   if(chosen)break;
+  }
+  if(chosen)placed.push(chosen.box);
+  out.push({...item,chosen});
+ }
+ return out;
+}
 function drawFloor(scene){
  const radians=id=>Number(byId('floor-'+id).value)*Math.PI/180;
  const angles=['x','y','z'].map(radians);
+ const {w:W,h:H}=boxOf('floor-model',620,310);
  const vertices=scene.faces.flatMap(face=>face.points);
- const {rotate,screen}=cameraProjector(vertices,angles,floorCamera,620,310);
+ const {rotate,screen}=cameraProjector(vertices,angles,floorCamera,W,H);
  const coords=points=>points.map(p=>screen(p).join(',')).join(' ');
  const depth=face=>face.points.reduce((sum,p)=>sum+rotate(p)[2],0)/face.points.length;
  const view=document.createElementNS(svgNS,'svg');
- view.setAttribute('viewBox','0 0 620 310');
+ view.setAttribute('viewBox','0 0 '+W+' '+H);
  view.setAttribute('role','img');
  view.setAttribute('aria-label','Maquete tridimensional dos ambientes e do trecho entre eles');
  view.innerHTML=scene.faces.sort((a,b)=>depth(a)-depth(b)).map(face=>{
@@ -1019,27 +1065,37 @@ function drawFloor(scene){
   const room=face.room;
   return shape+(room&&byId('floor-heat').checked?heatLayer(face.heatId,room.points,room.apPoint,room.ap,screen):'');
  }).join('')+
-  scene.outlines.map(points=>'<polyline points="'+coords(points)+'" fill="none" stroke="#00786a" stroke-width="3"/>').join('');
- for(const mark of scene.marks){
-  const [u,v]=screen(mark.point);
-  const text=document.createElementNS(svgNS,'text');
-  for(const [key,value] of Object.entries({x:Math.max(72,Math.min(548,u)),y:v+(mark.ap?-9:11),'text-anchor':'middle','font-family':'system-ui','font-size':14,fill:'#173448',stroke:'#fff','stroke-width':3,'paint-order':'stroke'}))text.setAttribute(key,value);
-  text.textContent=mark.text.length>38?mark.text.slice(0,37)+'…':mark.text;
-  if(mark.ap){
-   const dot=document.createElementNS(svgNS,'circle');
-   dot.setAttribute('cx',u);dot.setAttribute('cy',v);dot.setAttribute('r',5);dot.setAttribute('fill','#1359a0');
-   view.append(dot);
+  scene.outlines.map(points=>'<polyline points="'+coords(points)+'" fill="none" stroke="#17703a" stroke-width="3"/>').join('');
+ const fontSize=12,labels=placeMarks(scene.marks,screen,W,H,fontSize);
+ for(const item of labels.filter(i=>i.mark.ap)){
+  const shown=item.chosen;
+  if(shown&&Math.abs(shown.y-(item.v-9))>1){
+   const leader=document.createElementNS(svgNS,'line');
+   for(const [key,value] of Object.entries({x1:item.u,y1:item.v,x2:shown.x,y2:shown.y+(shown.y<item.v?4:-fontSize+2),stroke:'#6b7480','stroke-width':1}))leader.setAttribute(key,value);
+   view.append(leader);
   }
+  const dot=document.createElementNS(svgNS,'circle');
+  for(const [key,value] of Object.entries({cx:item.u,cy:item.v,r:5,fill:'#1f5fbf',stroke:'#fff','stroke-width':1.5}))dot.setAttribute(key,value);
+  const title=document.createElementNS(svgNS,'title');
+  title.textContent=item.mark.text;
+  dot.append(title);
+  view.append(dot);
+ }
+ for(const item of labels.sort((a,b)=>a.index-b.index)){
+  if(!item.chosen)continue;
+  const text=document.createElementNS(svgNS,'text'),{x,y,label}=item.chosen;
+  for(const [key,value] of Object.entries({x,y,'text-anchor':'middle','font-family':'system-ui','font-size':fontSize,'font-weight':600,fill:'#14181f',stroke:'#fff','stroke-width':3,'paint-order':'stroke','data-mark':item.mark.ap?'ap':item.rank===2?'corredor':'ambiente'}))text.setAttribute(key,value);
+  text.textContent=label;
   view.append(text);
  }
  const pair=renderLink(scene);
  if(pair){
   const [a,b]=pair.map(screen);
   const trace=document.createElementNS(svgNS,'line');
-  for(const [key,value] of Object.entries({x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#7d2181','stroke-width':2,'stroke-dasharray':'5 4'}))trace.setAttribute(key,value);
+  for(const [key,value] of Object.entries({x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#14181f','stroke-width':2,'stroke-dasharray':'5 4'}))trace.setAttribute(key,value);
   view.append(trace);
   const point=document.createElementNS(svgNS,'circle');
-  point.setAttribute('cx',b[0]);point.setAttribute('cy',b[1]);point.setAttribute('r',5);point.setAttribute('fill','#7d2181');view.append(point);
+  point.setAttribute('cx',b[0]);point.setAttribute('cy',b[1]);point.setAttribute('r',5);point.setAttribute('fill','#14181f');view.append(point);
  }
  view.onclick=event=>{
   if(!pickLink || event.shiftKey)return;
@@ -1061,33 +1117,122 @@ function drawFloor(scene){
  };
  return view;
 }
-/** Vista de cima do corredor: mostra de que lado cada ambiente está e para onde as portas abrem. */
-function planView(frames,corridor){
+/** Quebra o nome do ambiente em até `maxLines` linhas de `maxChars` caracteres, com reticências no que sobrar. */
+function wrapName(name,maxChars,maxLines){
+ if(maxChars<3)return [];
+ const lines=[];
+ let rest=name.trim();
+ while(rest&&lines.length<maxLines){
+  if(rest.length<=maxChars){lines.push(rest);rest='';break;}
+  let cut=rest.lastIndexOf(' ',maxChars);
+  if(cut<Math.ceil(maxChars/2))cut=maxChars;
+  lines.push(rest.slice(0,cut).trim());
+  rest=rest.slice(cut).trim();
+ }
+ if(rest){
+  const last=lines.length-1;
+  lines[last]=lines[last].slice(0,Math.max(1,maxChars-1)).trimEnd()+'…';
+ }
+ return lines;
+}
+/**
+ * Vista de cima do corredor, em escala real: o SVG tem viewBox igual ao tamanho do contêiner (1 unidade = 1 px),
+ * e grade, barra de escala, cotas e ambientes saem do mesmo px/m (`k`). Cotas à moda de CAD: largura do corredor à esquerda
+ * e, em cada lado, a posição de cada porta a partir do início do corredor (x = 0).
+ */
+function planView(frames,corridor,box,selected){
  const esc=text=>String(text).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
+ const f1=n=>n.toFixed(1),metres=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
+ const C={ink:'#14181f',ink2:'#454d5a',ink3:'#5a6472',guide:'#6b7480',grid:'#e3e6ea',ok:'#17703a'};
  const width=corridor.width??0;
- const xs=frames.flatMap(f=>f.points.map(p=>p[0])),ys=[0,width,...frames.flatMap(f=>f.points.map(p=>p[1]))];
+ const W=box.w,H=box.h,tight=H<300,compact=W<520;
+ const hasTop=frames.some(f=>f.side<0),hasBottom=frames.some(f=>f.side>0);
+ const rows=tight?1:2,ordinateH=rows===1?24:44;
+ const mg={l:width>0?(compact?44:60):16,r:compact?16:28,t:12+(hasTop?ordinateH:0),b:34+(hasBottom?ordinateH:0)};
+ const xs=[0,...frames.flatMap(f=>f.points.map(p=>p[0]))],ys=[0,width,...frames.flatMap(f=>f.points.map(p=>p[1]))];
  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
- const W=420,H=230,pad=26,scale=Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad)/((y1-y0)||1));
- const P=([x,y])=>[pad+(x-x0)*scale,pad+(y-y0)*scale];
- const list=points=>points.map(p=>P(p).map(n=>n.toFixed(1)).join(',')).join(' ');
+ const availW=Math.max(40,W-mg.l-mg.r),availH=Math.max(40,H-mg.t-mg.b);
+ const k=Math.min(availW/((x1-x0)||1),availH/((y1-y0)||1),140);
+ const ox=mg.l+(availW-(x1-x0)*k)/2,oy=mg.t+(availH-(y1-y0)*k)/2;
+ const P=([x,y])=>[ox+(x-x0)*k,oy+(y-y0)*k];
+ const list=points=>points.map(p=>P(p).map(f1).join(',')).join(' ');
+ const fs=compact?12:13,grid=[1,2,5,10,20,50].find(g=>g*k>=14)??50,cell=grid*k,[ax,ay]=P([0,0]);
+ const bar=[.5,1,2,5,10,20,50,100].reduce((best,n)=>n*k<=150&&n*k>=36?n:best,0)||[.5,1,2,5,10,20,50,100].find(n=>n*k>=36)||100;
+ const barPx=bar*k,barX=Math.max(16,mg.l),barY=H-24,fmtBar=n=>n.toLocaleString('pt-BR')+' m';
+ const text=(x,y,content,{size=12,fill=C.ink2,anchor='middle',mono=true,weight=400,extra=''}={})=>
+  '<text x="'+f1(x)+'" y="'+f1(y)+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+fill+'"'+(mono?' class="fl-mono"':'')+extra+'>'+esc(content)+'</text>';
+ const tick=(x,y)=>'<path d="M'+f1(x-3)+' '+f1(y+3)+'L'+f1(x+3)+' '+f1(y-3)+'" stroke="'+C.ink2+'" stroke-width="1.5"/>';
+ const lineS=(x1,y1,x2,y2,extra='')=>'<path d="M'+f1(x1)+' '+f1(y1)+'L'+f1(x2)+' '+f1(y2)+'" stroke="'+C.guide+'" stroke-width="1" fill="none"'+extra+'/>';
+ let back='',front='';
+ // Corredor
+ const [cx0,cy0]=P([x0,0]),[cx1,cy1]=P([x1,width]);
+ if(width>0){
+  back+='<rect x="'+f1(cx0)+'" y="'+f1(cy0)+'" width="'+f1(cx1-cx0)+'" height="'+f1(cy1-cy0)+'" fill="'+C.ink+'" fill-opacity=".05"/>'+
+   lineS(cx0,cy0,cx1,cy0,' stroke="'+C.ink2+'" stroke-width="1.5"')+lineS(cx0,cy1,cx1,cy1,' stroke="'+C.ink2+'" stroke-width="1.5"');
+  if(cy1-cy0>=18)back+=text(cx1-8,(cy0+cy1)/2+4,(corridor.name??'Corredor'),{fill:C.ink3,anchor:'end',mono:false,extra:' data-label="corredor"'});
+  // Largura do corredor, à esquerda.
+  const dx=cx0-(compact?18:22);
+  back+=lineS(dx,cy0,dx,cy1,' stroke="'+C.ink2+'"')+tick(dx,cy0)+tick(dx,cy1)+lineS(dx-4,cy0,cx0,cy0,' stroke-dasharray="2 3"')+lineS(dx-4,cy1,cx0,cy1,' stroke-dasharray="2 3"')+
+   text(dx-6,(cy0+cy1)/2,metres(width),{extra:' transform="rotate(-90 '+f1(dx-6)+' '+f1((cy0+cy1)/2)+')" dominant-baseline="auto" data-label="largura"'});
+ }
+ // Cotas de posição das portas (ordenadas a partir de x = 0)
+ const [originX]=P([0,0]);
+ const ordinate=(side)=>{
+  const top=side<0;
+  const items=frames.filter(f=>f.side===side).map(f=>({x:P([f.entry.at,0])[0],label:metres(f.entry.at),edge:P([0,(top?Math.min:Math.max)(...f.points.map(p=>p[1]))])[1]})).sort((a,b)=>a.x-b.x);
+  if(!items.length)return '';
+  const yb=top?P([0,y0])[1]-12:P([0,y1])[1]+12;
+  const all=items.some(i=>Math.abs(i.x-originX)<1)?items:[{x:originX,label:'0'},...items],rowEnd=Array(rows).fill(-1e9);
+  let out='';
+  const lo=Math.min(...all.map(i=>i.x)),hi=Math.max(...all.map(i=>i.x));
+  out+=lineS(lo,yb,hi,yb,' stroke="'+C.ink2+'"');
+  for(const item of all){
+   const half=item.label.length*3.6+3;
+   let row=rowEnd.findIndex(end=>item.x-half>end+4);
+   const shown=row>=0;
+   if(shown)rowEnd[row]=item.x+half;
+   out+=tick(item.x,yb);
+   if(item.edge!==undefined)out+=lineS(item.x,yb,item.x,item.edge,' stroke-dasharray="2 3" opacity=".7"');
+   if(shown){
+    const ty=top?yb-5-row*14:yb+14+row*14;
+    out+=text(item.x,ty,item.label,{extra:' data-label="porta"'});
+   }
+  }
+  return out;
+ };
+ back+=ordinate(-1)+ordinate(1);
+ // Origem do corredor (x = 0)
+ back+=lineS(originX,(hasTop?P([0,y0])[1]-12:cy0),originX,(hasBottom?P([0,y1])[1]+12:cy1),' stroke-dasharray="4 3" opacity=".8"');
+ // Ambientes
+ const rooms=frames.map(f=>{
+  const n=corridor.rooms.indexOf(f.entry),px=f.points.map(P),bx0=Math.min(...px.map(p=>p[0])),bx1=Math.max(...px.map(p=>p[0])),by0=Math.min(...px.map(p=>p[1])),by1=Math.max(...px.map(p=>p[1]));
+  const lines=wrapName(f.name,Math.floor((bx1-bx0-10)/(fs*.56)),by1-by0>=56?3:by1-by0>=36?2:1);
+  const cx=(bx0+bx1)/2,cy=(by0+by1)/2-(lines.length-1)*8;
+  return '<g data-n="'+n+'"'+(f.entry===selected?' data-sel=""':'')+' style="cursor:grab"><title>'+esc(f.name)+'</title>'+
+   '<polygon points="'+list(f.points)+'" fill="#fff" stroke="'+C.ink2+'" stroke-width="1.5"/>'+
+   '<polyline points="'+list(f.door)+'" stroke="'+C.ok+'" stroke-width="5" fill="none"/>'+
+   lines.map((line,i)=>text(cx,cy+4+i*16,line,{size:fs,fill:C.ink,mono:false,weight:600,extra:' data-label="ambiente" pointer-events="none"'})).join('')+'</g>';
+ }).join('');
+ // Barra de escala
+ const half=barPx/2;
+ front+='<rect x="'+f1(barX)+'" y="'+barY+'" width="'+f1(half)+'" height="6" fill="'+C.ink+'"/>'+
+  '<rect id="fl-bar" x="'+f1(barX)+'" y="'+barY+'" width="'+f1(barPx)+'" height="6" fill="none" stroke="'+C.ink+'" stroke-width="1"/>'+
+  [0,barPx].map(d=>'<path d="M'+f1(barX+d)+' '+(barY-4)+'V'+(barY+10)+'" stroke="'+C.ink+'" stroke-width="1"/>').join('')+
+  text(barX,H-6,'0',{anchor:'middle'})+text(barX+barPx,H-6,fmtBar(bar),{anchor:'middle',extra:' id="fl-bar-label"'});
  const view=document.createElementNS(svgNS,'svg');
  view.setAttribute('viewBox','0 0 '+W+' '+H);
  view.setAttribute('role','img');
  view.setAttribute('aria-label','Vista de cima do corredor com os ambientes e as portas');
- const text=(x,y,content,size=12,fill='#173448')=>'<text x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" text-anchor="middle" font-family="system-ui" font-size="'+size+'" fill="'+fill+'">'+esc(content)+'</text>';
- view.innerHTML=(width>0?'<polygon points="'+list([[x0,0],[x1,0],[x1,width],[x0,width]])+'" fill="#f2dfbf"/>':'')+
-  frames.map(f=>{
-   const [mx,my]=P(f.points.reduce(([x,y],[a,b])=>[x+a/4,y+b/4],[0,0]));
-   return '<g data-n="'+corridor.rooms.indexOf(f.entry)+'" style="cursor:grab"><polygon points="'+list(f.points)+'" fill="'+(f.side<0?'#d4ede9':'#dce9f8')+'" stroke="#486575" stroke-width="1.5"/>'+
-    '<polyline points="'+list(f.door)+'" stroke="#00786a" stroke-width="5" fill="none"/>'+
-    text(mx,my,f.name.length>24?f.name.slice(0,23)+'…':f.name)+'</g>';
-  }).join('')+text(60,13,'Lado de cima',11,'#476274')+text(60,H-5,'Lado de baixo',11,'#476274');
- Object.assign(view.dataset,{x0,y0,pad,scale});
+ view.innerHTML='<defs><pattern id="fl-grid" x="'+f1(ax)+'" y="'+f1(ay)+'" width="'+f1(cell)+'" height="'+f1(cell)+'" patternUnits="userSpaceOnUse"><path d="M'+f1(cell)+' 0H0V'+f1(cell)+'" fill="none" stroke="'+C.grid+'" stroke-width="1"/></pattern></defs>'+
+  '<rect width="'+W+'" height="'+H+'" fill="#fff"/><rect id="fl-grid-fill" width="'+W+'" height="'+H+'" fill="url(#fl-grid)"/>'+back+rooms+front;
+ // O arrasto lê x0, y0, pad e scale: aqui pad = 0 e x0/y0 são os metros no pixel (0, 0).
+ Object.assign(view.dataset,{x0:x0-ox/k,y0:y0-oy/k,pad:0,scale:k,grid,bar});
  return view;
 }
 /** Ao soltar um ambiente arrastado na vista de cima: define o lado, encaixa e salva a posição. */
 function dropRoom(n,{dx,y}){
  const corridor=currentCorridor(),entry=corridor.rooms[n];
+ flSelected=entry;
  const side=corridor.width===null?entry.side:y<corridor.width/2?-1:1;
  const face=side<0?0:corridor.width;
  if(face===null)return;
@@ -1110,23 +1255,78 @@ function fixBlocker(item){
  field?.scrollIntoView({block:'center'});
  field?.focus();
 }
+const boxKey=()=>['floor-plan-2d','floor-model'].map(id=>byId(id).clientWidth+'x'+byId(id).clientHeight).join('|');
+/** Seleciona um ambiente sem refazer o desenho (refazer no meio do arrasto o interromperia). */
+function selectRoom(entry){
+ if(flSelected===entry)return;
+ flSelected=entry;
+ const corridor=currentCorridor();
+ byId('floor-plan-2d').querySelectorAll('[data-n]').forEach(g=>{
+  if(corridor?.rooms[Number(g.dataset.n)]===entry)g.setAttribute('data-sel','');else g.removeAttribute('data-sel');
+ });
+ [...byId('corridor-rooms').children].forEach((row,i)=>{
+  if(corridor?.rooms[i]===entry){row.dataset.sel='';row.setAttribute('aria-current','true');}
+  else{delete row.dataset.sel;row.removeAttribute('aria-current');}
+ });
+ renderFloorMeta();
+}
+/** Propriedades do ambiente selecionado e resumo no cabeçalho da prancheta. */
+function renderFloorMeta(){
+ const {frames,corridor,pending}=flView,fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
+ const sideName=side=>side<0?'lado de cima':'lado de baixo';
+ const frame=frames.find(f=>f.entry===flSelected);
+ const box=byId('floor-props');
+ if(!frame){
+  box.replaceChildren(Object.assign(document.createElement('p'),{className:'plan-state',textContent:frames.length?'Toque ou clique em um ambiente na vista de cima ou escolha um na lista.':'Nenhum ambiente desenhado ainda.'}));
+ }else{
+  const m=project.rooms[frame.entry.room]?.measurements??{};
+  const rows=[['Nome',frame.name],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1)],['Porta desde o início',fmt(frame.entry.at)]];
+  if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m']);
+  rows.push(['AP',frame.apName??'Nenhum']);
+  const dl=document.createElement('dl');
+  for(const [term,value] of rows){
+   const dt=document.createElement('dt'),dd=document.createElement('dd');
+   dt.textContent=term;dd.textContent=value;
+   if(term!=='Nome'&&term!=='AP'&&term!=='Lado')dd.className='fl-mono';
+   dl.append(dt,dd);
+  }
+  box.replaceChildren(dl);
+ }
+ const sub=[corridor?.name??(corridor?'Corredor':'Sem corredor')];
+ if(corridor)sub.push(frames.length+' ambiente(s)');
+ if(frame)sub.push(frame.name+' · '+sideName(frame.side)+' · porta a '+fmt(frame.entry.at));
+ if(pending)sub.push(pending+' pendência(s)');
+ const target=byId('fl-sheet-sub');
+ target.textContent=sub.join(' · ');
+ target.dataset.pending=pending?'true':'false';
+}
 /**
  * Monta a prévia do corredor atual (`currentCorridor()`).
  * Devolve `true` quando está completo e `false` quando falta algo, que é explicado em `#floor-note`.
  */
 function renderFloor(){
- const corridor=currentCorridor(), model=byId('floor-model'), note=byId('floor-note');
+ const corridor=currentCorridor(), model=byId('floor-model'), note=byId('floor-note'), planBox=byId('floor-plan-2d');
+ floorBoxes=boxKey();
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
- byId('floor-plan-2d').replaceChildren();
+ planBox.replaceChildren();
  byId('link-result').textContent='Monte o corredor para selecionar um AP e um ponto.';
+ if(flSelected&&!corridor?.rooms.includes(flSelected))flSelected=null;
  const blockers=floorBlockers(project,corridor,project.rooms.indexOf(exampleRoom)), overlaps=[], frames=[];
- const pending=()=>{
-  note.setAttribute('data-pending','true');
-  renderBlockers(note,blockers,overlaps,fixBlocker);
-  return false;
+ const finish=ok=>{
+  if(!ok){
+   note.setAttribute('data-pending','true');
+   renderBlockers(note,blockers,overlaps,fixBlocker);
+  }
+  if(!frames.length)planBox.append(Object.assign(document.createElement('p'),{className:'fl-empty',textContent:'A vista de cima aparece quando houver ao menos um ambiente com posição e medidas. Os avisos ao lado mostram o que falta.'}));
+  byId('fl-grid-key').textContent='';
+  const plan=planBox.querySelector('svg');
+  if(plan)byId('fl-grid-key').textContent='Grade de '+Number(plan.dataset.grid).toLocaleString('pt-BR')+' m';
+  flView={frames,corridor,pending:blockers.length+overlaps.length};
+  renderFloorMeta();
+  return ok;
  };
- if(!corridor?.rooms.length)return pending();
+ if(!corridor?.rooms.length)return finish(false);
  for(const entry of corridor.rooms){
   if(entry.at===null||entry.side>0&&corridor.width===null)continue;
   const frame=roomFrame(project.rooms[entry.room],entry.side,entry.at,entry.side<0?0:corridor.width);
@@ -1143,14 +1343,30 @@ function renderFloor(){
  }
  if(frames.length){
   model.append(drawFloor(floorScene(frames,corridor)));
-  const plan=planView(frames,corridor);
+  const plan=planView(frames,corridor,boxOf('floor-plan-2d',640,360),flSelected);
   enablePlanDrag(plan,dropRoom);
-  byId('floor-plan-2d').append(plan);
+  plan.addEventListener('pointerdown',event=>{
+   const group=event.target.closest('[data-n]');
+   if(group&&event.button===0)selectRoom(corridor.rooms[Number(group.dataset.n)]);
+  });
+  planBox.append(plan);
  }
- if(blockers.length||overlaps.length)return pending();
+ if(blockers.length||overlaps.length)return finish(false);
  note.setAttribute('data-pending','false');
  note.textContent='Portas em verde e APs em azul.';
- return true;
+ return finish(true);
+}
+/** O desenho acompanha o tamanho real dos contêineres: refaz quando mudam (girar o celular, redimensionar a janela). */
+if(typeof ResizeObserver==='function'){
+ let frame=0;
+ const observer=new ResizeObserver(()=>{
+  if(frame)return;
+  frame=requestAnimationFrame(()=>{
+   frame=0;
+   if(!byId('floor-plan').hidden&&boxKey()!==floorBoxes)renderFloor();
+  });
+ });
+ for(const id of ['floor-plan-2d','floor-model'])observer.observe(byId(id));
 }
 for(const id of ['floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('room-heat').onchange=refreshModel;
@@ -1161,7 +1377,7 @@ byId('floor-reset').onclick=()=>{
  renderFloor();
 };
 setupViewport('model',roomCamera,['angle-x','angle-y','angle'],refreshModel,420,275);
-setupViewport('floor-model',floorCamera,['floor-x','floor-y','floor-z'],renderFloor,620,310);
+setupViewport('floor-model',floorCamera,['floor-x','floor-y','floor-z'],renderFloor,()=>byId('floor-model').clientWidth||620,()=>byId('floor-model').clientHeight||310);
 let pickLink=false,linkPoint=null;
 function setPick(on){
  pickLink=on;

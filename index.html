@@ -102,14 +102,9 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 .tape-stroke { stroke-dasharray: 1; stroke-dashoffset: 0; animation: extend-tape 1s ease-out both; }
 @keyframes extend-tape { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .tape-stroke { animation: none; } }
-#corridor-form fieldset { margin: 0 0 12px; }
-#corridor-form small { display: block; }
-#corridor-rooms fieldset { margin: 0 0 10px; }
-#corridor-rooms button { margin-bottom: 8px; }
-#floor-plan-2d svg { height: auto; background: #f4f7fa; border-radius: 10px; touch-action: none; user-select: none; }
 .distance-card button { margin: 4px 8px 0 0; }
 .connection-form { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
-.connection-form h3, #floor-plan h3 { margin-top: 0; }
+.connection-form h3 { margin-top: 0; }
 .distance-card h3 { margin: 0 0 4px; font-size: 1rem; }
 .distance-card .view-details svg { margin-top: 8px; }
 #field-list h3 { font-size: 1rem; margin: 0; }
@@ -119,9 +114,9 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 .pending-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 0 0 8px; }
 .pending-list span { flex: 1 1 14rem; overflow-wrap: anywhere; }
 .pending-list button { flex: 1 1 14rem; min-height: 44px; margin: 0; }
-#floor-note[data-pending="true"] { padding: 10px 12px; border-radius: 9px; border: 1px solid #e4be8e; color: #713a15; background: #fff4e5; }
 </style>
 <link rel="stylesheet" href="/src/medir.css">
+<link rel="stylesheet" href="/src/pavimento.css">
 <main>
 <header class="site-header">
 <div><h1>Levantamento de Rede</h1><p>Medição guiada com trena</p></div>
@@ -229,36 +224,41 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <label>Observações de campo<textarea id="edit-room-notes" rows="3" maxlength="1000" placeholder="Ex.: conferir a diagonal quando a sala estiver livre."></textarea></label>
 <button class="primary">Salvar ambiente</button> <button id="cancel-details" type="button">Cancelar</button>
 </form></section>
-<section id="floor-plan" hidden>
-<h2>Pavimento 3D</h2>
-<p>Monte o corredor e encaixe os ambientes nele. Cada ambiente fica de um lado, com a porta da parede A–B voltada para o corredor. Ambientes do mesmo lado ficam lado a lado.</p>
-<p id="layout-from-distance" class="plan-state" hidden></p>
-<div class="grid">
-<form id="corridor-form">
-<fieldset><legend>1. O corredor</legend>
+<section id="floor-plan" class="fl" hidden>
+<h2 class="fl-title">Pavimento 3D</h2>
+<p id="layout-from-distance" class="plan-state fl-from" hidden></p>
+<div class="fl-work">
+<form id="corridor-form" class="fl-left">
+<fieldset class="fl-corridor"><legend>1. O corredor</legend>
 <label>Corredor<select id="corridor-pick"></select></label>
-<div class="row"><button id="corridor-new" type="button">Novo corredor</button><button id="corridor-delete" type="button">Excluir corredor</button></div>
+<div class="fl-btns"><button id="corridor-new" type="button">Novo corredor</button><button id="corridor-delete" type="button">Excluir corredor</button></div>
 <label>Nome do corredor<input id="corridor-name" maxlength="120" placeholder="Ex. Ala norte"></label>
-<label>Largura entre as paredes (m)<input id="corridor-width" type="number" min="0" max="200" step="0.01" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
+<div class="fl-pair">
+<label>Largura entre as paredes (m)<input id="corridor-width" type="number" min="0" max="200" step="0.01" inputmode="decimal" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
+<label>Altura do piso ao teto (m)<input id="corridor-height" type="number" min="0.01" max="30" step="0.01" inputmode="decimal" placeholder="Ex. 2,70"></label>
+</div>
 <small id="corridor-width-help">Meça de uma parede à outra, atravessando o corredor. Os ambientes ficam nos dois lados dele.</small>
-<label>Altura do piso ao teto (m)<input id="corridor-height" type="number" min="0.01" max="30" step="0.01" placeholder="Ex. 2,70"></label>
 </fieldset>
-<fieldset><legend>2. Ambientes no corredor</legend>
+<fieldset class="fl-rooms"><legend>2. Ambientes no corredor</legend>
 <p class="plan-state">Escolha o lado de cada ambiente e a posição da porta dele: a distância, em metros, do início do corredor até o centro da porta.</p>
 <div id="corridor-rooms"></div>
-<button id="corridor-add" type="button">Adicionar ambiente ao corredor</button>
+<button id="corridor-add" class="primary" type="button">Adicionar ambiente ao corredor</button>
 </fieldset>
-<p class="plan-state">As alterações são salvas automaticamente.</p>
+<p class="plan-state fl-auto">As alterações são salvas automaticamente.</p>
+<p class="plan-state fl-drag">Arraste um ambiente na vista de cima para mudar a posição ou o lado do corredor. Ele encaixa nos vizinhos e nas portas em frente.</p>
+<p class="plan-state fl-intro">Monte o corredor e encaixe os ambientes nele. Cada ambiente fica de um lado, com a porta da parede A–B voltada para o corredor. Ambientes do mesmo lado ficam lado a lado.</p>
 </form>
-<div>
-<h3>Vista de cima</h3>
-<div id="floor-note" class="plan-state" role="status"></div>
-<div id="floor-plan-2d"></div>
-<p class="plan-state">Arraste um ambiente para mudar a posição ou o lado do corredor. Ele encaixa nos vizinhos e nas portas em frente.</p>
-<h3>Prévia 3D</h3>
-<div id="floor-model" class="viewport-3d"></div>
+<div class="fl-sheet" role="group" aria-label="Prancheta do pavimento">
+<div class="fl-sheet-h"><h3>Vista de cima</h3><span id="fl-sheet-sub"></span></div>
+<div class="fl-plan"><div id="floor-plan-2d"></div></div>
+<div class="fl-sheet-f"><span class="fl-key"><svg viewBox="0 0 28 10" aria-hidden="true" focusable="false"><path d="M2 5H26" stroke="#17703a" stroke-width="5"/></svg>Porta</span><span class="fl-key" id="fl-grid-key"></span><span class="fl-hint">Arraste um ambiente para mudar a posição ou o lado do corredor. Ele encaixa nos vizinhos e nas portas em frente.</span></div>
+</div>
+<aside class="fl-right" aria-label="Avisos, propriedades e prévia 3D">
+<div class="fl-sec"><h3>Avisos</h3><div id="floor-note" class="plan-state" role="status"></div></div>
+<div class="fl-sec"><h3>Ambiente selecionado</h3><div id="floor-props"></div></div>
+<div class="fl-sec"><h3>Prévia 3D</h3><div id="floor-model" class="viewport-3d"></div></div>
 <details class="view-details"><summary>Ajustes da vista</summary>
-<div class="row floor-controls">
+<div class="fl-controls floor-controls">
 <label>Inclinação<input id="floor-x" type="range" min="-180" max="180" value="55"></label>
 <label>Inclinação lateral<input id="floor-y" type="range" min="-180" max="180" value="0"></label>
 <label>Giro<input id="floor-z" type="range" min="-180" max="180" value="-25"></label>
@@ -270,14 +270,15 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 </details>
 <details class="view-details"><summary>Teste de sinal Wi-Fi</summary><fieldset><legend>Orçamento de enlace</legend>
 <label>AP de teste<select id="link-ap"></select></label>
-<div class="row"><button id="link-pick" type="button" aria-pressed="false">Marcar ponto no piso</button><button id="link-clear" type="button">Limpar ponto</button></div>
+<div class="fl-btns"><button id="link-pick" type="button" aria-pressed="false">Marcar ponto no piso</button><button id="link-clear" type="button">Limpar ponto</button></div>
 <label>Altura do receptor em metros<input id="link-height" type="number" min="0" max="10" step="0.1" value="1.2"></label>
 <label>Ganho da antena do receptor em dBi<input id="link-gain" type="number" min="-30" max="30" step="0.1" value="0"></label>
 <label>Perda por parede em dB na frequência do AP<input id="link-wall" type="number" min="0" max="80" step="0.1" value="8"></label>
 <label>Perda por porta em dB na frequência do AP<input id="link-door" type="number" min="0" max="80" step="0.1" value="2"></label>
 <p class="plan-state">Valores iniciais fictícios. Ajuste as perdas com medições. A margem adicional cadastrada no AP deve representar outras perdas.</p>
 <div id="link-result" role="status"></div></fieldset></details>
-</div></div></section>
+</aside>
+</div></section>
 <section id="capacity" hidden>
 <h2>Capacidade e internet</h2>
 <p>Cadastre grupos de uso por setor. Informe a quantidade de dispositivos, a simultaneidade de pico e a demanda média por dispositivo ativo.</p>
