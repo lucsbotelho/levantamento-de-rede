@@ -161,24 +161,35 @@
 <div class="ds-split">
 <div class="ds-split__main wf-sheet" role="group" aria-label="Planta do ambiente">
 <div id="ap-map" class="wf-plan"></div>
-<div class="wf-sheet-f"><span class="wf-key"><i class="wf-sw wf-sw--0" aria-hidden="true"></i>Limiar</span><span class="wf-key"><i class="wf-sw wf-sw--6" aria-hidden="true"></i>+6 dB</span><span class="wf-key"><i class="wf-sw wf-sw--12" aria-hidden="true"></i>+12 dB</span><span class="wf-key"><i class="wf-ap" aria-hidden="true"></i>AP</span></div>
+<div class="wf-sheet-f"><span class="wf-key-t">Sinal estimado</span><span class="wf-key"><i class="wf-sw wf-sw--0" aria-hidden="true"></i><span id="ap-key-0">Limiar</span></span><span class="wf-key"><i class="wf-sw wf-sw--6" aria-hidden="true"></i><span id="ap-key-6">+6 dB</span></span><span class="wf-key"><i class="wf-sw wf-sw--12" aria-hidden="true"></i><span id="ap-key-12">+12 dB</span></span><span class="wf-key"><i class="wf-ap" aria-hidden="true"></i>AP</span><span id="ap-scale" class="wf-key wf-scale ds-num"></span></div>
 </div>
 <div class="ds-split__side ds-panel ds-panel--groups">
 <form id="ap-form" class="wf-form">
-<div class="ds-panel__head"><h3>Access point</h3></div>
+<div class="ds-panel__head"><h3>Configuração</h3></div>
 <div class="ds-panel__sec">
+<p class="ds-hint">Definido por você para este ambiente.</p>
 <label class="ds-field"><span class="ds-label">Identificação e modelo do AP</span><input id="ap-name" class="ds-input" required maxlength="120" placeholder="Ex. AP-01 · modelo do fabricante"></label>
-<label class="ds-field"><span class="ds-label">Frequência central em GHz</span><input id="ap-frequency" class="ds-input ds-input--num" type="number" min="2.4" max="7.125" step="0.001" value="5.18" required></label>
-<label class="ds-field"><span class="ds-label">EIRP em dBm</span><input id="ap-eirp" class="ds-input ds-input--num" type="number" min="-30" max="60" step="0.1" placeholder="Consulte a ficha técnica" required></label>
-<label class="ds-field"><span class="ds-label">Sinal mínimo em dBm</span><input id="ap-target" class="ds-input ds-input--num" type="number" min="-110" max="-20" step="0.1" value="-67" required></label>
-<label class="ds-field"><span class="ds-label">Perda adicional estimada em dB</span><input id="ap-loss" class="ds-input ds-input--num" type="number" min="0" max="80" step="0.1" value="0" required></label>
+<dl class="ds-props"><dt>Posição do AP</dt><dd id="ap-pos"></dd></dl>
+<div class="wf-pair">
+<label class="ds-field"><span class="ds-label">Sinal mínimo (dBm)</span><input id="ap-target" class="ds-input ds-input--num" type="number" min="-110" max="-20" step="0.1" value="-67" required></label>
+<label class="ds-field"><span class="ds-label">Perda adicional estimada (dB)</span><input id="ap-loss" class="ds-input ds-input--num" type="number" min="0" max="80" step="0.1" value="0" required></label>
+</div>
+</div>
+<div class="ds-panel__head"><h3>Informações técnicas</h3></div>
+<div class="ds-panel__sec">
+<p class="ds-hint">Dados do equipamento: confira na ficha técnica do fabricante.</p>
+<div class="wf-pair">
+<label class="ds-field"><span class="ds-label">Frequência central (GHz)</span><input id="ap-frequency" class="ds-input ds-input--num" type="number" min="2.4" max="7.125" step="0.001" value="5.18" required></label>
+<label class="ds-field"><span class="ds-label">EIRP (dBm)</span><input id="ap-eirp" class="ds-input ds-input--num" type="number" min="-30" max="60" step="0.1" placeholder="Ficha técnica" required></label>
+</div>
 <div class="wf-actions"><button id="ap-save" class="ds-btn ds-btn--primary">Salvar AP</button><button id="ap-remove" type="button" class="ds-btn ds-btn--danger">Remover AP</button></div>
 </div>
 </form>
-<div class="ds-panel__head"><h3>Cobertura estimada</h3></div>
+<div class="ds-panel__head"><h3>Resultados</h3></div>
 <div class="ds-panel__sec">
-<p id="ap-summary" class="ds-alert"></p>
-<p class="ds-hint">Estimativa em espaço livre com margem fixa. Considere separadamente paredes, antena, cliente e medição no setor.</p>
+<p class="ds-hint">Calculados a partir dos valores acima. Estimativa teórica, não é medição de campo.</p>
+<div id="ap-summary"></div>
+<p class="ds-hint">Espaço livre com margem fixa: paredes, antena, cliente e medição no setor devem ser avaliados à parte.</p>
 </div>
 </div>
 </div>

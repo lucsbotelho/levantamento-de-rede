@@ -679,6 +679,7 @@ function openArea(area) {
  byId('guided-launch').hidden=area!=='rooms';
  byId('room-toolbar').hidden=!['rooms','wifi'].includes(area);
  byId('room-actions').hidden=area!=='rooms';
+ if(area!=='rooms'){byId('add-room').hidden=true;byId('room-details').hidden=true;} // os formulários de ambiente só existem em Medir
  for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity']]){
   byId(panel).hidden=!(name===area||name==='distances'&&area==='floor');
   const tab=byId('show-'+name);
@@ -768,11 +769,27 @@ function readAP() {
  return {name:byId('ap-name').value.trim(),frequency:numeric('frequency'),eirp:numeric('eirp'),
   target:numeric('target'),loss:numeric('loss'),x:apPosition?.[0],y:apPosition?.[1]};
 }
+const wfEsc=text=>text.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const wfNum=(value,digits=1)=>value.toLocaleString('pt-BR',{maximumFractionDigits:digits});
+/** Ponto dentro do polígono da planta (mesmo teste do clique que marca o AP). */
+function insidePlot(plot,px,py){
+ let inside=false;
+ for(let i=0,j=plot.length-1;i<plot.length;j=i++){
+  const [xi,yi]=plot[i],[xj,yj]=plot[j];
+  if((yi>py)!==(yj>py) && px<(xj-xi)*(py-yi)/(yj-yi)+xi) inside=!inside;
+ }
+ return inside;
+}
+/** Wi-Fi (apresentação): a planta é recortada no ambiente e dimensionada em px (1 unidade do desenho = 1/k px) para que
+    texto, contorno e marca tenham tamanho legível; as coordenadas salvas do AP (x/420, y/260) não mudam. */
 function renderAP() {
- const map=byId('ap-map'),summary=byId('ap-summary'),points=geometry(current().measurements);
+ const map=byId('ap-map'),summary=byId('ap-summary'),scaleBox=byId('ap-scale'),points=geometry(current().measurements);
  byId('ap-save').disabled=!points;
  byId('ap-remove').disabled=!current().ap;
- if(!points){map.innerHTML='<div class="ds-empty"><p>Conclua as quatro paredes e a diagonal para posicionar o AP.</p></div>';summary.textContent='';return;}
+ byId('ap-pos').textContent=apPosition?'Marcada na planta':'Não marcada: toque na planta';
+ for(const [margin,text] of [[0,'Limiar'],[6,'+6 dB'],[12,'+12 dB']])byId('ap-key-'+margin).textContent=text;
+ scaleBox.textContent='';
+ if(!points){map.innerHTML='<div class="ds-empty"><p>Conclua as quatro paredes e a diagonal para posicionar o AP.</p></div>';summary.innerHTML='';return;}
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
  const minX=Math.min(...xs),minY=Math.min(...ys);
  const scale=Math.min(350/(Math.max(...xs)-minX),208/(Math.max(...ys)-minY));
@@ -781,15 +798,68 @@ function renderAP() {
  const ap=readAP();
  const configured=validAP(ap);
  const x=420*ap.x,y=260*ap.y;
- const circle=(r,fill,dash)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+DRAW.heatEdge+'" stroke-width="'+(dash?1.25:1)+'" vector-effect="non-scaling-stroke"'+(dash?' stroke-dasharray="5 3"':'')+'/>';
- const heat=configured ? [0,6,12].map((margin,i)=>circle(radiusFor(ap,margin)*scale,[DRAW.heat0,DRAW.heat6,DRAW.heat12][i],margin===0)).join('') : '';
- map.innerHTML='<svg viewBox="0 0 420 260" role="img" aria-label="Planta com posição do AP e estimativa de cobertura">'+
+ const plotX=plot.map(p=>p[0]),plotY=plot.map(p=>p[1]);
+ const x0=Math.min(...plotX),x1=Math.max(...plotX),y0=Math.min(...plotY),y1=Math.max(...plotY);
+ const style=getComputedStyle(map),edge=12;
+ const availW=Math.min(960,map.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
+ const availH=Math.max(260,Math.min(innerHeight*0.72,680));
+ const sized=availW>2*edge+40;
+ const k=sized?Math.min((availW-2*edge)/(x1-x0),(availH-2*edge)/(y1-y0)):1.5; // px por unidade do desenho
+ const u=px=>px/k,pad=u(edge);
+ const view=[x0-pad,y0-pad,x1-x0+2*pad,y1-y0+2*pad];
+ const taken=[];
+ const free=rect=>rect.every(([px,py])=>insidePlot(plot,px,py))&&rect[0][0]>=view[0]&&rect[2][0]<=view[0]+view[2]&&rect[0][1]>=view[1]&&rect[2][1]<=view[1]+view[3]
+  &&taken.every(t=>rect[2][0]<t[0]||rect[0][0]>t[2]||rect[2][1]<t[1]||rect[0][1]>t[3]);
+ const corners=(cx,cy,w,h)=>[[cx-w/2,cy-h/2],[cx+w/2,cy-h/2],[cx+w/2,cy+h/2],[cx-w/2,cy+h/2]];
+ const box=r=>[r[0][0],r[0][1],r[2][0],r[2][1]];
+ const text=(cx,cy,content,cls,size=13)=>'<text class="wf-lab '+cls+'" x="'+cx+'" y="'+cy+'" style="font-size:'+u(size)+'px" stroke-width="'+u(2.5)+'" text-anchor="middle" dominant-baseline="central">'+wfEsc(content)+'</text>';
+ let labels='',below=true;
+ if(apPosition){
+  taken.push([x-u(10),y-u(10),x+u(10),y+u(10)]);
+  const name=ap.name.length>26?ap.name.slice(0,25)+'…':ap.name;
+  const lines=[name,configured?wfNum(ap.frequency,3)+' GHz · EIRP '+wfNum(ap.eirp)+' dBm':''].filter(Boolean);
+  if(lines.length){
+   const w=u(Math.max(...lines.map(l=>l.length))*6.8+6),h=u(lines.length*16);
+   const cx=Math.min(Math.max(x,view[0]+w/2+u(4)),view[0]+view[2]-w/2-u(4));
+   below=y+u(12)+h<view[1]+view[3]-u(4);
+   const cy=below?y+u(12)+h/2:y-u(12)-h/2;
+   taken.push([cx-w/2,cy-h/2,cx+w/2,cy+h/2]);
+   labels+=lines.map((l,i)=>text(cx,cy-h/2+u(8+16*i),l,i?'wf-lab--sub':'wf-lab--name',i?12:13)).join('');
+  }
+ }
+ const radii=configured?[0,6,12].map(m=>radiusFor(ap,m)*scale):[];
+ const heat=configured ? radii.map((r,i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+[DRAW.heat0,DRAW.heat6,DRAW.heat12][i]+'" stroke="'+DRAW.heatEdge+'" stroke-width="'+(i?1:1.25)+'" vector-effect="non-scaling-stroke"'+(i?'':' stroke-dasharray="5 3"')+'/>').join('') : '';
+ if(configured){
+  const angles=(below?[-90,-60,-120,-30,-150,0,180]:[90,60,120,30,150,0,180]).map(a=>a*Math.PI/180);
+  [12,6,0].forEach(margin=>{
+   const r=radii[[0,6,12].indexOf(margin)],label=wfNum(ap.target+margin)+' dBm',w=u(label.length*7.4+6),h=u(16);
+   if(r*k<18)return;
+   for(const a of angles){
+    const cx=x+r*Math.cos(a),cy=y+r*Math.sin(a),rect=corners(cx,cy,w,h);
+    if(!free(rect))continue;
+    taken.push(box(rect));
+    labels+=text(cx,cy,label,'wf-lab--num ds-num',12);
+    break;
+   }
+  });
+ }
+ map.innerHTML='<svg viewBox="'+view.join(' ')+'"'+(sized?' width="'+Math.round(view[2]*k)+'" height="'+Math.round(view[3]*k)+'"':'')+' role="img" aria-label="Planta com posição do AP e estimativa de cobertura">'+
   '<defs><clipPath id="coverage-room"><polygon points="'+polygon+'"/></clipPath></defs>'+
-  '<polygon points="'+polygon+'" fill="'+DRAW.floor+'" stroke="'+DRAW.wall+'" stroke-width="2"/>'+
+  '<polygon points="'+polygon+'" fill="'+DRAW.floor+'"/>'+
   '<g clip-path="url(#coverage-room)">'+heat+'</g>'+
-  (apPosition?'<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+DRAW.canvas+'" stroke="'+DRAW.wall+'" stroke-width="2.5"/>':'')+'</svg>';
- summary.textContent=configured ? 'Raio teórico até '+ap.target+' dBm: '+radiusFor(ap).toLocaleString('pt-BR',{maximumFractionDigits:1})+
-  ' m. Âmbar: limiar; azul claro e azul: margens de +6 e +12 dB.' : 'Marque a posição e preencha os dados do AP para ver a cobertura.';
+  '<polygon points="'+polygon+'" fill="none" stroke="'+DRAW.wall+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+  (apPosition?'<circle cx="'+x+'" cy="'+y+'" r="'+u(7)+'" fill="'+DRAW.canvas+'" stroke="'+DRAW.wall+'" stroke-width="2.5" vector-effect="non-scaling-stroke"/>':'')+labels+'</svg>';
+ if(sized){
+  const metres=[0.5,1,2,5,10,20,50].find(m=>m*scale*k>=48)??50;
+  scaleBox.innerHTML='<i class="wf-bar" style="width:'+Math.round(metres*scale*k)+'px"></i>'+wfNum(metres)+' m';
+ }
+ if(configured){
+  byId('ap-key-0').textContent=wfNum(ap.target)+' dBm (limiar)';
+  byId('ap-key-6').textContent=wfNum(ap.target+6)+' dBm (+6 dB)';
+  byId('ap-key-12').textContent=wfNum(ap.target+12)+' dBm (+12 dB)';
+  summary.innerHTML='<dl class="ds-props">'+[[0,' (limiar)'],[6,' (+6 dB)'],[12,' (+12 dB)']].map(([margin,tag])=>
+   '<dt>Sinal ≥ '+wfNum(ap.target+margin)+' dBm'+tag+'</dt><dd class="ds-num">até '+wfNum(radiusFor(ap,margin))+' m</dd>').join('')+'</dl>';
+ } else summary.innerHTML='<p class="ds-hint">Marque a posição e preencha os dados do AP para ver a cobertura.</p>';
  const svg=map.querySelector('svg');
  svg.onclick=event=>{
   const matrix=svg.getScreenCTM();
@@ -797,16 +867,22 @@ function renderAP() {
   const point=svg.createSVGPoint();
   point.x=event.clientX;point.y=event.clientY;
   const local=point.matrixTransform(matrix.inverse());
-  let inside=false;
-  for(let i=0,j=plot.length-1;i<plot.length;j=i++){
-   const [xi,yi]=plot[i],[xj,yj]=plot[j];
-   if((yi>local.y)!==(yj>local.y) && local.x<(xj-xi)*(local.y-yi)/(yj-yi)+xi) inside=!inside;
-  }
-  if(!inside){setStatus('Marque o AP dentro do ambiente.');return;}
+  if(!insidePlot(plot,local.x,local.y)){setStatus('Marque o AP dentro do ambiente.');return;}
   apPosition=[local.x/420,local.y/260];
   setStatus('');
   renderAP();
  };
+}
+/** A planta refaz quando a largura disponível muda (girar o celular, redimensionar); limiar de 24 px evita laço com a barra de rolagem. */
+if(typeof ResizeObserver==='function'){
+ let width=0,frame=0;
+ new ResizeObserver(entries=>{
+  const next=entries[0].contentRect.width;
+  if(Math.abs(next-width)<24)return;
+  width=next;
+  cancelAnimationFrame(frame);
+  frame=requestAnimationFrame(()=>{if(!byId('wifi').hidden)renderAP();});
+ }).observe(byId('ap-map'));
 }
 for(const id of ['name','frequency','eirp','target','loss']) byId('ap-'+id).oninput=renderAP;
 byId('ap-form').onsubmit=event=>{
