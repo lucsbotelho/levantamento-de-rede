@@ -8,8 +8,8 @@ Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 | 02 | Fundação do Design System v2 | Concluída (PR #21) |
 | 03 | App Shell e unificação visual global | Concluída (PR #21) |
 | 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Concluída e aprovada pelo usuário (PR #22) |
-| 05 | Acabamento profissional, acessibilidade e auditoria Anti-Slop | Implementada, PR aberto, **aguardando aprovação do usuário** |
-| 06 | Evolução do 3D | Não iniciada. Backlog: enquadramento automático (a 3D usa ~70% da caixa); chamadas (leaders) nos rótulos dos ambientes; destacar na 3D o ambiente selecionado; expandir a prévia; mostrar o ângulo nos sliders; presets de vista |
+| 05 | Acabamento profissional, acessibilidade e auditoria Anti-Slop | Concluída e aprovada pelo usuário (PR #23, integrada em `82144fb`) |
+| 06 | Evolução do 3D | Não iniciada; terá planejamento técnico próprio antes da implementação. Backlog: enquadramento automático (a 3D usa ~70% da caixa); chamadas (leaders) nos rótulos dos ambientes; destacar na 3D o ambiente selecionado; expandir a prévia; mostrar o ângulo nos sliders; presets de vista |
 | 07 | Homologação | Não iniciada |
 
 ## Pendências
