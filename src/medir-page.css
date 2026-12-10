@@ -1,0 +1,75 @@
+/* Medir, fora da janela de medição: lançamento, ambiente (passo a passo, revisão), croqui e vistas.
+   Só tokens e componentes do Design System (src/styles). O #wizard é o mesmo elemento dentro e fora do diálogo;
+   o que é só do diálogo fica em medir.css, sob .wk. Camada tools: vence o sistema anterior sem precisar de !important. */
+@layer tools {
+  /* Lançamento da medição guiada. A ação principal da tela é a do Início; este botão é secundário. */
+  .med-launch { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); padding: 0; border: 0; border-radius: 0; background: none; }
+  .med-launch__name { flex: 1 1 16rem; max-width: 28rem; }
+  .med-launch__go { flex: none; }
+  /* Celular: o campo e o botão dividem a linha (o botão fica à altura do polegar, antes da navegação inferior); sem o campo, o botão ocupa a linha. */
+  @media (max-width: 899px) {
+    .med-launch { flex-wrap: nowrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+    .med-launch__name { flex: 1 1 auto; min-width: 0; max-width: none; }
+  }
+
+  /* Duas zonas: passo a passo (ou revisão) e croqui. Tom de superfície, sem moldura; dentro, só divisores. */
+  .med-views { display: grid; grid-template-columns: minmax(300px, .85fr) minmax(0, 1.15fr); gap: var(--sp-4); align-items: start; }
+  .med-zone { min-width: 0; padding: var(--sp-5); background: var(--bg-canvas); border-radius: var(--r-3); }
+  @media (max-width: 899px) {
+    .med-views { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+    .med-zone { padding: var(--sp-4); }
+  }
+
+  /* Ambiente: indicador, título, instrução e entrada da medida (igual dentro e fora do diálogo). */
+  #wizard { min-width: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+  #wizard .step-indicator { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--sp-1) var(--sp-3); margin: 0 0 var(--sp-3); font-size: var(--fs-sm); font-weight: var(--fw-regular); color: var(--ink-3); }
+  #wizard .step-indicator .wk-lab { color: var(--ink); font-weight: var(--fw-strong); }
+  #wizard .step-indicator.edit-indicator { display: inline-block; padding: var(--sp-1) var(--sp-2); border-radius: var(--r-1); background: var(--warn-tint); color: var(--warn); font-weight: var(--fw-strong); }
+  #wizard .wk-seg { display: none; }
+  #wizard h2 { margin: 0 0 var(--sp-2); }
+  #wizard .wk-ins { margin: 0 0 var(--sp-4); color: var(--ink-2); }
+  #wizard .wk-saved { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); }
+  #entry { display: grid; gap: var(--sp-2); margin: 0; }
+  #entry .wk-hint, #entry #measurement-feedback { margin: 0; }
+  #entry #measurement-feedback:empty { display: none; }
+  #entry #value { min-height: calc(var(--control-h-touch) + var(--sp-1)); font-size: var(--fs-xl); }
+  #entry #value::placeholder { font-size: var(--fs-lg); }
+  #entry .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-2) 0 0; }
+  #entry .row .ds-btn { width: 100%; min-width: 0; padding-inline: var(--sp-2); line-height: var(--lh-tight); text-align: center; }
+  #entry .row > :first-child, #entry #save-anyway, #entry #reviewNow { grid-column: 1 / -1; }
+  #entry .row > :first-child { min-height: calc(var(--control-h-touch) + var(--sp-1)); font-size: var(--fs-lg); }
+  @media (max-width: 899px) {
+    #entry .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+    #entry #reviewNow { grid-column: auto; }
+  }
+
+  /* Revisão e fim do ambiente */
+  #review { margin: var(--sp-3) 0 0; }
+  #review .ds-list__item { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .room-done { display: grid; gap: var(--sp-2); margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+  .room-done p { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+  .room-done .ds-btn { width: 100%; }
+
+  /* Croqui e vistas */
+  .med-head { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+  .med-head h2 { margin: 0; }
+  .med-progress { display: grid; gap: var(--sp-1); }
+  .med-progress label { margin: 0; font-weight: var(--fw-regular); color: var(--ink-2); }
+  .med-drawing svg { display: block; width: 100%; height: clamp(170px, 26vw, 280px); }
+  .med-drawing .plan-state { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-3); }
+  .med-drawing .plan-details { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-6); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-sm); color: var(--ink-3); }
+  .med-drawing .plan-details strong { display: block; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: var(--fs-md); font-weight: var(--fw-strong); color: var(--ink); }
+  .med-drawing > p:not(.plan-state) { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--err); font-weight: var(--fw-medium); }
+  .med-sheet .ds-disclosure { margin-top: var(--sp-2); }
+
+  .med-3d { display: grid; gap: var(--sp-3); padding-bottom: var(--sp-3); }
+  #model.viewport-3d { border: 0; border-radius: var(--r-3); background: var(--bg-panel); }
+  #model.viewport-3d svg { max-height: min(60vh, 420px); }
+  #model.viewport-3d > p { margin: 0; padding: var(--sp-3) var(--sp-4) 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  #model.viewport-3d > .ds-btn { margin: var(--sp-2) var(--sp-4) var(--sp-3); }
+  #model.viewport-3d small { display: block; padding: 0 var(--sp-4) var(--sp-3); }
+  .med-3d__help { margin: 0; }
+  .med-3d__controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--sp-1) var(--sp-4); }
+  .med-export { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+  @media (max-width: 899px) { .med-3d__controls { grid-template-columns: minmax(0, 1fr); } .med-export .ds-btn { width: 100%; } }
+}

@@ -295,6 +295,9 @@ Todos têm padrão, hover, foco visível por teclado, ativo, selecionado (quando
 | Tabela | `ds-table`, `is-num` | Colunas numéricas em mono, à direita. |
 | Estado vazio | `ds-empty` | Diz o que fazer; sem ilustração. |
 | Navegação | `ds-tabs`/`ds-tab`, `ds-stepper`/`ds-step` | Filete de 2 px no atual; etapas com número, palavra e cor. |
+| Divulgação | `ds-disclosure` (`details`) | Resumo de 44 px no toque, marca própria; não leva `main summary` do legado. |
+| Texto para leitor de tela | `ds-sr-only` | Completa o nome acessível sem repetir o que a marca já mostra (ex.: " — " na revisão). |
+| Progresso nativo | `progress.ds-progress` | Mesma barra de `ds-progress`, com o valor lido pelo leitor de tela. |
 
 ## Migração dos estilos antigos (proposta, não executada)
 
@@ -315,3 +318,11 @@ Ordem sugerida, uma etapa por PR, cada uma com `npm test`, build e comparação 
 ## Verificação feita nesta fundação
 
 `npm test` e `npm run build` passam; `dist/index.html` com o mesmo sha256 do baseline; página de referência aberta no Chrome do sistema em 1440×900 e 375×812, sem erro de console, sem requisição externa e sem rolagem horizontal. Não verificado: Safari/Firefox (o estilo do slider tem regras `::-moz-*` não testadas), leitor de tela, teclado virtual real, e uso dentro do app (a fundação ainda não está ligada).
+
+## Medir no Design System v2 (etapa 03, bloco 2)
+
+- **Páginas e janela:** `src/medir-page.css` (lançamento, ambiente, revisão, croqui, vistas) e `src/medir.css` (janela de medição) só usam tokens e componentes `ds-*`, na camada `tools`. A barra da janela é a do app (`app-top`, `app-nav`, `ds-tab`, `ds-btn--quiet`); só se acomoda o conteúdo.
+- **Uma ação primária por contexto:** Início (`#home`) tem o primário da página; o lançamento "Iniciar medições" e o formulário do ambiente na página são secundários; cada etapa da janela (entrada, revisão, passagem) tem um primário.
+- **Desenhos:** `src/draw-colors.js` espelha os tokens `--draw-*` em valores literais (o SVG exportado não resolve `var()`); `tests/draw-colors.test.js` confere o espelho. Mudou o token, muda o espelho.
+- **Celular:** retomar, excluir e abrir exemplo ficam atrás de "Mais" (`app-room__more`); a descrição do Início fica em uma linha. Em telas largas as ações seguem em linha.
+- **Verificação:** `e2e/medir-ds.spec.js` mede raio, fonte, cor e alvo pelo estilo calculado nos viewports 1440×900, 1280×720, 768×1024, 375×812 e 375×480.

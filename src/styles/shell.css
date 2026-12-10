@@ -137,11 +137,16 @@
   .app-home__panel .capacity-group li > button:hover:not(:disabled) { background: var(--bg-hover); }
   .app-home__panel .capacity-group small { color: var(--ink-3); font-size: var(--fs-sm); }
   .app-home__panel .capacity-group .field-note { margin: var(--sp-1) 0 0; }
+  /* Celular: a faixa gasta pouca altura antes do conteúdo. O progresso quebra em até duas linhas, a descrição fica em uma
+     (o mesmo texto aparece inteiro como instrução da etapa na medição) e a ação principal vem logo abaixo. */
   @media (max-width: 899px) {
-    .app-home__row { flex-direction: column; align-items: stretch; gap: var(--sp-3); }
-    .app-home__info { flex: 0 0 auto; }
+    .app-home { padding-block: var(--sp-2) 0; }
+    .app-home__row { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+    .app-home__info { flex: 0 0 auto; gap: 0 var(--sp-2); }
+    .app-home__desc { flex-basis: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .app-home__action { width: auto; max-width: none; min-height: var(--control-h); }
-    .app-home__bar { flex: 1 1 6rem; width: auto; }
+    .app-home__bar { flex: 1 1 100%; width: auto; margin-block: var(--sp-1); }
+    .app-home__more { margin-top: 0; }
   }
 
   /* Ambiente ativo: mesma faixa, mesma posição, nas áreas em que aparece. */
@@ -152,12 +157,23 @@
   .app-room__pick .ds-select-wrap { flex: 1 1 auto; min-width: 0; }
   .app-room__pick select { margin-top: 0; }
   .app-room__actions, .app-room__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  /* Ações menos frequentes (retomar, excluir, exemplo): em linha no desktop; atrás de "Mais" no celular. */
+  .app-room__toggle { display: none; }
+  .app-room__toggle::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 var(--sp-1); border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .app-room__toggle[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
+  .app-room__more { display: contents; }
   .app-room__form { display: grid; gap: var(--sp-3); max-width: 36rem; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
   .app-room__form .ds-input { margin: 0; }
   .app-room__form textarea.ds-input { padding-block: var(--sp-2); resize: vertical; }
   @media (max-width: 899px) {
-    .app-room__pick { flex: 1 1 100%; max-width: none; flex-direction: column; align-items: stretch; gap: var(--sp-1); }
+    .app-room { padding-block: var(--sp-2); }
+    .app-room__row { gap: var(--sp-2); }
+    .app-room__pick { flex: 1 1 100%; max-width: none; }
+    .app-room__actions { flex: 1 1 100%; }
     .app-room__actions .ds-btn { flex: 1 1 auto; }
+    .app-room__toggle { display: inline-flex; }
+    .app-room__more { display: none; }
+    .app-room__more.is-open { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-2); }
   }
 
   /* Mensagens de status: um único lugar, logo abaixo da faixa de contexto; o componente de aviso do DS. */

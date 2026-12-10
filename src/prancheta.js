@@ -3,14 +3,15 @@
 // saem do mesmo `k` (px por metro) e são refeitos quando o espaço muda, então nunca divergem.
 import {steps, geometry} from "./project.ts";
 import {fieldRows} from "./field.js";
+import {DRAW} from "./draw-colors.js";
 
 export const WALL_KEYS = ['ab', 'bc', 'cd', 'da'];
 export const WALL_NAMES = ['A–B', 'B–C', 'C–D', 'D–A'];
 const CORNERS = 'ABCD';
 const GROUPS = [['Paredes', 0, 4], ['Conferência', 4, 5], ['Porta e forro', 5, 9]];
 const STATE_TEXT = {ok: 'Salva', rev: 'Salva · revisar', cur: 'Em edição', pen: 'Pendente'};
-const C = {ink: '#14181f', ink2: '#454d5a', ink3: '#5a6472', guide: '#6b7480', accent: '#1f5fbf', band: '#dce8f8',
- ok: '#17703a', warn: '#8a5300', warnInk: '#b86e00', grid: '#e3e6ea'};
+const C = {ink: DRAW.wall, ink2: DRAW.dim, ink3: DRAW.ink3, guide: DRAW.guide, accent: DRAW.ap, band: DRAW.band,
+ ok: DRAW.door, warn: DRAW.warn, warnInk: DRAW.warnMark, grid: DRAW.grid, canvas: DRAW.canvas};
 
 const esc = text => String(text).replace(/[&<>"]/g, ch => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[ch]));
 const num = value => Math.round(value * 100) / 100;
@@ -154,7 +155,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
  const cotaColor = {ok: C.ink2, rev: C.warnInk, cur: C.accent};
  const textColor = {ok: C.ink, rev: C.warn, cur: C.accent, pen: C.ink3};
  const marker = {ok: 'ink', rev: 'warn', cur: 'acc'};
- const halo = 'stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"';
+ const halo = 'stroke="' + C.canvas + '" stroke-width="5" stroke-linejoin="round" paint-order="stroke"';
  // Texto sempre dentro do SVG: escolhe a variante mais curta que cabe (nunca abaixo de 12 px) e desloca o que sobrar.
  const text = (x, y, content, {fill = C.ink, size = 14, anchor = 'middle', ui = false, rotate = false, alts = []} = {}) => {
   const room = rotate ? height - 12 : width - 12, est = (t, z) => t.length * z * .62;
@@ -179,7 +180,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
   if (w.state === 'cur') {
    band += '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="' + C.band + '" stroke-width="18"' +
     (animate ? ' class="tape-stroke" pathLength="1"' : '') + '/>';
-   body += '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="#fff" stroke-width="5"/>' +
+   body += '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="' + C.canvas + '" stroke-width="5"/>' +
     '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="' + C.accent + '" stroke-width="3" stroke-dasharray="10 6"/>';
   } else {
    body += '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="' + stroke[w.state] + '" stroke-width="2"' + dash + '/>';
@@ -240,7 +241,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
   if (tiny) return;
   const d = Math.hypot(centre[0] - p[0], centre[1] - p[1]) || 1, r = compact ? 10 : 11;
   const cx = p[0] + (centre[0] - p[0]) / d * 26, cy = p[1] + (centre[1] - p[1]) / d * 26;
-  corners += '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + r + '" fill="#fff" stroke="' + (hot ? C.accent : C.ink) + '" stroke-width="1.5"/>' +
+  corners += '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + r + '" fill="' + C.canvas + '" stroke="' + (hot ? C.accent : C.ink) + '" stroke-width="1.5"/>' +
    '<text x="' + f(cx) + '" y="' + f(cy) + '" font-size="13" text-anchor="middle" dominant-baseline="central" fill="' + (hot ? C.accent : C.ink) + '">' + CORNERS[i] + '</text>';
  });
 
@@ -261,7 +262,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
  const barPx = bar * k, bx = Math.max(16, Math.min(...xs)), by = height - (compact ? 34 : 40);
  const half = barPx / 2;
  let scale = '<rect x="' + f(bx) + '" y="' + by + '" width="' + f(half) + '" height="6" fill="' + C.ink + '"/>' +
-  '<rect x="' + f(bx + half) + '" y="' + by + '" width="' + f(half) + '" height="6" fill="#fff"/>' +
+  '<rect x="' + f(bx + half) + '" y="' + by + '" width="' + f(half) + '" height="6" fill="' + C.canvas + '"/>' +
   '<rect id="wk-bar" x="' + f(bx) + '" y="' + by + '" width="' + f(barPx) + '" height="6" fill="none" stroke="' + C.ink + '" stroke-width="1"/>';
  const mark = (x, label, anchor = 'middle') => '<text x="' + f(x) + '" y="' + (by + 20) + '" font-size="12" text-anchor="' + anchor + '" fill="' + C.ink + '">' + label + '</text>';
  scale += mark(bx, '0') + mark(bx + barPx, formatBar(bar));
@@ -272,7 +273,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + width + ' ' + height + '" width="' + width + '" height="' + height + '" role="img" aria-label="' + esc(describePlan(name, walls, shape.kind)) + '">' +
   '<defs><pattern id="wk-grid" x="' + f(ax) + '" y="' + f(ay) + '" width="' + f(cell) + '" height="' + f(cell) + '" patternUnits="userSpaceOnUse"><path d="M' + f(cell) + ' 0H0V' + f(cell) + '" fill="none" stroke="' + C.grid + '" stroke-width="1"/></pattern>' +
   markerDef('ink', C.ink2) + markerDef('warn', C.warnInk) + markerDef('acc', C.accent) + '</defs>' +
-  '<rect width="' + width + '" height="' + height + '" fill="#fff"/><rect id="wk-grid-fill" width="' + width + '" height="' + height + '" fill="url(#wk-grid)"/>' +
+  '<rect width="' + width + '" height="' + height + '" fill="' + C.canvas + '"/><rect id="wk-grid-fill" width="' + width + '" height="' + height + '" fill="url(#wk-grid)"/>' +
   band + body + corners + caption + dims + labels + scale + '</svg>';
  return {svg, note, noteInside, kind: shape.kind, k, grid, bar,
   legend: legendItems(walls, {diagonal: diagonalOn, door: doorOn})};

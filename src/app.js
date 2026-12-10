@@ -6,6 +6,7 @@ import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
+import {DRAW} from "./draw-colors.js";
 import {nextAction} from "./home.js";
 import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
@@ -67,6 +68,12 @@ projectToggle.onclick=()=>setProjectMenu(projectToggle.getAttribute('aria-expand
 projectMenu.addEventListener('click',event=>{if(event.target.closest('button')){setProjectMenu(false);if(projectToggle.offsetParent)projectToggle.focus();}});
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('.app-project'))setProjectMenu(false);});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&projectMenu.classList.contains('is-open')){setProjectMenu(false);projectToggle.focus();}});
+/** Ações menos frequentes do ambiente (retomar, excluir, exemplo): no celular ficam atrás de "Mais"; no desktop seguem em linha. */
+const roomMore=byId('room-more'),roomMoreMenu=byId('room-more-menu');
+function setRoomMore(open){roomMore.setAttribute('aria-expanded',String(open));roomMoreMenu.classList.toggle('is-open',open);}
+roomMore.onclick=()=>setRoomMore(roomMore.getAttribute('aria-expanded')!=='true');
+roomMoreMenu.addEventListener('click',event=>{if(event.target.closest('button'))setRoomMore(false);});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&roomMoreMenu.classList.contains('is-open')){setRoomMore(false);roomMore.focus();}});
 function persist() {
  renderSteps();
  try {
@@ -130,7 +137,7 @@ function roomModel(draft = null) {
  if(!corners || !height){
   const why=roomBlocker({measurements:m},toleranceOf(project),MODEL_KEYS);
   return '<p>'+(why?.text??'Informe as quatro paredes, a diagonal e a altura do forro para montar o modelo 3D.')+'</p>'+
-   (why?'<button type="button" data-measure="'+why.index+'">'+why.action+'</button>':'');
+   (why?'<button type="button" class="ds-btn" data-measure="'+why.index+'">'+why.action+'</button>':'');
  }
  const radians=id=>Number(byId(id).value)*Math.PI/180;
  const fmt=value=>value.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m';
@@ -140,33 +147,32 @@ function roomModel(draft = null) {
  const lift=(point,height=0)=>[...point,height];
  const floor=corners.map(p=>lift(p)), ceiling=corners.map(p=>lift(p,height));
  const map=points=>points.map(point=>screen(point).join(',')).join(' ');
- const face=(points,fill)=>'<polygon points="'+map(points)+'" fill="'+fill+'" stroke="#315568" stroke-width="1.4" stroke-linejoin="round"/>';
- const wall=(a,b,bottom,top,fill)=>face([lift(a,bottom),lift(b,bottom),lift(b,top),lift(a,top)],fill);
+ const face=(points,fill,opacity='')=>'<polygon points="'+map(points)+'" fill="'+fill+'"'+(opacity?' fill-opacity="'+opacity+'"':'')+' stroke="'+DRAW.dim+'" stroke-width="1.4" stroke-linejoin="round"/>';
+ const wall=(a,b,bottom,top)=>face([lift(a,bottom),lift(b,bottom),lift(b,top),lift(a,top)],DRAW.ap,'.1');
  const [a,b]=corners;
  const offset=m.offset?.metres, opening=m.door?.metres, top=m.doorHeight?.metres;
  const length=m.ab.metres;
  const doorReady=offset!==undefined && opening!==undefined && top!==undefined && offset+opening<=length+1e-9 && top<=height+1e-9;
  const along=d=>a.map((v,i)=>v+(b[i]-v)*Math.min(length,d)/length);
  const ap=m.ap??current().ap;
- let drawing=face(floor,'#dcece9');
+ let drawing=face(floor,DRAW.floor);
  if(byId('room-heat').checked)drawing+=heatLayer('heat-room-floor',corners,apInRoom(corners,ap),ap,screen);
  const walls=corners.map((_,i)=>i).sort((i,j)=>{
   const depth=k=>rotate(floor[k])[2]+rotate(floor[(k+1)%4])[2];
   return depth(i)-depth(j);
  });
  for(const i of walls) {
-  const paint='rgba(98,153,169,.23)';
   if(i!==0 || !doorReady) {
-   drawing+=wall(corners[i],corners[(i+1)%4],0,height,paint);
+   drawing+=wall(corners[i],corners[(i+1)%4],0,height);
   } else {
    const start=along(offset), end=along(offset+opening);
-   if(offset>0) drawing+=wall(a,start,0,height,paint);
-   if(offset+opening<length-1e-9) drawing+=wall(end,b,0,height,paint);
-   if(top<height) drawing+=wall(start,end,top,height,paint);
-   drawing+='<polyline points="'+map([lift(start),lift(start,top),lift(end,top),lift(end)])+'" fill="none" stroke="#00786a" stroke-width="3"/>';
+   if(offset>0) drawing+=wall(a,start,0,height);
+   if(offset+opening<length-1e-9) drawing+=wall(end,b,0,height);
+   if(top<height) drawing+=wall(start,end,top,height);
+   drawing+='<polyline points="'+map([lift(start),lift(start,top),lift(end,top),lift(end)])+'" fill="none" stroke="'+DRAW.door+'" stroke-width="3"/>';
   }
  }
- drawing+='<polygon points="'+map(ceiling)+'" fill="none" stroke="#607d8a" stroke-dasharray="5 4"/>';
+ drawing+='<polygon points="'+map(ceiling)+'" fill="none" stroke="'+DRAW.guide+'" stroke-dasharray="5 4"/>';
  const projected=floor.map(screen);
  const middle=projected.reduce(([x,y],[u,v])=>[x+u/4,y+v/4],[0,0]);
  const keys=['ab','bc','cd','da'];
@@ -181,8 +187,8 @@ function roomModel(draft = null) {
   const start=along(offset), end=along(offset+opening);
   const leftTop=screen(lift(start,top)), rightTop=screen(lift(end,top));
   const endFloor=screen(lift(end));
-  drawing+=dimension(leftTop,rightTop,fmt(opening),leftTop[0]<rightTop[0]?-12:12,'#006759');
-  drawing+=dimension(rightTop,endFloor,fmt(top),leftTop[0]<rightTop[0]?-14:14,'#006759');
+  drawing+=dimension(leftTop,rightTop,fmt(opening),leftTop[0]<rightTop[0]?-12:12,DRAW.door);
+  drawing+=dimension(rightTop,endFloor,fmt(top),leftTop[0]<rightTop[0]?-14:14,DRAW.door);
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 275" role="img" aria-label="Modelo tridimensional do ambiente">'+drawing+'</svg>'+
   '<small>Tracejado · linha do forro. '+(doorReady?'Verde · abertura da porta.':'Complete as cotas da porta para ver a abertura.')+'</small>';
@@ -380,11 +386,23 @@ function render() {
  const m = current().measurements;
  const panel = byId('wizard');
  if (step === steps.length) {
-  panel.innerHTML=(guidedActive()?'<small class="step-indicator">'+progressHtml(cotaRows(current(),toleranceOf(project),-1),steps.length)+'</small>':'')+'<div class="wk-body"><h2>Revisão</h2><div id="review" tabindex="-1"></div></div>';
+  const rows=cotaRows(current(),toleranceOf(project),-1);
+  panel.innerHTML=(guidedActive()?'<small class="step-indicator">'+progressHtml(rows,steps.length)+'</small>':'')+'<div class="wk-body"><h2>Revisão</h2><ul id="review" class="ds-list" tabindex="-1"></ul></div>';
   steps.forEach(([key,label],index)=>{
-   const line=document.createElement('div');
+   const line=document.createElement('li');
    const button=document.createElement('button');
-   button.textContent=label+' — '+(m[key] ? m[key].metres.toLocaleString('pt-BR')+' m' : 'Pendente');
+   const state=rows[index].state;
+   const mark=document.createElement('span');
+   mark.className='ds-list__mark';mark.textContent={ok:'\u2713',rev:'!',pen:'\u25CB'}[state];
+   if(state!=='pen')mark.dataset.state=state==='ok'?'ok':'warn';
+   mark.setAttribute('aria-hidden','true');
+   const name=document.createElement('span');
+   name.append(label,Object.assign(document.createElement('span'),{className:'ds-sr-only',textContent:' — '}));
+   const value=document.createElement('span');
+   value.className='ds-list__val';value.textContent=m[key] ? m[key].metres.toLocaleString('pt-BR')+' m' : 'Pendente';
+   button.className='ds-list__item';
+   if(state==='rev')button.title='Cota para revisar';
+   button.append(mark,name,value);
    button.id='review-measure-'+index;
    button.type='button';
    button.onclick=()=>editReviewedMeasure(index);
@@ -397,10 +415,10 @@ function render() {
    for(const [label,onclick,primary] of [['Medir o próximo ambiente',measureNextRoom,1],['Ver pavimento',()=>leaveGuide('floor')],['Concluir por agora',()=>leaveGuide()]]){
     const button=document.createElement('button');
     button.type='button';button.textContent=label;button.onclick=onclick;
-    if(primary)button.className='primary';
+    button.className=primary?'ds-btn ds-btn--primary':'ds-btn';
     actions.append(button);
    }
-   byId('review').append(actions);
+   panel.querySelector('.wk-body').append(actions);
   }
  } else {
   const [key,label,prompt] = steps[step];
@@ -409,10 +427,10 @@ function render() {
    ? '<small class="step-indicator edit-indicator">Editando cota</small>'
    : '<small class="step-indicator">'+progress+'</small>';
   const savedValue=reviewEdit
-   ? '<p class="plan-state">'+(m[key]?'Medida salva: <strong>'+m[key].metres.toLocaleString('pt-BR')+' m</strong>':'Cota pendente')+'</p>'
+   ? '<p class="wk-saved">'+(m[key]?'Medida salva: <strong>'+m[key].metres.toLocaleString('pt-BR')+' m</strong>':'Cota pendente')+'</p>'
    : '';
-  panel.innerHTML=heading+'<div class="wk-body"><h2>'+label+'</h2>' +savedValue+'<p class="wk-ins">'+prompt+'</p><form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p class="wk-hint">Metros ou cm. Método: trena</p><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="save-anyway" hidden>Salvar mesmo assim</button><button type="button" id="back">Voltar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="reviewNow">Revisar</button></div></form>'+(guidedActive()&&step>=5?doorParams(m):'')+'</div>';
-  const showError=error=>{byId('measurement-feedback').textContent=error;byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
+  panel.innerHTML=heading+'<div class="wk-body"><h2>'+label+'</h2>' +savedValue+'<p class="wk-ins">'+prompt+'</p><form id="entry"><label class="ds-field"><span class="ds-label">Medida em metros</span><input id="value" class="ds-input ds-input--num" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p class="wk-hint ds-hint">Metros ou cm. Método: trena</p><p id="measurement-feedback" class="ds-hint" role="status"></p><div class="row"><button class="'+(guidedActive()?'ds-btn ds-btn--primary':'ds-btn')+'">Salvar e avançar</button><button type="button" id="save-anyway" class="ds-btn" hidden>Salvar mesmo assim</button><button type="button" id="back" class="ds-btn">Voltar</button><button type="button" id="skip" class="ds-btn">Deixar pendente</button><button type="button" id="reviewNow" class="ds-btn">Revisar</button></div></form>'+(guidedActive()&&step>=5?doorParams(m):'')+'</div>';
+  const showError=error=>{byId('measurement-feedback').textContent=error;byId('measurement-feedback').className=error?'ds-msg':'ds-hint';byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
    const {metres:value,problem,conflict}=reviewEntry(raw,key,m,toleranceOf(project));
@@ -429,7 +447,7 @@ function render() {
   byId('value').oninput=feedback;
   byId('back').disabled = step === 0;
   if(reviewEdit){
-   byId('entry').querySelector('button.primary').textContent='Salvar cota';
+   byId('entry').querySelector('button:not([type="button"])').textContent='Salvar cota';
    for(const id of ['skip','back','reviewNow'])byId(id).hidden=true;
   }
   byId('value').value=m[key]?.metres.toString().replace('.',',') ?? '';
@@ -480,7 +498,7 @@ function render() {
 /** Porta e forro já medidos (só dados salvos), para conferir ao medir as cotas de encaixe. */
 function doorParams(m){
  const rows=[['offset','Distância até a porta'],['door','Largura da porta'],['height','Altura do forro'],['doorHeight','Altura da abertura']];
- return '<div class="wk-params"><h3>Porta e forro já medidos</h3><dl>'+rows.map(([key,label])=>'<dt>'+label+'</dt><dd class="wk-num">'+(m[key]?formatMetres(m[key].metres):'—')+'</dd>').join('')+'</dl></div>';
+ return '<div class="wk-params"><h3>Porta e forro já medidos</h3><dl class="ds-props">'+rows.map(([key,label])=>'<dt>'+label+'</dt><dd class="ds-num">'+(m[key]?formatMetres(m[key].metres):'—')+'</dd>').join('')+'</dl></div>';
 }
 const plan=createPrancheta(byId('wk-plan'),result=>{
  byId('wk-legend').innerHTML=legendHtml(result.legend)+(result.noteInside?'':'<span class="wk-key">'+result.note+'</span>');
@@ -688,11 +706,13 @@ function goToArea(area){
 function renderSteps(){
  const text={done:'Concluída',pending:'Pendente',review:'A revisar'};
  for(const s of stepStatus(project,project.rooms.indexOf(exampleRoom))){
-  const button=byId('show-'+s.area);
-  button.querySelector('.step-name').textContent=s.label;
-  button.querySelector('.step-word').textContent=text[s.state];
-  button.querySelector('.step-detail').textContent=' · '+s.detail;
-  button.dataset.state=s.state;
+  const buttons=[byId('show-'+s.area),...byId('measurement-dialog').querySelectorAll('[data-area="'+s.area+'"]')];
+  for(const button of buttons){
+   button.querySelector('.step-name').textContent=s.label;
+   button.querySelector('.step-word').textContent=text[s.state];
+   button.querySelector('.step-detail').textContent=' · '+s.detail;
+   button.dataset.state=s.state;
+  }
  }
 }
 /** Início (RF-01): progresso e a única próxima ação. */

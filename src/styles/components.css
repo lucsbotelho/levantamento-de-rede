@@ -191,4 +191,31 @@
   .ds-step.is-current .ds-step__n { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
   .ds-step.is-current { color: var(--ink); font-weight: var(--fw-strong); }
   .ds-step.is-review .ds-step__n { border-color: var(--warn-mark); color: var(--warn); }
+
+  /* Texto só para leitor de tela (nome acessível completo sem repetir o que a marca já mostra). */
+  .ds-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* Progresso nativo (<progress>): mesma barra, com o valor lido pelo leitor de tela. */
+  progress.ds-progress { display: block; width: 100%; border: 0; appearance: none; }
+  progress.ds-progress::-webkit-progress-bar { background: var(--bg-press); }
+  progress.ds-progress::-webkit-progress-value { background: var(--accent); }
+  progress.ds-progress::-moz-progress-bar { background: var(--accent); }
+  progress.ds-progress--ok::-webkit-progress-value { background: var(--ok); }
+  progress.ds-progress--ok::-moz-progress-bar { background: var(--ok); }
+
+  /* Campo de texto de várias linhas. */
+  textarea.ds-input { min-height: calc(var(--control-h) * 2); padding-block: var(--sp-2); line-height: var(--lh-base); resize: vertical; }
+
+  /* Divulgação (details/summary): alvo de 44 px no toque, marca própria; o conteúdo recua pelo filete lateral. */
+  .ds-disclosure { border-top: 1px solid var(--line); }
+  .ds-disclosure > summary {
+    display: flex; align-items: center; gap: var(--sp-2); min-height: var(--control-h); border-radius: var(--r-2);
+    color: var(--ink); font-size: var(--fs-md); font-weight: var(--fw-strong); list-style: none; cursor: pointer;
+  }
+  .ds-disclosure > summary::-webkit-details-marker { display: none; }
+  .ds-disclosure > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 var(--sp-1); border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+  .ds-disclosure[open] > summary::before { transform: rotate(45deg); }
+  .ds-disclosure > summary:hover { color: var(--accent); }
+  .ds-disclosure > summary:focus-visible { outline-offset: -2px; }
+  .ds-disclosure[open] > summary { margin-bottom: var(--sp-2); }
 }
