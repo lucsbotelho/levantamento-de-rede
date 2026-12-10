@@ -1,5 +1,6 @@
 /* Área Pavimento (Technical Workspace). Escopo: tudo sob .fl; o resto do app segue o sistema anterior.
    Mesmos tokens e regras de forma do Medir (medir.css): raio 0 a 2 px, filetes de 1 px, sem sombra nem gradiente. */
+@layer tools {
 .fl {
   --paper: #fff; --surface: #f4f5f7; --line: #d5d9df; --line-ui: #8c95a1; --grid: #e3e6ea;
   --ink: #14181f; --ink-2: #454d5a; --ink-3: #5a6472; --guide: #6b7480;
@@ -15,18 +16,6 @@
 }
 .fl ::selection { background: var(--accent-band); color: var(--ink); }
 .fl-mono, .fl text.fl-mono, .fl-plan .fl-mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
-
-/* Com o Pavimento aberto, cabeçalho e Início encolhem (a ação "Continuar" do Início segue à mão): o espaço vai para o desenho. */
-html.fl-on .site-header { padding: 6px 16px; border-radius: 0; gap: 8px; }
-html.fl-on .site-header h1 { font-size: 1rem; letter-spacing: 0; }
-html.fl-on .site-header p { display: none; }
-html.fl-on .site-header button { min-height: 36px; }
-html.fl-on main { width: min(100%, 1680px); padding-block: 12px; }
-html.fl-on nav.workspace-nav { margin-block: 8px; }
-html.fl-on #home { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0 0 8px; padding: 8px 12px; border-radius: 0; }
-html.fl-on #home-title, html.fl-on #home-bar, html.fl-on #home-description, html.fl-on #home-checklist { display: none; }
-html.fl-on #home-progress { flex: 1 1 14rem; margin: 0; }
-html.fl-on #home .primary { display: block; width: auto; min-height: 44px; margin: 0; padding: 6px 14px; font-size: 14px; flex: 0 1 auto; }
 
 /* Controles */
 .fl button {
@@ -177,3 +166,4 @@ html.fl-on #home .primary { display: block; width: auto; min-height: 44px; margi
 }
 @media (min-width: 1000px) and (max-width: 1199px) { .fl-work { grid-template-columns: 260px minmax(0, 1fr) 290px; } }
 @media (prefers-reduced-motion: reduce) { .fl * { transition: none !important; } }
+}

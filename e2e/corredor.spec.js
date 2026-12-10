@@ -1,4 +1,4 @@
-import {test, expect, area, readDemo} from './helpers.js';
+import {test, expect, area, readDemo, acaoProjeto} from './helpers.js';
 import fs from 'node:fs';
 
 // Medidas do corredor (altura e largura) e geometria vertical do 3D, com digitação real de teclado.
@@ -23,7 +23,7 @@ function cenario({ambiente = AMBIENTE, porta = PORTA, corredor = CORREDOR} = {})
 async function abrirCenario(page, opcoes) {
   // Buffer em memória: o seletor de arquivos do Chromium não aceita o caminho de saída do teste quando ele tem acentos.
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', {name: 'Importar projeto'}).click();
+  await (await acaoProjeto(page, 'Importar projeto')).click();
   await (await chooser).setFiles({name: 'cenario.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(cenario(opcoes)))});
   await expect(page.getByRole('status').filter({hasText: /importado|Nada novo/}).first()).toBeVisible();
   await area(page, 'Pavimento').click();
@@ -44,7 +44,7 @@ async function digitar(page, campo, texto) {
 /** Valores salvos do corredor, lidos do JSON exportado (o que o usuário leva embora). */
 async function exportado(page) {
   const download = page.waitForEvent('download');
-  await page.getByRole('button', {name: 'Exportar JSON'}).click();
+  await (await acaoProjeto(page, 'Exportar JSON')).click();
   const projeto = JSON.parse(fs.readFileSync(await (await download).path(), 'utf8'));
   expect(projeto.version).toBe(1);
   const corredor = projeto.corridors?.[0] ?? projeto.corridor;

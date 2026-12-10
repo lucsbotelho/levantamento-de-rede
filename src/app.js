@@ -54,7 +54,19 @@ function roomLabel(index){
  return matches.length===1?name:name+' ('+(matches.indexOf(index)+1)+')';
 }
 /** `#status` fica fora do workspace (inerte enquanto a medição está aberta): lá dentro a mesma mensagem vai para `#wk-status`, que o leitor de tela anuncia. */
-function setStatus(message) { byId('status').textContent = message; byId('wk-status').textContent = guidedActive() ? message : ''; }
+function setStatus(message) {
+ const box=byId('status');
+ box.textContent=message;
+ box.classList.toggle('ds-alert--warn',/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|O navegador não|Esse ambiente|Todos os ambientes)/.test(message)); // aviso: glifo e cor além do texto
+ byId('wk-status').textContent = guidedActive() ? message : '';
+}
+/** Ações do projeto: em telas estreitas ficam atrás do acionador "Projeto" (aria-expanded); Esc, clique fora e qualquer ação fecham. */
+const projectToggle=byId('project-toggle'),projectMenu=byId('project-actions');
+function setProjectMenu(open){projectToggle.setAttribute('aria-expanded',String(open));projectMenu.classList.toggle('is-open',open);}
+projectToggle.onclick=()=>setProjectMenu(projectToggle.getAttribute('aria-expanded')!=='true');
+projectMenu.addEventListener('click',event=>{if(event.target.closest('button')){setProjectMenu(false);if(projectToggle.offsetParent)projectToggle.focus();}});
+document.addEventListener('pointerdown',event=>{if(!event.target.closest('.app-project'))setProjectMenu(false);});
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&projectMenu.classList.contains('is-open')){setProjectMenu(false);projectToggle.focus();}});
 function persist() {
  renderSteps();
  try {
@@ -651,7 +663,10 @@ function openArea(area) {
  byId('room-actions').hidden=area!=='rooms';
  for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity']]){
   byId(panel).hidden=!(name===area||name==='distances'&&area==='floor');
-  byId('show-'+name)?.setAttribute('aria-pressed',String(name===area));
+  const tab=byId('show-'+name);
+  if(!tab)continue;
+  tab.setAttribute('aria-pressed',String(name===area));
+  if(name===area)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
  }
  document.documentElement.classList.toggle('fl-on',area==='floor');
  if(area==='floor'&&matchMedia('(max-width: 999px)').matches)requestAnimationFrame(()=>window.scrollTo(0,byId('floor-plan').getBoundingClientRect().top+window.scrollY));
@@ -675,7 +690,9 @@ function renderSteps(){
  for(const s of stepStatus(project,project.rooms.indexOf(exampleRoom))){
   const button=byId('show-'+s.area);
   button.querySelector('.step-name').textContent=s.label;
-  button.querySelector('.step-state').textContent=text[s.state]+' · '+s.detail;
+  button.querySelector('.step-word').textContent=text[s.state];
+  button.querySelector('.step-detail').textContent=' · '+s.detail;
+  button.dataset.state=s.state;
  }
 }
 /** Início (RF-01): progresso e a única próxima ação. */

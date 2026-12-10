@@ -1,4 +1,4 @@
-import {test, expect, medirTudo} from './helpers.js';
+import {test, expect, medirTudo, acaoProjeto} from './helpers.js';
 import fs from 'node:fs';
 
 test('medição guiada de um ambiente novo e exportação do JSON (RNF-04)', async ({page}) => {
@@ -15,7 +15,7 @@ test('medição guiada de um ambiente novo e exportação do JSON (RNF-04)', asy
   await expect(dialog).toBeHidden();
 
   const download = page.waitForEvent('download');
-  await page.getByRole('button', {name: 'Exportar JSON'}).click();
+  await (await acaoProjeto(page, 'Exportar JSON')).click();
   const file = await (await download).path();
   const project = JSON.parse(fs.readFileSync(file, 'utf8'));
   expect(project.version).toBe(1);
