@@ -1,0 +1,109 @@
+/* Design System v2, fundação. Única fonte de verdade de valores visuais.
+   AINDA NÃO LIGADO AO APP: nada importa este arquivo. A ligação futura será por camada
+   (@layer tokens, base, components, layout), que perde para qualquer CSS sem camada do sistema anterior
+   (index.html, medir.css, pavimento.css); assim os dois convivem até cada regra antiga ser removida.
+   Por isso :root é aceitável aqui. Contrastes (WCAG 2.x) estão em tests/design-tokens.test.js e em docs/DESIGN.md.
+
+   Breakpoints (var() não vale em @media; use os valores literais):
+     < 900 px   mobile: desenho no topo, campo e ação abaixo, alvos de 44 px
+     >= 900 px  desktop: três zonas (esquerda, desenho, propriedades)
+     >= 1280 px largo: zonas laterais mais largas
+     (pointer: coarse) tem o mesmo efeito de alvos de 44 px em qualquer largura. */
+@layer tokens, base, components, layout;
+
+@layer tokens {
+  :root {
+    color-scheme: light;
+
+    /* Superfícies: a hierarquia vem do tom, não de bordas. */
+    --bg-canvas: #ffffff;   /* desenho, campos, diálogo */
+    --bg-panel: #f6f7f9;    /* zonas laterais, barras */
+    --bg-hover: #eceef2;    /* hover e fundo do botão secundário */
+    --bg-press: #e1e4e9;    /* pressionado */
+    --scrim: rgba(20, 24, 31, .4);
+
+    /* Texto */
+    --ink: #14181f;
+    --ink-2: #3f4753;
+    --ink-3: #5a6472;       /* ajuda, rótulos auxiliares */
+    --ink-off: #8c95a1;     /* só desabilitado (isento de contraste) */
+    --on-accent: #ffffff;
+
+    /* Filetes: divisor decorativo, borda de contorno, borda de controle (3:1) */
+    --line: #e1e4e9;
+    --line-strong: #c9ced6;
+    --line-ui: #818a96;
+
+    /* Acento: o azul aprovado, usado para ação e item atual */
+    --accent: #1f5fbf;
+    --accent-hover: #1a52a6;
+    --accent-press: #164792;
+    --accent-off: #a9bfe0;
+    --accent-tint: #eaf1fb;  /* selecionado */
+    --accent-band: #dce8f8;  /* selecionado + hover */
+
+    /* Semânticas: texto (--x), fundo suave (--x-tint). Sempre acompanhadas de palavra. */
+    --ok: #17703a;     --ok-tint: #e6f4ea;
+    --warn: #8a5300;   --warn-tint: #fff4dc;   --warn-mark: #b86e00; /* traço, não texto */
+    --err: #b42318;    --err-tint: #fdeceb;   --err-tint-hover: #f9d6d2;
+    --pend: #5a6472;   --pend-tint: #eef0f3;
+    --info: var(--accent); --info-tint: var(--accent-tint);
+
+    /* Tipografia: interface em fonte do sistema; mono só para valores, cotas e coordenadas. */
+    --ui: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --fs-xs: 12px;   /* rótulo auxiliar, nunca texto corrido */
+    --fs-sm: 13px;   /* texto denso, tabelas */
+    --fs-md: 14px;   /* base */
+    --fs-lg: 16px;   /* campos no celular, subtítulos */
+    --fs-xl: 20px;   /* título de painel, valor em destaque */
+    --fs-2xl: 24px;  /* título de página */
+    --lh-tight: 1.25;
+    --lh-base: 1.45;
+    --fw-regular: 400;
+    --fw-medium: 500;
+    --fw-strong: 600;
+
+    /* Espaçamento: grade de 4 px */
+    --sp-1: 4px;  --sp-2: 8px;  --sp-3: 12px;  --sp-4: 16px;
+    --sp-5: 20px; --sp-6: 24px; --sp-8: 32px;  --sp-10: 40px;
+
+    /* Raios: 4 (marcas, checkbox), 6 (controles), 8 (painéis, diálogo, avisos). Nada acima de 8. */
+    --r-1: 4px;
+    --r-2: 6px;
+    --r-3: 8px;
+
+    /* Elevação: nenhuma sombra. Camadas se separam por tom e, no diálogo, por --scrim. */
+
+    /* Interação */
+    --focus-w: 2px;
+    --focus-offset: 2px;
+    --focus-color: var(--accent);
+    --ease: .12s ease-out;   /* só em cor e fundo; desligado em prefers-reduced-motion */
+
+    /* Densidade */
+    --control-h: 36px;
+    --control-h-touch: 44px;
+    --fs-field: 14px;        /* campos: 16 px no toque, para o celular não ampliar a página */
+    --box: 18px;             /* checkbox */
+    --topbar-h: 44px;
+    --nav-h-touch: 56px;
+    --shell-left: 232px;
+    --shell-right: 304px;
+
+    /* Camadas */
+    --z-base: 0; --z-sticky: 10; --z-nav: 20; --z-dialog: 50; --z-toast: 60;
+
+    /* Desenho SVG (prancheta, planta, vista de cima): 1 unidade = 1 px */
+    --draw-grid: #e3e6ea;
+    --draw-grid-major: #cfd4db;
+    --draw-wall: #14181f;
+    --draw-dim: #3f4753;      /* cota: traço e texto */
+    --draw-guide: #6b7480;    /* linha-guia tracejada */
+    --draw-door: var(--ok);
+    --draw-ap: var(--accent);
+    --draw-select: var(--accent-tint);
+    --draw-fs: 13px;          /* texto de cota */
+    --draw-fs-label: 12px;    /* rótulo, nunca menor */
+  }
+}

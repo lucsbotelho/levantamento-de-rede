@@ -141,3 +141,177 @@ Valores fixos recorrentes (ainda não tokenizados): cabeçalho `#133344`; hover 
 ## Evitar
 
 Gradientes decorativos (o único existente é a hachura funcional da capacidade), sombras, novos acentos, fontes externas, animações de entrada, ícones sem rótulo, texto abaixo de 12 px (14 px no sistema anterior), cartões aninhados, e qualquer dependência que quebre o HTML autônomo.
+
+---
+
+# Design System global (v2, fundação)
+
+**Status: fundação aprovável, ainda não aplicada ao app.** Tudo acima continua descrevendo o que está publicado. Os arquivos novos não são importados por `index.html` nem por `src/app.js`; o `dist/index.html` permanece idêntico ao anterior (sha256 conferido). Referência visual: [docs/design-system/index.html](design-system/index.html) (capturas em `docs/design-system/img/`).
+
+## Direção: Technical Workspace, versão 2
+
+Objetivo: parecer ferramenta contemporânea de engenharia, não software técnico antigo. A hierarquia vem de **tom de superfície, peso e espaçamento**, não de bordas.
+
+| Referência | Peso | O que entra | O que foi evitado |
+| --- | --- | --- | --- |
+| Linear | alto | Refino, tipografia sóbria, hierarquia por tom, botões tonais sem moldura, estados consistentes, raios pequenos | Paleta roxa, atalhos de teclado em toda parte, modo escuro (fora do escopo) |
+| UniFi Design Center | alto | Planta como protagonista, painel de propriedades à direita, lista de objetos à esquerda, acabamento limpo | Mapas decorativos, cartões de estatística |
+| AutoCAD | apoio | Cotas com ticks, linhas-guia tracejadas, valores em mono tabular | Barras de ferramentas densas, ícones minúsculos |
+| QGIS | apoio | Separação entre lista de camadas e propriedades | Painéis empilhados, texto de 11 px |
+
+Evitados em todo o sistema: gradientes, sombras, vidro, cartões aninhados, ícones decorativos, selos em excesso, animação sem função, bordas cinzas em todo controle, texto abaixo de 12 px, raios acima de 8 px.
+
+## Tokens (`src/styles/tokens.css`, única fonte de verdade)
+
+- **Superfícies:** `--bg-canvas #fff` (desenho, campos, diálogo), `--bg-panel #f6f7f9` (zonas laterais), `--bg-hover #eceef2`, `--bg-press #e1e4e9`. Quatro tons bastam; o filete `--line #e1e4e9` só separa as zonas do shell e as seções do painel.
+- **Texto:** `--ink #14181f`, `--ink-2 #3f4753`, `--ink-3 #5a6472`. `--ink-off #8c95a1` só no desabilitado (isento de contraste).
+- **Acento:** `#1f5fbf` (já aprovado), hover `#1a52a6`, ativo `#164792`, tint `#eaf1fb`, band `#dce8f8`. Mantido sem alteração; só `--ink-2` foi escurecido (`#454d5a` para `#3f4753`) para dar margem sobre `--bg-hover` e `--accent-tint`.
+- **Borda de controle `--line-ui`:** `#8c95a1` para `#818a96`. Motivo: o antigo dava 2,83 sobre `--bg-panel`; o novo dá 3,49 (canvas), 3,26 (painel) e 3,07 (tint), todos acima de 3.
+- **Semânticas (texto forte + tint):** ok `#17703a` / `#e6f4ea`; aviso `#8a5300` / `#fff4dc` (traço `--warn-mark #b86e00`); erro `#b42318` / `#fdeceb`; pendência `#5a6472` / `#eef0f3` (cinza, para não criar acento novo); info = acento. Cada uma é sempre acompanhada de palavra e glifo.
+- **Tipografia:** fonte do sistema (offline, sem custo de carga). Escala 12 / 13 / 14 / 16 / 20 / 24; base 14, texto corrido nunca abaixo de 13, 12 só em rótulo auxiliar. Pesos 400 / 500 / 600. Entrelinha 1,45 (corrido) e 1,25 (títulos).
+- **Mono só para valores técnicos** (`--mono` + `tabular-nums`): cotas, medidas, coordenadas, colunas numéricas de tabela, campo de medida. Motivo: alinhar casas decimais e dar leitura de instrumento ao dado, sem transformar rótulos e botões em "terminal". Rótulos, botões e prosa ficam na fonte da interface.
+- **Espaçamento:** grade de 4 px (`--sp-1` 4 a `--sp-10` 40). Sem passos de 2 px nem de 6 px.
+- **Raios:** 4 (marcas e checkbox), 6 (botões, campos, itens), 8 (painéis, avisos, diálogo). Os 0 a 2 px atuais ficam duros ao lado de superfícies tonais; 4/6/8 suavizam sem chegar ao aspecto de aplicativo de consumo (nada acima de 8).
+- **Elevação:** nenhuma sombra. O diálogo se separa por `--scrim` (véu de 40%), fundo claro e contorno `--line-strong`; o rodapé do diálogo usa `--bg-panel`. Não foi preciso nem a exceção permitida.
+- **Foco, hover, seleção, ativo, desabilitado:** foco `2px solid --accent`, deslocamento 2 px (1 px em campos, com borda azul). Hover desce um tom (`--bg-hover` para `--bg-press`). Selecionado usa `--accent-tint` (e `--accent-band` com hover). Ativo desce mais um tom. Desabilitado: texto `--ink-off`, sem fundo e `cursor: not-allowed`.
+- **Densidade:** `--control-h` 36 px (desktop com mouse); 44 px (`--control-h-touch`) em `(pointer: coarse)` ou abaixo de 900 px. Componentes só leem `--control-h`; trocar o modo é trocar uma variável. Campos a 16 px no toque.
+- **Camadas (z-index):** `--z-base 0`, `--z-sticky 10`, `--z-nav 20`, `--z-dialog 50` (igual ao `.wk` atual), `--z-toast 60`.
+- **Desenho SVG:** `--draw-grid`, `--draw-grid-major`, `--draw-wall`, `--draw-dim` (cota), `--draw-guide`, `--draw-door` (= ok), `--draw-ap` (= acento), `--draw-select`, `--draw-fs 13px`, `--draw-fs-label 12px`.
+
+### Contrastes calculados (WCAG 2.x, gerados por `tests/design-tokens.test.js`)
+
+Rodar `DS_PRINT=1 node --test tests/design-tokens.test.js` imprime esta lista; o teste falha se algum par ficar abaixo do mínimo.
+
+| Primeiro plano | Fundo | Razão | Mín. | Uso |
+| --- | --- | --- | --- | --- |
+| `--ink` | `--bg-canvas` | 17,79 | 4,5 | texto |
+| `--ink` | `--bg-panel` | 16,60 | 4,5 | texto |
+| `--ink` | `--bg-hover` | 15,32 | 4,5 | texto |
+| `--ink` | `--bg-press` | 13,96 | 4,5 | texto |
+| `--ink-2` | `--bg-canvas` | 9,39 | 4,5 | texto secundário |
+| `--ink-2` | `--bg-panel` | 8,76 | 4,5 | texto secundário |
+| `--ink-2` | `--bg-hover` | 8,08 | 4,5 | texto secundário |
+| `--ink-2` | `--bg-press` | 7,36 | 4,5 | texto secundário |
+| `--ink-3` | `--bg-canvas` | 6,00 | 4,5 | ajuda, placeholder |
+| `--ink-3` | `--bg-panel` | 5,60 | 4,5 | ajuda, placeholder |
+| `--ink-3` | `--bg-hover` | 5,16 | 4,5 | ajuda, placeholder |
+| `--ink-3` | `--bg-press` | 4,71 | 4,5 | ajuda, placeholder |
+| `--ink` | `--accent-tint` | 15,65 | 4,5 | texto selecionado |
+| `--ink` | `--accent-band` | 14,35 | 4,5 | texto selecionado + hover |
+| `--ink-2` | `--accent-tint` | 8,26 | 4,5 | texto |
+| `--ink` | `--line-strong` | 11,26 | 4,5 | botão pressionado |
+| `--accent` | `--bg-canvas` | 6,09 | 4,5 | texto de acento |
+| `--accent` | `--bg-panel` | 5,68 | 4,5 | texto de acento |
+| `--accent` | `--bg-hover` | 5,24 | 4,5 | texto de acento |
+| `--accent` | `--accent-tint` | 5,36 | 4,5 | texto de acento |
+| `--accent` | `--accent-band` | 4,91 | 4,5 | texto de acento |
+| `--on-accent` | `--accent` | 6,09 | 4,5 | texto sobre acento |
+| `--on-accent` | `--accent-hover` | 7,50 | 4,5 | texto sobre acento (hover) |
+| `--on-accent` | `--accent-press` | 8,93 | 4,5 | texto sobre acento (ativo) |
+| `--on-accent` | `--ok` | 6,15 | 4,5 | texto sobre ok |
+| `--on-accent` | `--warn` | 6,33 | 4,5 | texto sobre aviso |
+| `--on-accent` | `--err` | 6,57 | 4,5 | texto sobre erro |
+| `--on-accent` | `--pend` | 6,00 | 4,5 | texto sobre pendência |
+| `--on-accent` | `--info` | 6,09 | 4,5 | texto sobre info |
+| `--ok` | `--bg-canvas` | 6,15 | 4,5 | texto ok |
+| `--ok` | `--bg-panel` | 5,74 | 4,5 | texto ok no painel |
+| `--ok` | `--ok-tint` | 5,41 | 4,5 | texto ok sobre tint |
+| `--ink` | `--ok-tint` | 15,67 | 4,5 | texto sobre tint ok |
+| `--warn` | `--bg-canvas` | 6,33 | 4,5 | texto warn |
+| `--warn` | `--bg-panel` | 5,90 | 4,5 | texto warn no painel |
+| `--warn` | `--warn-tint` | 5,79 | 4,5 | texto warn sobre tint |
+| `--ink` | `--warn-tint` | 16,29 | 4,5 | texto sobre tint warn |
+| `--err` | `--bg-canvas` | 6,57 | 4,5 | texto err |
+| `--err` | `--bg-panel` | 6,13 | 4,5 | texto err no painel |
+| `--err` | `--err-tint` | 5,75 | 4,5 | texto err sobre tint |
+| `--ink` | `--err-tint` | 15,57 | 4,5 | texto sobre tint err |
+| `--pend` | `--bg-canvas` | 6,00 | 4,5 | texto pend |
+| `--pend` | `--bg-panel` | 5,60 | 4,5 | texto pend no painel |
+| `--pend` | `--pend-tint` | 5,25 | 4,5 | texto pend sobre tint |
+| `--ink` | `--pend-tint` | 15,59 | 4,5 | texto sobre tint pend |
+| `--info` | `--info-tint` | 5,36 | 4,5 | texto info sobre tint |
+| `--ink` | `--info-tint` | 15,65 | 4,5 | texto sobre tint info |
+| `--err` | `--err-tint-hover` | 4,88 | 4,5 | botão destrutivo hover |
+| `--draw-dim` | `--bg-canvas` | 9,39 | 4,5 | cota (texto) |
+| `--draw-guide` | `--bg-canvas` | 4,74 | 4,5 | rótulo de guia |
+| `--line-ui` | `--bg-canvas` | 3,49 | 3 | borda de campo |
+| `--line-ui` | `--bg-panel` | 3,26 | 3 | borda de campo no painel |
+| `--line-ui` | `--accent-tint` | 3,07 | 3 | borda de controle sobre selecionado |
+| `--accent` | `--bg-canvas` | 6,09 | 3 | foco |
+| `--accent` | `--bg-panel` | 5,68 | 3 | foco no painel |
+| `--accent` | `--bg-hover` | 5,24 | 3 | foco sobre hover |
+| `--accent` | `--accent-tint` | 5,36 | 3 | foco sobre selecionado |
+| `--err` | `--bg-canvas` | 6,57 | 3 | borda de erro |
+| `--draw-wall` | `--bg-canvas` | 17,79 | 3 | parede |
+| `--draw-door` | `--bg-canvas` | 6,15 | 3 | porta |
+| `--draw-ap` | `--bg-canvas` | 6,09 | 3 | ponto de acesso |
+| `--warn-mark` | `--bg-canvas` | 3,99 | 3 | traço de aviso |
+| `--ok` | `--bg-press` | 4,82 | 3 | segmento concluído |
+| `--warn-mark` | `--bg-press` | 3,13 | 3 | segmento a revisar |
+| `--accent` | `--bg-press` | 4,78 | 3 | segmento atual / progresso |
+
+`--ink-off` sobre `--bg-canvas` dá 3,03 e não é exigido (componente desabilitado). Fica fora da lista: não deve carregar informação que só ele diga.
+
+## Estrutura dos arquivos
+
+```
+src/styles/tokens.css      valores (único lugar com cores, tamanhos, raios)
+src/styles/base.css        reset mínimo, tipografia, foco global, rolagem fina, movimento reduzido
+src/styles/components.css  classes ds-*: botão, campo, seleção, checkbox, slider, painel, aviso,
+                           progresso, diálogo, lista, tabela, estado vazio, abas, etapas
+src/styles/layout.css      shell em três zonas, breakpoints, utilitários de composição
+src/tools/*.css            (futuro) CSS próprio de Medir, Pavimento, Wi-Fi e Capacidade
+```
+
+- Ordem de camadas, declarada no topo de cada arquivo: `@layer tokens, base, components, layout;`. As ferramentas entrarão numa camada posterior (`tools`).
+- `base`, `components` e `layout` não têm seletores de elemento SVG (`svg`, `text`, `line`...). O desenho recebe cor por classe própria da ferramenta, lendo `--draw-*`.
+- Cada arquivo é curto. Ferramentas só acrescentam o que é específico delas (prancheta, vista de cima, mapa de sinal, gráficos de capacidade); botões, campos e avisos vêm do sistema.
+- Prefixo `ds-` em todas as classes (conferido por grep: não existe em `index.html`, `medir.css`, `pavimento.css` nem `src/*.js`). Estados por pseudo-classe real e por classe espelhada (`.is-hover`, `.is-focus`, `.is-active`, `.is-selected`, `.is-disabled`, `.is-error`), usadas na página de referência.
+
+## Responsividade
+
+Breakpoints (valores literais; `var()` não vale em `@media`): **menos de 900 px** mobile; **900 px ou mais** desktop em três zonas; **1280 px ou mais** zonas laterais mais largas (`--shell-left 264`, `--shell-right 336`). Altura abaixo de 560 px: desenho cede, navegação inferior some (teclado virtual). `(pointer: coarse)` aplica alvos de 44 px em qualquer largura.
+
+- **Mobile:** barra de 44 px, desenho no topo (45% da altura, mínimo 120 px), campo e ação abaixo (rolável), navegação inferior de 56 px com 4 áreas. A lista da esquerda não aparece; abre como camada, como na medição guiada.
+- **Desktop:** barra com abas de área; esquerda (lista de objetos), centro (desenho), direita (propriedades e campo). Sem rolagem horizontal; `min-width: 0` em todos os filhos do shell.
+- Os pontos 740 / 900 / 1000 px do sistema atual convergem em **900** na migração.
+
+## Catálogo de componentes e estados
+
+Todos têm padrão, hover, foco visível por teclado, ativo, selecionado (quando faz sentido), desabilitado e erro (campos). Estado nunca só por cor.
+
+| Componente | Classes | Notas |
+| --- | --- | --- |
+| Botão | `ds-btn` (+ `--primary`, `--quiet`, `--danger`) | Primário: uma ação por contexto, azul cheio. Secundário (padrão): tonal, sem moldura. Quiet: transparente. Destrutivo: tint vermelho, vira cheio ao pressionar; só em confirmação. |
+| Campo | `ds-field`, `ds-label`, `ds-hint`, `ds-msg`, `ds-input` (`--num`), `ds-group`, `ds-unit` | Borda 3:1; erro com borda e mensagem em texto ("Erro: ..."). |
+| Seleção | `ds-select-wrap` + `ds-select` | Seta desenhada por CSS (sem imagem). |
+| Checkbox | `ds-check` + `ds-check__box` | Área clicável é o rótulo. |
+| Slider | `ds-range` | Trilho de 3 px; polegar azul; foco no polegar. |
+| Painel de propriedades | `ds-panel`, `__head`, `__sec`, `ds-props` | Seções por filete; valores em mono. |
+| Aviso | `ds-alert` (`--ok`, `--warn`, `--error`, `--pending`) | Fundo tint, glifo e palavra em negrito no texto. |
+| Progresso | `ds-progress` (`--value`), `ds-segs` | Sempre com texto "n de m" ao lado. |
+| Diálogo | `ds-dialog` (`__head`, `__body`, `__foot`) | Sem sombra; `::backdrop` com `--scrim`. |
+| Lista | `ds-list`, `__item`, `__mark`, `__state`, `__val` | `aria-current` marca o item atual. |
+| Tabela | `ds-table`, `is-num` | Colunas numéricas em mono, à direita. |
+| Estado vazio | `ds-empty` | Diz o que fazer; sem ilustração. |
+| Navegação | `ds-tabs`/`ds-tab`, `ds-stepper`/`ds-step` | Filete de 2 px no atual; etapas com número, palavra e cor. |
+
+## Migração dos estilos antigos (proposta, não executada)
+
+**Fontes de verdade duplicadas hoje:** `:root` em `index.html` (verde-azulado `#00665b`, `#173145`, `#edf3f4`, raios 6 a 16 px, rem), `.wk` em `medir.css` e `.fl` em `pavimento.css` (mesmos 20 tokens azuis repetidos, `--accent` etc.; mudar um exige mudar o outro) e valores soltos no `<style>` do `index.html` (`#133344`, `#8199a4`, `#2469c9`).
+
+Ordem sugerida, uma etapa por PR, cada uma com `npm test`, build e comparação visual em 375 px e desktop:
+
+1. **Ligar a fundação em camada.** Importar os quatro CSS no ponto de entrada (`@layer tokens, base, components, layout` declarado antes de tudo). Como CSS sem camada vence CSS em camada, nada muda visualmente: é a prova de que a ligação é segura (comparar capturas).
+2. **Pavimento e Medir guiado (já Technical Workspace).** Trocar as variáveis duplicadas de `.wk` e `.fl` pelos tokens globais (`--accent`, `--ink` etc. passam a ser os de `tokens.css`, com os nomes novos); remover as duas listas. Em seguida trocar botões e campos pelas classes `ds-*`. Critério para apagar uma regra antiga: nenhum seletor dela casa mais com o DOM (grep), o equivalente `ds-*` está em uso e a captura antes e depois só difere pelo raio/tom previstos.
+3. **Shell global.** Aplicar `ds-shell` e a barra de áreas; substituir o cabeçalho escuro `#133344` e a navegação em `aria-pressed`.
+4. **Início, Medir (fora do guiado), Wi-Fi e Capacidade.** Trocar o sistema verde-azulado do `<style>` do `index.html` por componentes `ds-*`, uma área por vez; os `:root` do `index.html` só saem quando nenhuma regra os lê (grep por `var(--accent-soft)`, `var(--canvas)` etc.).
+5. **Limpeza.** Remover `:focus-visible` de 3 px azul-claro, o breakpoint 740 e as sobras; mover o CSS de cada ferramenta para `src/tools/*.css` em camada própria.
+
+**Fica por ferramenta (nunca no sistema):** prancheta e cotas da medição (`src/prancheta.js`), vista de cima e prévia 3D do Pavimento, mapa de sinal Wi-Fi, gráficos e hachura da Capacidade. Elas só leem `--draw-*` e os tokens globais.
+
+**Riscos conhecidos:** a unificação dos raios (0 a 2 px para 4/6/8) e dos alvos (36 px para `--control-h`) muda a aparência do Pavimento e do Medir guiado, que hoje estão aprovados com raio reto; por isso a etapa 2 exige nova aprovação visual. O verde antigo `#00786a` na porta do 3D isolado sai na etapa 4.
+
+## Verificação feita nesta fundação
+
+`npm test` e `npm run build` passam; `dist/index.html` com o mesmo sha256 do baseline; página de referência aberta no Chrome do sistema em 1440×900 e 375×812, sem erro de console, sem requisição externa e sem rolagem horizontal. Não verificado: Safari/Firefox (o estilo do slider tem regras `::-moz-*` não testadas), leitor de tela, teclado virtual real, e uso dentro do app (a fundação ainda não está ligada).

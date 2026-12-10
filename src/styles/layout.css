@@ -1,0 +1,52 @@
+/* Estrutura global: shell do workspace em três zonas. Ferramentas (Medir, Pavimento, Wi-Fi, Capacidade)
+   terão CSS próprio em src/tools/*.css, em camada posterior, e só usam estas classes como casca. */
+@layer tokens, base, components, layout;
+
+@layer layout {
+  /* Mobile (< 900 px): barra, desenho no topo, campo e ação abaixo, navegação inferior. */
+  .ds-shell {
+    display: grid; grid-template-rows: var(--topbar-h) minmax(120px, 45dvh) minmax(0, 1fr) auto;
+    height: 100dvh; min-width: 0; background: var(--bg-canvas); color: var(--ink); overflow: hidden;
+  }
+  .ds-shell > * { min-width: 0; min-height: 0; }
+  .ds-shell__top {
+    display: flex; align-items: center; gap: var(--sp-2); padding: 0 var(--sp-3) 0 var(--sp-4);
+    background: var(--bg-canvas); border-bottom: 1px solid var(--line); z-index: var(--z-sticky);
+  }
+  .ds-shell__title { font-size: var(--fs-md); font-weight: var(--fw-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ds-shell__top .ds-tabs { display: none; align-self: stretch; margin-left: var(--sp-3); }
+  .ds-shell__top .ds-tab { height: 100%; }
+  .ds-shell__spacer { flex: 1; }
+  .ds-shell__canvas { position: relative; overflow: hidden; background: var(--bg-canvas); }
+  .ds-shell__canvas > * { display: block; width: 100%; height: 100%; }
+  .ds-shell__right { overflow: auto; background: var(--bg-panel); border-top: 1px solid var(--line); }
+  .ds-shell__left { display: none; overflow: auto; background: var(--bg-panel); }
+  .ds-shell__bottom {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); min-height: var(--nav-h-touch);
+    background: var(--bg-canvas); border-top: 1px solid var(--line); z-index: var(--z-nav);
+  }
+  .ds-shell__bottom .ds-tab { justify-content: center; border-bottom: 0; border-top: 2px solid transparent; border-radius: 0; }
+  .ds-shell__bottom .ds-tab:is([aria-current], .is-selected) { border-top-color: var(--accent); }
+
+  /* Telas baixas (teclado virtual): o desenho cede altura e a navegação some, campo e ação seguem à vista. */
+  @media (max-height: 559px) { .ds-shell { grid-template-rows: var(--topbar-h) minmax(120px, 1fr) minmax(0, 2fr); } .ds-shell__bottom { display: none; } }
+
+  /* Desktop (>= 900 px): esquerda estreita, desenho, propriedades; sem navegação inferior. */
+  @media (min-width: 900px) {
+    .ds-shell { grid-template-columns: minmax(200px, var(--shell-left)) minmax(0, 1fr) minmax(280px, var(--shell-right)); grid-template-rows: var(--topbar-h) minmax(0, 1fr); }
+    .ds-shell__top { grid-column: 1 / -1; }
+    .ds-shell__top .ds-tabs { display: flex; }
+    .ds-shell__left { display: block; border-right: 1px solid var(--line); }
+    .ds-shell__right { border-top: 0; border-left: 1px solid var(--line); }
+    .ds-shell__bottom { display: none; }
+  }
+  @media (min-width: 1280px) { :root { --shell-left: 264px; --shell-right: 336px; } }
+
+  /* Casca de miniatura (referência e capturas): mesma estrutura, altura própria. */
+  .ds-shell.is-embedded { height: var(--shell-h, 420px); border: 1px solid var(--line-strong); border-radius: var(--r-3); }
+
+  /* Utilitários de composição */
+  .ds-stack { display: grid; gap: var(--sp-3); align-content: start; }
+  .ds-cluster { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  .ds-pad { padding: var(--sp-4); }
+}
