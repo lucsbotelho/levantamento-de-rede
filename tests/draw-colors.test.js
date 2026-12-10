@@ -13,7 +13,7 @@ const valueOf = name => {
 };
 
 const PAIRS = {wall: 'draw-wall', dim: 'draw-dim', guide: 'draw-guide', grid: 'draw-grid', door: 'draw-door', doorTint: 'ok-tint',
- ap: 'draw-ap', band: 'accent-band', warn: 'warn', warnMark: 'warn-mark', ink3: 'ink-3', canvas: 'bg-canvas', floor: 'bg-panel'};
+ ap: 'draw-ap', select: 'draw-select', band: 'accent-band', warn: 'warn', warnMark: 'warn-mark', ink3: 'ink-3', canvas: 'bg-canvas', floor: 'bg-panel'};
 
 test('cada cor de desenho é igual ao token do Design System', () => {
  for (const [key, token] of Object.entries(PAIRS)) assert.equal(DRAW[key], valueOf(token), `${key} ≠ --${token}`);

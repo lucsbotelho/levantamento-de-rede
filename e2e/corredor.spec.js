@@ -64,9 +64,9 @@ async function extensoes(page, inclinacao = 90) {
   return page.evaluate(() => {
     const svg = document.querySelector('#floor-model svg');
     const ext = pontos => { const ys = pontos.trim().split(/\s+/).map(p => Number(p.split(',')[1])); return Math.max(...ys) - Math.min(...ys); };
-    const por = fill => [...svg.querySelectorAll('polygon')].filter(g => g.getAttribute('fill') === fill).map(g => ext(g.getAttribute('points')));
+    const por = tipo => [...svg.querySelectorAll('polygon')].filter(g => g.dataset.face === tipo).map(g => ext(g.getAttribute('points')));
     return {
-      corredor: por('#dfc9a673'), paredes: por('#9ec4d875'),
+      corredor: por('corridor-wall'), paredes: por('wall'),
       porta: [...svg.querySelectorAll('polyline')].filter(g => g.getAttribute('stroke') === '#17703a').map(g => ext(g.getAttribute('points'))),
     };
   });

@@ -736,21 +736,21 @@ const svgNS='http://www.w3.org/2000/svg';
 function distanceDrawing(item) {
  function miniature(index,left) {
   const points=geometry(project.rooms[index].measurements);
-  if(!points) return '<rect x="'+(left+12)+'" y="19" width="95" height="58" rx="8" fill="#f3f6f8" stroke="#627d8b" stroke-dasharray="4 3"/>'+
+  if(!points) return '<rect x="'+(left+12)+'" y="19" width="95" height="58" rx="6" fill="'+DRAW.floor+'" stroke="'+DRAW.guide+'" stroke-dasharray="4 3"/>'+
    '<text x="'+(left+60)+'" y="52">Croqui pendente</text>';
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
   const x0=Math.min(...xs),y0=Math.min(...ys);
   const scale=Math.min(104/(Math.max(...xs)-x0),66/(Math.max(...ys)-y0));
-  return '<polygon points="'+points.map(([x,y])=>[left+8+(x-x0)*scale,15+(y-y0)*scale].join(',')).join(' ')+'" fill="#dcece9" stroke="#315568" stroke-width="2"/>';
+  return '<polygon points="'+points.map(([x,y])=>[left+8+(x-x0)*scale,15+(y-y0)*scale].join(',')).join(' ')+'" fill="'+DRAW.select+'" stroke="'+DRAW.wall+'" stroke-width="2"/>';
  }
  const drawing=document.createElementNS(svgNS,'svg');
  drawing.setAttribute('viewBox','0 0 420 105');
  drawing.setAttribute('role','img');
  drawing.setAttribute('aria-label','Miniaturas esquemáticas dos dois ambientes e distância registrada');
- drawing.innerHTML='<g text-anchor="middle" font-family="system-ui,sans-serif" font-size="12" fill="#183347">'+
+ drawing.innerHTML='<g text-anchor="middle" font-size="12" fill="'+DRAW.dim+'">'+
   miniature(item.from,0)+miniature(item.to,300)+
-  '<line x1="122" y1="49" x2="298" y2="49" stroke="#006759" stroke-width="2" stroke-dasharray="'+(item.kind==='percurso'?'6 4':'')+'"/>'+
-  '<path d="M290 44 L298 49 L290 54" fill="none" stroke="#006759" stroke-width="2"/>'+
+  '<line x1="122" y1="49" x2="298" y2="49" stroke="'+DRAW.ap+'" stroke-width="2" stroke-dasharray="'+(item.kind==='percurso'?'6 4':'')+'"/>'+
+  '<path d="M290 44 L298 49 L290 54" fill="none" stroke="'+DRAW.ap+'" stroke-width="2"/>'+
   '<text x="210" y="39">'+item.metres.toLocaleString('pt-BR')+' m</text>'+
   '<text x="60" y="101">Origem</text><text x="360" y="101">Destino</text></g>';
  return drawing;
@@ -828,26 +828,34 @@ function renderDistances() {
  const list=byId('distance-list');
  list.replaceChildren();
  const records=project.distances??[];
- if(!records.length) list.textContent=project.rooms.length<2 ?
-  'Adicione pelo menos dois ambientes para registrar uma distância.' : 'Nenhuma distância registrada.';
+ if(!records.length){
+  const empty=document.createElement('div'),text=document.createElement('p');
+  empty.className='ds-empty';
+  text.textContent=project.rooms.length<2 ? 'Adicione pelo menos dois ambientes para registrar uma distância.' : 'Nenhuma distância registrada.';
+  empty.append(text);
+  list.append(empty);
+ }
+ const button=(label,onclick,css='ds-btn')=>Object.assign(document.createElement('button'),{type:'button',className:css,textContent:label,onclick});
  records.forEach((item,index)=>{
   const row=document.createElement('div');
   row.className='distance-card';
+  const head=document.createElement('div');
+  head.className='distance-card__head';
   const title=document.createElement('h3');
   title.textContent=roomLabel(item.from)+' → '+roomLabel(item.to);
   const description=document.createElement('p');
+  description.className='distance-card__meta';
   description.textContent=item.metres.toLocaleString('pt-BR')+' m · '+
    (item.kind==='reta'?'Direto entre os pontos':'Seguindo o caminho');
+  head.append(title,description);
   const drawing=document.createElement('details'),summary=document.createElement('summary');
-  drawing.className='view-details';
+  drawing.className='ds-disclosure';
   summary.textContent='Ver pontos medidos e croqui';
   const points=document.createElement('p');
+  points.className='distance-card__points';
   points.textContent=item.start+' → '+item.end;
   drawing.append(summary,points,distanceDrawing(item));
-  const edit=document.createElement('button');
-  edit.type='button';
-  edit.textContent='Editar';
-  edit.onclick=()=>{
+  const edit=button('Editar',()=>{
    editingDistance=index;
    byId('distance-form').hidden=false;
    byId('distance-form-title').textContent='Editar ligação';
@@ -855,21 +863,18 @@ function renderDistances() {
    byId('point-from').value=item.start;byId('point-to').value=item.end;
    byId('distance-kind').value=item.kind;byId('distance-value').value=item.metres.toString().replace('.',',');
    byId('point-from').focus();
-  };
-  const position=document.createElement('button');
-  position.type='button';
-  position.textContent='Encaixar no corredor';
-  position.onclick=()=>openDistanceLayout(item);
-  const remove=document.createElement('button');
-  remove.type='button';
-  remove.textContent='Excluir';
-  remove.onclick=()=>{
+  });
+  const position=button('Encaixar no corredor',()=>openDistanceLayout(item));
+  const remove=button('Excluir',()=>{
    if(!confirm('Excluir a ligação '+title.textContent+'?'))return;
    project.distances.splice(index,1);
    clearDistanceForm();persist();
    setStatus('Ligação excluída.');
-  };
-  row.append(title,description,position,edit,remove,drawing);
+  },'ds-btn ds-btn--danger');
+  const actions=document.createElement('div');
+  actions.className='distance-card__actions';
+  actions.append(position,edit,remove);
+  row.append(head,actions,drawing);
   list.append(row);
  });
 }
@@ -986,7 +991,13 @@ function loadLayout(){
 }
 function renderCorridorRooms(){
  const rooms=currentCorridor()?.rooms??[];
- const field=(text,control)=>{const label=document.createElement('label');label.append(text,control);return label;};
+ const field=(text,control)=>{
+  const label=document.createElement('label'),caption=document.createElement('span');
+  label.className='ds-field';caption.className='ds-label';caption.textContent=text;
+  if(control.tagName==='SELECT'){const wrap=document.createElement('span');wrap.className='ds-select-wrap';wrap.append(control);label.append(caption,wrap);}
+  else label.append(caption,control);
+  return label;
+ };
  byId('corridor-rooms').replaceChildren(...rooms.map((entry,n)=>{
   const row=document.createElement('fieldset');
   row.className='fl-room';
@@ -996,9 +1007,10 @@ function renderCorridorRooms(){
   pick.value=String(entry.room);
   side.append(new Option('Lado de cima',-1),new Option('Lado de baixo',1));
   side.value=String(entry.side);
-  Object.assign(at,{type:'number',min:-200,max:200,step:.01,placeholder:'Ex. 3,50',value:entry.at??''});
+  pick.className=side.className='ds-select';
+  Object.assign(at,{type:'number',className:'ds-input ds-input--num',min:-200,max:200,step:.01,placeholder:'Ex. 3,50',value:entry.at??''});
   remove.type='button';
-  remove.className='fl-remove';
+  remove.className='ds-btn ds-btn--quiet fl-remove';
   remove.textContent='Remover do corredor';
   pick.onchange=()=>{
    const index=Number(pick.value);
@@ -1102,6 +1114,9 @@ function placeMarks(marks,screen,W,H,fontSize){
 }
 /** Tamanho de `#floor-model` medido por `renderFloor` antes de esvaziá-lo: vazio ele fica oculto e mediria 0. */
 let floorModelBox={w:620,h:310};
+/** Pintura da maquete: floor.js entrega pastéis do sistema anterior; aqui cada tipo de face recebe a cor de desenho do Design System (data-face guarda o tipo). */
+const FLOOR_PAINT={'#d4ede9':['room-top',DRAW.band],'#dce9f8':['room-bottom',DRAW.select],'#f2dfbf':['corridor-floor',DRAW.floor],
+ '#9ec4d875':['wall',DRAW.guide,'.3'],'#dfc9a673':['corridor-wall',DRAW.guide,'.3']};
 function drawFloor(scene){
  const radians=id=>Number(byId('floor-'+id).value)*Math.PI/180;
  const angles=['x','y','z'].map(radians);
@@ -1115,21 +1130,22 @@ function drawFloor(scene){
  view.setAttribute('role','img');
  view.setAttribute('aria-label','Maquete tridimensional dos ambientes e do trecho entre eles');
  view.innerHTML=scene.faces.sort((a,b)=>depth(a)-depth(b)).map(face=>{
-  const shape='<polygon points="'+coords(face.points)+'" fill="'+face.fill+'" stroke="#486575" stroke-width="1.2"/>';
+  const [kind,fill,opacity]=FLOOR_PAINT[face.fill]??['other',face.fill];
+  const shape='<polygon points="'+coords(face.points)+'" fill="'+fill+'"'+(opacity?' fill-opacity="'+opacity+'"':'')+' data-face="'+kind+'" stroke="'+DRAW.dim+'" stroke-width="1.2"/>';
   const room=face.room;
   return shape+(room&&byId('floor-heat').checked?heatLayer(face.heatId,room.points,room.apPoint,room.ap,screen):'');
  }).join('')+
-  scene.outlines.map(points=>'<polyline points="'+coords(points)+'" fill="none" stroke="#17703a" stroke-width="3"/>').join('');
+  scene.outlines.map(points=>'<polyline points="'+coords(points)+'" fill="none" stroke="'+DRAW.door+'" stroke-width="3"/>').join('');
  const fontSize=12,labels=placeMarks(scene.marks,screen,W,H,fontSize);
  for(const item of labels.filter(i=>i.mark.ap)){
   const shown=item.chosen;
   if(shown&&Math.abs(shown.y-(item.v-9))>1){
    const leader=document.createElementNS(svgNS,'line');
-   for(const [key,value] of Object.entries({x1:item.u,y1:item.v,x2:shown.x,y2:shown.y+(shown.y<item.v?4:-fontSize+2),stroke:'#6b7480','stroke-width':1}))leader.setAttribute(key,value);
+   for(const [key,value] of Object.entries({x1:item.u,y1:item.v,x2:shown.x,y2:shown.y+(shown.y<item.v?4:-fontSize+2),stroke:DRAW.guide,'stroke-width':1}))leader.setAttribute(key,value);
    view.append(leader);
   }
   const dot=document.createElementNS(svgNS,'circle');
-  for(const [key,value] of Object.entries({cx:item.u,cy:item.v,r:5,fill:'#1f5fbf',stroke:'#fff','stroke-width':1.5}))dot.setAttribute(key,value);
+  for(const [key,value] of Object.entries({cx:item.u,cy:item.v,r:5,fill:DRAW.ap,stroke:DRAW.canvas,'stroke-width':1.5}))dot.setAttribute(key,value);
   const title=document.createElementNS(svgNS,'title');
   title.textContent=item.mark.text;
   dot.append(title);
@@ -1138,7 +1154,7 @@ function drawFloor(scene){
  for(const item of labels.sort((a,b)=>a.index-b.index)){
   if(!item.chosen)continue;
   const text=document.createElementNS(svgNS,'text'),{x,y,label}=item.chosen;
-  for(const [key,value] of Object.entries({x,y,'text-anchor':'middle','font-family':'system-ui','font-size':fontSize,'font-weight':600,fill:'#14181f',stroke:'#fff','stroke-width':3,'paint-order':'stroke','data-mark':item.mark.ap?'ap':item.rank===2?'corredor':'ambiente'}))text.setAttribute(key,value);
+  for(const [key,value] of Object.entries({x,y,'text-anchor':'middle','font-family':'system-ui','font-size':fontSize,'font-weight':600,fill:DRAW.wall,stroke:DRAW.canvas,'stroke-width':3,'paint-order':'stroke','data-mark':item.mark.ap?'ap':item.rank===2?'corredor':'ambiente'}))text.setAttribute(key,value);
   text.textContent=label;
   view.append(text);
  }
@@ -1146,10 +1162,10 @@ function drawFloor(scene){
  if(pair){
   const [a,b]=pair.map(screen);
   const trace=document.createElementNS(svgNS,'line');
-  for(const [key,value] of Object.entries({x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#14181f','stroke-width':2,'stroke-dasharray':'5 4'}))trace.setAttribute(key,value);
+  for(const [key,value] of Object.entries({x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:DRAW.wall,'stroke-width':2,'stroke-dasharray':'5 4'}))trace.setAttribute(key,value);
   view.append(trace);
   const point=document.createElementNS(svgNS,'circle');
-  point.setAttribute('cx',b[0]);point.setAttribute('cy',b[1]);point.setAttribute('r',5);point.setAttribute('fill','#14181f');view.append(point);
+  point.setAttribute('cx',b[0]);point.setAttribute('cy',b[1]);point.setAttribute('r',5);point.setAttribute('fill',DRAW.wall);view.append(point);
  }
  view.onclick=event=>{
   if(!pickLink || event.shiftKey)return;
@@ -1197,7 +1213,7 @@ function wrapName(name,maxChars,maxLines){
 function planView(frames,corridor,box,selected){
  const esc=text=>String(text).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
  const f1=n=>n.toFixed(1),metres=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
- const C={ink:'#14181f',ink2:'#454d5a',ink3:'#5a6472',guide:'#6b7480',grid:'#e3e6ea',ok:'#17703a'};
+ const C={ink:DRAW.wall,ink2:DRAW.dim,ink3:DRAW.ink3,guide:DRAW.guide,grid:DRAW.grid,ok:DRAW.door};
  const width=corridor.width??0;
  const W=box.w,H=box.h,tight=H<300,compact=W<520;
  const hasTop=frames.some(f=>f.side<0),hasBottom=frames.some(f=>f.side>0);
@@ -1222,7 +1238,7 @@ function planView(frames,corridor,box,selected){
  const [cx0,cy0]=P([x0,0]),[cx1,cy1]=P([x1,width]);
  if(width>0){
   back+='<rect x="'+f1(cx0)+'" y="'+f1(cy0)+'" width="'+f1(cx1-cx0)+'" height="'+f1(cy1-cy0)+'" fill="'+C.ink+'" fill-opacity=".05"/>'+
-   lineS(cx0,cy0,cx1,cy0,' stroke="'+C.ink2+'" stroke-width="1.5"')+lineS(cx0,cy1,cx1,cy1,' stroke="'+C.ink2+'" stroke-width="1.5"');
+   lineS(cx0,cy0,cx1,cy0,' stroke="'+C.ink+'" stroke-width="1.5"')+lineS(cx0,cy1,cx1,cy1,' stroke="'+C.ink+'" stroke-width="1.5"');
   if(cy1-cy0>=18)back+=text(cx1-8,(cy0+cy1)/2+4,(corridor.name??'Corredor'),{fill:C.ink3,anchor:'end',mono:false,extra:' data-label="corredor"'});
   // Largura do corredor, à esquerda.
   const dx=cx0-(compact?18:22);
@@ -1263,7 +1279,7 @@ function planView(frames,corridor,box,selected){
   const lines=wrapName(f.name,Math.floor((bx1-bx0-10)/(fs*.56)),by1-by0>=56?3:by1-by0>=36?2:1);
   const cx=(bx0+bx1)/2,cy=(by0+by1)/2-(lines.length-1)*8;
   return '<g data-n="'+n+'"'+(f.entry===selected?' data-sel=""':'')+' style="cursor:grab"><title>'+esc(f.name)+'</title>'+
-   '<polygon points="'+list(f.points)+'" fill="#fff" stroke="'+C.ink2+'" stroke-width="1.5"/>'+
+   '<polygon points="'+list(f.points)+'" fill="'+DRAW.canvas+'" stroke="'+C.ink+'" stroke-width="1.5"/>'+
    '<polyline points="'+list(f.door)+'" stroke="'+C.ok+'" stroke-width="5" fill="none"/>'+
    lines.map((line,i)=>text(cx,cy+4+i*16,line,{size:fs,fill:C.ink,mono:false,weight:600,extra:' data-label="ambiente" pointer-events="none"'})).join('')+'</g>';
  }).join('');
@@ -1278,7 +1294,7 @@ function planView(frames,corridor,box,selected){
  view.setAttribute('role','img');
  view.setAttribute('aria-label','Vista de cima do corredor com os ambientes e as portas');
  view.innerHTML='<defs><pattern id="fl-grid" x="'+f1(ax)+'" y="'+f1(ay)+'" width="'+f1(cell)+'" height="'+f1(cell)+'" patternUnits="userSpaceOnUse"><path d="M'+f1(cell)+' 0H0V'+f1(cell)+'" fill="none" stroke="'+C.grid+'" stroke-width="1"/></pattern></defs>'+
-  '<rect width="'+W+'" height="'+H+'" fill="#fff"/><rect id="fl-grid-fill" width="'+W+'" height="'+H+'" fill="url(#fl-grid)"/>'+back+rooms+front;
+  '<rect width="'+W+'" height="'+H+'" fill="'+DRAW.canvas+'"/><rect id="fl-grid-fill" width="'+W+'" height="'+H+'" fill="url(#fl-grid)"/>'+back+rooms+front;
  // O arrasto lê x0, y0, pad e scale: aqui pad = 0 e x0/y0 são os metros no pixel (0, 0).
  Object.assign(view.dataset,{x0:x0-ox/k,y0:y0-oy/k,pad:0,scale:k,grid,bar});
  return view;
@@ -1331,17 +1347,18 @@ function renderFloorMeta(){
  const frame=frames.find(f=>f.entry===flSelected);
  const box=byId('floor-props');
  if(!frame){
-  box.replaceChildren(Object.assign(document.createElement('p'),{className:'plan-state',textContent:frames.length?'Toque ou clique em um ambiente na vista de cima ou escolha um na lista.':'Nenhum ambiente desenhado ainda.'}));
+  box.replaceChildren(Object.assign(document.createElement('p'),{className:'ds-hint',textContent:frames.length?'Toque ou clique em um ambiente na vista de cima ou escolha um na lista.':'Nenhum ambiente desenhado ainda.'}));
  }else{
   const m=project.rooms[frame.entry.room]?.measurements??{};
   const rows=[['Nome',frame.name],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1)],['Porta desde o início',fmt(frame.entry.at)]];
   if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m']);
   rows.push(['AP',frame.apName??'Nenhum']);
   const dl=document.createElement('dl');
+  dl.className='ds-props';
   for(const [term,value] of rows){
    const dt=document.createElement('dt'),dd=document.createElement('dd');
    dt.textContent=term;dd.textContent=value;
-   if(term!=='Nome'&&term!=='AP'&&term!=='Lado')dd.className='fl-mono';
+   if(term!=='Nome'&&term!=='AP'&&term!=='Lado')dd.className='ds-num';
    dl.append(dt,dd);
   }
   box.replaceChildren(dl);
@@ -1358,6 +1375,14 @@ function renderFloorMeta(){
  * Monta a prévia do corredor atual (`currentCorridor()`).
  * Devolve `true` quando está completo e `false` quando falta algo, que é explicado em `#floor-note`.
  */
+/** Estado do aviso do Pavimento: variante do componente de aviso e a palavra de estado ao lado do título (não só cor). */
+function noteState(ok){
+ const note=byId('floor-note'),state=byId('floor-state');
+ note.classList.toggle('ds-alert--ok',ok);
+ note.classList.toggle('ds-alert--warn',!ok);
+ state.textContent=ok?'Completo':'A revisar';
+ state.dataset.state=ok?'ok':'warn';
+}
 function renderFloor(){
  const corridor=currentCorridor(), model=byId('floor-model'), note=byId('floor-note'), planBox=byId('floor-plan-2d');
  floorBoxes=boxKey();
@@ -1369,11 +1394,18 @@ function renderFloor(){
  if(flSelected&&!corridor?.rooms.includes(flSelected))flSelected=null;
  const blockers=floorBlockers(project,corridor,project.rooms.indexOf(exampleRoom)), overlaps=[], frames=[];
  const finish=ok=>{
+  noteState(ok);
   if(!ok){
    note.setAttribute('data-pending','true');
    renderBlockers(note,blockers,overlaps,fixBlocker);
+   note.querySelectorAll('.pending-list button').forEach(button=>button.classList.add('ds-btn'));
   }
-  if(!frames.length)planBox.append(Object.assign(document.createElement('p'),{className:'fl-empty',textContent:'A vista de cima aparece quando houver ao menos um ambiente com posição e medidas. Os avisos ao lado mostram o que falta.'}));
+  if(!frames.length){
+   const empty=document.createElement('div');
+   empty.className='ds-empty fl-empty';
+   empty.append(Object.assign(document.createElement('p'),{textContent:'A vista de cima aparece quando houver ao menos um ambiente com posição e medidas. Os avisos ao lado mostram o que falta.'}));
+   planBox.append(empty);
+  }
   byId('fl-grid-key').textContent='';
   const plan=planBox.querySelector('svg');
   if(plan)byId('fl-grid-key').textContent='Grade de '+Number(plan.dataset.grid).toLocaleString('pt-BR')+' m';

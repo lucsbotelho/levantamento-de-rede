@@ -93,6 +93,7 @@
   /* Painel de propriedades: zona de tom próprio, seções separadas por filete único. */
   .ds-panel { background: var(--bg-panel); color: var(--ink); }
   .ds-panel__head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); padding: var(--sp-3) var(--sp-4); font-size: var(--fs-sm); font-weight: var(--fw-strong); color: var(--ink-2); }
+  .ds-panel__head :is(h2, h3, h4) { margin: 0; font: inherit; letter-spacing: 0; }
   .ds-panel__sec { padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); display: grid; gap: var(--sp-3); }
   .ds-props { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--sp-2) var(--sp-4); margin: 0; font-size: var(--fs-sm); }
   .ds-props dt { color: var(--ink-3); }

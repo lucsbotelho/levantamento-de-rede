@@ -10,6 +10,7 @@ export const DRAW = {
  door: '#17703a',      // --draw-door (= --ok)
  doorTint: '#e6f4ea',  // --ok-tint: abertura da porta
  ap: '#1f5fbf',        // --draw-ap (= --accent): item atual e destaque
+ select: '#eaf1fb',    // --draw-select (= --accent-tint): ambiente selecionado, miniatura da ligação
  band: '#dce8f8',      // --accent-band: faixa da parede em edição
  warn: '#8a5300',      // --warn: texto a revisar
  warnMark: '#b86e00',  // --warn-mark: traço a revisar
