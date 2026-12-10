@@ -2,8 +2,8 @@
 
 Dois sistemas visuais convivem por enquanto:
 
-- **Technical Workspace** (direção aprovada): usado só na medição guiada. CSS em [src/medir.css](../src/medir.css), desenho em [src/prancheta.js](../src/prancheta.js). Mockups e decisões de origem em [docs/piloto](piloto/DECISOES-VISUAIS.md).
-- **Sistema anterior**: Início, navegação de área, Medir fora da medição guiada, Pavimento, Wi-Fi e Capacidade seguem o CSS de [index.html](../index.html) até a migração ser aprovada. A transição entre os dois é aceita por ora.
+- **Technical Workspace** (direção aprovada): usado na medição guiada e no Pavimento. CSS em [src/medir.css](../src/medir.css) e [src/pavimento.css](../src/pavimento.css), desenho da prancheta em [src/prancheta.js](../src/prancheta.js). Mockups e decisões de origem em [docs/piloto](piloto/DECISOES-VISUAIS.md).
+- **Sistema anterior**: Início (fora do Pavimento), navegação de área, Medir fora da medição guiada, Wi-Fi e Capacidade seguem o CSS de [index.html](../index.html) até a migração ser aprovada. A transição entre os dois é aceita por ora.
 
 Em dúvida, o CSS manda; este documento resume e fixa as regras para não derivar. Em conflito entre skills, vale este documento.
 
@@ -68,9 +68,33 @@ Elemento `<dialog id="measurement-dialog" class="wk">` aberto **não modal** (`s
 
 `100dvh` no diálogo, `interactive-widget=resizes-content` no meta viewport e, onde ele não vale (iOS), `visualViewport` ajusta a altura do diálogo. A prancheta é a linha flexível (mínimo 120 px) e cede altura; com menos de 560 px de altura somem a navegação inferior, a instrução e o botão "Repetir animação", e o campo e "Salvar e avançar" continuam à vista. Ao focar o campo, `scrollIntoView({block:'nearest'})`. Verificado só com viewport reduzida (375×480), não com teclado real.
 
+## Technical Workspace (Pavimento)
+
+Mesmos tokens, tipografia, botões e foco da medição guiada (as variáveis de `.fl` repetem as de `.wk`; mudar uma exige mudar a outra). CSS isolado em `src/pavimento.css`, namespace `.fl`, que só vale com a área aberta (`html.fl-on`).
+
+### Estrutura
+
+- **Desktop (1000 px ou mais):** três zonas. Esquerda: corredor (seletor, nome, largura, altura) e lista de ambientes no corredor, com lado e posição da porta. Centro: vista de cima, a maior zona. Direita: avisos (`#floor-note`, `role="status"`), propriedades do ambiente selecionado, prévia 3D, ajustes da vista e teste de sinal Wi-Fi.
+- **Celular (menos de 1000 px):** vista de cima fixa no topo (45% da altura útil; 50% com até 560 px de altura) e campos abaixo, na rolagem. Alvos de 44 px (botão primário 52), campos de 48 px com fonte de 16 px. `scroll-padding-top` impede que o desenho cubra o campo focado.
+- **Cabeçalho e Início:** no Pavimento o cabeçalho encolhe (sem subtítulo) e o Início fica compacto, só com o progresso e a ação principal ("Continuar: …"). Isso não oculta o Início: o fluxo de retorno do RF-13 depende do botão. A largura máxima da página sobe de 1200 px para 1680 px, para a vista de cima ter espaço.
+
+### Vista de cima
+
+- SVG desenhado 1:1 em px (viewBox = tamanho do contêiner) e refeito pelo `ResizeObserver`. Grade de 1, 2 ou 5 m conforme a escala; barra de escala em metros; cotas estilo CAD (largura do corredor, posição de cada porta a partir do início, origem tracejada), em mono com `tabular-nums`.
+- Selecionar por clique ou foco atualiza desenho, lista e propriedades sem refazer o SVG, para não interromper o arrasto. O arrasto é só por ponteiro; o teclado edita lado e posição nos campos da lista.
+- Em telas muito baixas (375×480) a escala cai para cerca de 10 px/m e os nomes dos ambientes são abreviados; o nome completo fica nas propriedades.
+
+### Cores semânticas do desenho
+
+Porta `--ok` `#17703a` (verde); ponto de acesso `--accent` `#1f5fbf` (azul); traço do teste de sinal `--ink` `#14181f` (antes roxo). Ambiente selecionado: contorno `--accent` sobre `--accent-tint`. Aviso: faixa lateral com a palavra "A revisar" ou "Completo", para o estado não depender só da cor. Pendência: o desenho 3D de um ambiente isolado (fora do Pavimento) ainda usa o verde antigo `#00786a` na porta.
+
+### Prévia 3D
+
+Rótulos sem sobreposição, por prioridade: ambiente, depois AP, depois corredor. AP que não cabe perde o texto (o nome fica em `<title>`); corredor que não cabe some; nome de ambiente é abreviado antes de ser omitido. Rótulo de AP deslocado ganha linha-guia.
+
 ## Sistema anterior (áreas ainda não migradas)
 
-Registro da identidade que existe em [index.html](../index.html) para Início, navegação de área, Medir fora da medição guiada, Pavimento, Wi-Fi e Capacidade. Não é proposta de redesign.
+Registro da identidade que existe em [index.html](../index.html) para Início, navegação de área, Medir fora da medição guiada, Wi-Fi e Capacidade. Não é proposta de redesign.
 
 ### Tokens
 

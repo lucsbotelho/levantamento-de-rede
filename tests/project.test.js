@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { geometry, measurementError, parseProject, previewMeasurement, parseMeasure, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject, withoutRoom, valid, reviewEntry, canSave, toleranceOf, DEFAULT_TOLERANCE } from '../src/project.ts';
+import { geometry, measurementError, parseProject, previewMeasurement, parseMeasure, measureInRange, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject, withoutRoom, valid, reviewEntry, canSave, toleranceOf, DEFAULT_TOLERANCE } from '../src/project.ts';
 import { fieldRows } from '../src/field.js';
 
 const demos = new URL('../demos/', import.meta.url);
@@ -204,4 +204,16 @@ test('fluxo de salvar: reviewEntry e canSave decidem o que o botão e o Enter po
  }
  assert.equal(reviewEntry('', 'ac', m).problem, '', 'campo em branco não é erro');
  assert.ok(reviewEntry('abc', 'ac', m).problem);
+});
+
+test('measureInRange reaproveita parseMeasure e aplica os limites de cada campo', () => {
+ // Altura do corredor: 0,01 a 30 m. Largura: 0 a 200 m.
+ for (const raw of ['2,8', '2.8', ' 2,80 ', '280cm', '2m80']) assert.equal(measureInRange(raw, 0.01, 30), 2.8, raw);
+ assert.equal(measureInRange('2,', 0.01, 30), null, 'estado intermediário da digitação');
+ assert.equal(measureInRange('', 0.01, 30), null, 'vazio');
+ assert.equal(measureInRange('31', 0.01, 30), null, 'acima do limite da altura');
+ assert.equal(measureInRange('31', 0, 200), 31, 'o mesmo valor cabe na largura');
+ assert.equal(measureInRange('0', 0.01, 30), null, 'zero não é altura');
+ assert.equal(measureInRange('0', 0, 200), 0, 'zero é aceito na largura');
+ assert.equal(measureInRange('280', 0.01, 30), null, '"2,80" sem a vírgula (o defeito do campo numérico) não vira 2,8');
 });

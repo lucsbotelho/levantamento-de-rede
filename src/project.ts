@@ -199,6 +199,15 @@ export function parseMeasure(raw: string): number | null {
  return Math.round(metres * 10000) / 10000;
 }
 
+/**
+ * Medida digitada em um campo com limites próprios, em metros. Reaproveita `parseMeasure` (vírgula, ponto, "cm", "2m70"):
+ * `null` se estiver vazia, for inválida ou ficar fora de `[min, max]`.
+ */
+export function measureInRange(raw: string, min: number, max: number): number | null {
+ const value = parseMeasure(raw);
+ return value !== null && value >= min && value <= max ? value : null;
+}
+
 export function previewMeasurement(raw: string, key: string) {
  const value = parseMeasure(raw);
  return value !== null && value <= 1000 && (key === 'offset' ? value >= 0 : value > 0) ? value : null;
