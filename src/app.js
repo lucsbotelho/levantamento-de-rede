@@ -7,6 +7,7 @@ import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
 import {nextAction} from "./home.js";
+import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
 import {stepStatus} from "./steps.js";
 'use strict';
@@ -243,6 +244,17 @@ byId('guided-passage').onsubmit=event=>{
  persist();
  focusGuide();
 };
+function measureNextRoom(){
+ const next=nextRoomToMeasure(project,selected,project.rooms.indexOf(exampleRoom));
+ if(next.kind==='new')return beginPassage();
+ selected=next.room;step=next.step;
+ guidedCursor={room:selected,step};
+ render();persist();focusGuide();
+}
+function leaveGuide(area){
+ guidedCursor=null;persist();byId('measurement-dialog').close();
+ if(area)goToArea(area);
+}
 function startGuide(){
  if(guidedCursor){selected=guidedCursor.room;step=guidedCursor.step;}
  else {
@@ -328,15 +340,14 @@ function render() {
   });
   if(guidedActive()){
    const actions=document.createElement('div');
-   actions.className='row';
-   const next=document.createElement('button'),done=document.createElement('button');
-   next.type=done.type='button';
-   next.className='primary';
-   next.textContent='Medir próximo ambiente';
-   next.onclick=beginPassage;
-   done.textContent='Concluir por agora';
-   done.onclick=()=>{guidedCursor=null;persist();byId('measurement-dialog').close();};
-   actions.append(next,done);
+   actions.className='room-done';
+   actions.innerHTML='<p>'+summaryText(roomSummary(current(),toleranceOf(project)))+'</p>';
+   for(const [label,onclick,primary] of [['Medir o próximo ambiente',measureNextRoom,1],['Ver pavimento',()=>leaveGuide('floor')],['Concluir por agora',()=>leaveGuide()]]){
+    const button=document.createElement('button');
+    button.type='button';button.textContent=label;button.onclick=onclick;
+    if(primary)button.className='primary';
+    actions.append(button);
+   }
    byId('review').append(actions);
   }
  } else {
