@@ -1,7 +1,8 @@
 // Desenhos SVG de um ambiente a partir das cotas: croqui (planta) e vista frontal. Recebem os dados, não leem a tela.
 import {steps, geometry} from "./project.ts";
+import {DRAW} from "./draw-colors.js";
 
-export function dimension(a,b,caption,offset,color='#245369') {
+export function dimension(a,b,caption,offset,color=DRAW.dim) {
  const dx=b[0]-a[0], dy=b[1]-a[1], length=Math.hypot(dx,dy);
  if (!length) return '';
  const nx=-dy/length, ny=dx/length;
@@ -11,7 +12,7 @@ export function dimension(a,b,caption,offset,color='#245369') {
  return '<g stroke="'+color+'" stroke-width="1">'+segment(a,move(a,offset))+
   segment(b,move(b,offset))+segment(move(a,offset),move(b,offset))+
   segment(move(a,offset-3),move(a,offset+3))+segment(move(b,offset-3),move(b,offset+3))+
-  '</g><text x="'+x+'" y="'+y+'" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="'+color+'" stroke="white" stroke-width="4" paint-order="stroke">'+caption+'</text>';
+  '</g><text x="'+x+'" y="'+y+'" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="'+color+'" stroke="'+DRAW.canvas+'" stroke-width="4" paint-order="stroke">'+caption+'</text>';
 }
 export function croqui(saved, activeKey, draft = null, exporting = false) {
  const active = exporting ? null : activeKey;
@@ -28,24 +29,24 @@ export function croqui(saved, activeKey, draft = null, exporting = false) {
  const fmt = value=>value.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m';
  const line = ([x1,y1],[x2,y2],color,dash='',strokeWidth=3)=>
   '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+strokeWidth+'" stroke-dasharray="'+dash+'"/>';
- const label = ([x,y],value,color='#183347')=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-family="system-ui,sans-serif" font-size="13" fill="'+color+'" stroke="white" stroke-width="4" stroke-linejoin="round" paint-order="stroke">'+value+'</text>';
+ const label = ([x,y],value,color=DRAW.dim)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-family="system-ui,sans-serif" font-size="13" fill="'+color+'" stroke="'+DRAW.canvas+'" stroke-width="4" stroke-linejoin="round" paint-order="stroke">'+value+'</text>';
  const midpoint = ([x,y],[a,b])=>[(x+a)/2,(y+b)/2];
  const outward = ([x,y],amount)=>{
   const distance=Math.hypot(x-centre[0],y-centre[1]) || 1;
   return [x+amount*(x-centre[0])/distance,y+amount*(y-centre[1])/distance];
  };
- const highlight = '#a54500';
+ const highlight = DRAW.ap;
  let drawing = pixels.map((p,i)=>{
   const next=pixels[(i+1)%4];
   const key=steps[i][0];
   const hot=active===key;
-  return line(p,next,hot?highlight:lengths[i]?'#183347':'#9cabb3',lengths[i]?'':'6 5')+
-   label(outward(midpoint(p,next),21),lengths[i]?fmt(lengths[i]):key.toUpperCase(),hot?highlight:'#183347');
+  return line(p,next,hot?highlight:lengths[i]?DRAW.wall:DRAW.guide,lengths[i]?'':'6 5')+
+   label(outward(midpoint(p,next),21),lengths[i]?fmt(lengths[i]):key.toUpperCase(),hot?highlight:DRAW.dim);
  }).join('');
  const [a,b,c]=pixels;
  if (m.ac || active==='ac') {
-  drawing+=line(a,c,active==='ac'?highlight:'#607d8a','5 5',2);
-  drawing+=label(midpoint(a,c),m.ac?fmt(m.ac.metres):'A–C',active==='ac'?highlight:'#183347');
+  drawing+=line(a,c,active==='ac'?highlight:DRAW.guide,'5 5',2);
+  drawing+=label(midpoint(a,c),m.ac?fmt(m.ac.metres):'A–C',active==='ac'?highlight:DRAW.dim);
  }
  const wall=m.ab?.metres;
  const offset=m.offset?.metres;
@@ -54,13 +55,13 @@ export function croqui(saved, activeKey, draft = null, exporting = false) {
  if (wall && offset!==undefined && !overflow) {
   const along = value=>[a[0]+(b[0]-a[0])*value/wall,a[1]+(b[1]-a[1])*value/wall];
   const start=along(offset);
-  drawing+='<circle cx="'+start[0]+'" cy="'+start[1]+'" r="4" fill="#00786a"/>';
-  if (door!==undefined) drawing+=line(start,along(Math.min(wall,offset+door)),active==='door'?highlight:'#00786a','',6);
+  drawing+='<circle cx="'+start[0]+'" cy="'+start[1]+'" r="4" fill="'+DRAW.door+'"/>';
+  if (door!==undefined) drawing+=line(start,along(Math.min(wall,offset+door)),active==='door'?highlight:DRAW.door,'',6);
  }
  drawing+=pixels.map((p,i)=>label(outward(p,18),'ABCD'[i])).join('');
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 266" role="img" aria-label="Croqui com as cotas do ambiente">'+drawing+'</svg>';
  if (exporting) return svg;
- return '<p class="plan-state">'+(points?'Contorno calculado pelas cotas':points===false?'Cotas incompatíveis. Confira as paredes e a diagonal.':'Croqui provisório · posições aproximadas até medir paredes e diagonal')+'</p>'+svg+
+ return '<p class="med-state">'+(points?'Contorno calculado pelas cotas':points===false?'Cotas incompatíveis. Confira as paredes e a diagonal.':'Croqui provisório · posições aproximadas até medir paredes e diagonal')+'</p>'+svg+
   (overflow?'<p>A posição ou a largura da porta ultrapassa a parede A–B.</p>':'')+
   '<div class="plan-details"><span>Distância até a porta <strong>'+(offset!==undefined?fmt(offset):'—')+'</strong></span><span>Abertura <strong>'+(door!==undefined?fmt(door):'—')+'</strong></span><span>Forro <strong>'+(m.height?fmt(m.height.metres):'—')+'</strong></span></div>';
 }
@@ -75,12 +76,12 @@ export function elevation(m, active, draft = null) {
  const scale=Math.min(258/width,148/height);
  const left=56, floor=196, right=left+width*scale, top=floor-height*scale;
  const fmt = n=>n.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m';
- const color=key=>key===active?'#a54500':'#183347';
+ const color=key=>key===active?DRAW.ap:DRAW.dim;
  const line=(x1,y1,x2,y2,stroke,dash='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" stroke-width="2" stroke-dasharray="'+dash+'"/>';
- const label=(x,y,text,fill='#183347')=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="13" font-family="system-ui,sans-serif" text-anchor="middle">'+text+'</text>';
- let drawing=line(left,floor,right,floor,'#183347')+
+ const label=(x,y,text,fill=DRAW.dim)=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="13" font-family="system-ui,sans-serif" text-anchor="middle">'+text+'</text>';
+ let drawing=line(left,floor,right,floor,DRAW.wall)+
   line(left,top,right,top,color('height'),ceiling===undefined?'6 5':'')+
-  line(left,top,left,floor,'#8198a5')+line(right,top,right,floor,'#8198a5')+
+  line(left,top,left,floor,DRAW.guide)+line(right,top,right,floor,DRAW.guide)+
   label((left+right)/2,top-10,'Forro')+label((left+right)/2,floor+36,'Piso acabado')+
   (wall===undefined?'':dimension([left,floor],[right,floor],fmt(wall),52));
  if(ceiling!==undefined) {
@@ -90,14 +91,14 @@ export function elevation(m, active, draft = null) {
  }
  if(hasPosition && !invalid && offset+opening<=width+1e-9) {
   const x=left+offset*scale, w=opening*scale, h=Math.min(height,doorHeight??height*.72)*scale;
-  drawing+='<rect x="'+x+'" y="'+(floor-h)+'" width="'+w+'" height="'+h+'" fill="#e1f1ed" stroke="'+color('doorHeight')+'" stroke-width="2" stroke-dasharray="'+(doorHeight===undefined?'5 4':'')+'"/>';
-  drawing+=dimension([x,floor-h],[x+w,floor-h],fmt(opening),-14,'#006759');
-  if(doorHeight!==undefined) drawing+=dimension([x+w,floor-h],[x+w,floor],fmt(doorHeight),-19,'#006759');
+  drawing+='<rect x="'+x+'" y="'+(floor-h)+'" width="'+w+'" height="'+h+'" fill="'+DRAW.doorTint+'" stroke="'+color('doorHeight')+'" stroke-width="2" stroke-dasharray="'+(doorHeight===undefined?'5 4':'')+'"/>';
+  drawing+=dimension([x,floor-h],[x+w,floor-h],fmt(opening),-14,DRAW.door);
+  if(doorHeight!==undefined) drawing+=dimension([x+w,floor-h],[x+w,floor],fmt(doorHeight),-19,DRAW.door);
   if(offset>0) drawing+=dimension([left,floor],[x,floor],fmt(offset),13);
 
  }
  const status=invalid?'Confira as dimensões da abertura e da parede.':
   wall===undefined || ceiling===undefined || !hasPosition || doorHeight===undefined?'Vista provisória · há dimensões pendentes.':'Vista em proporção às cotas registradas.';
- return '<p class="plan-state">'+status+'</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 270" role="img" aria-label="Vista frontal do piso, do forro e da abertura">'+drawing+'</svg>'+
+ return '<p class="med-state">'+status+'</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 270" role="img" aria-label="Vista frontal do piso, do forro e da abertura">'+drawing+'</svg>'+
   '<div class="plan-details"><span>Abertura <strong>'+(opening===undefined?'—':fmt(opening))+'</strong></span><span>Altura da porta <strong>'+(doorHeight===undefined?'—':fmt(doorHeight))+'</strong></span></div>';
 }

@@ -32,17 +32,20 @@ export function setupChecklist({getProject, stored, roomLabel, render, persist, 
    pending+=remaining.filter(row=>row.status==='Pendente').length;
    issues+=remaining.filter(row=>row.status==='Revisar').length;
    const details=document.createElement('details'),summary=document.createElement('summary');
+   details.className='ds-disclosure';
    summary.textContent=remaining.length?'Ver cotas a conferir':'Ver medidas';
    if(room.notes){
     const note=document.createElement('p');
-    note.className='field-note';
+    note.className='app-chk__note';
     note.textContent=room.notes;
     details.append(summary,note);
    }else details.append(summary);
    const items=document.createElement('ul');
+   items.className='app-chk__list';
    for(const row of remaining.length?remaining:rows){
     const item=document.createElement('li'),button=document.createElement('button');
     button.type='button';
+    button.className='ds-btn ds-btn--quiet';
     button.textContent=row.label+(row.status==='Pendente'?' · Pendente':row.status==='Revisar'?' · Revisar':' · '+row.value.metres.toLocaleString('pt-BR')+' m');
     button.onclick=()=>editMeasure(index,row.index);
     item.append(button);
@@ -55,13 +58,13 @@ export function setupChecklist({getProject, stored, roomLabel, render, persist, 
    }
    details.append(items);
    const card=document.createElement('article'),heading=document.createElement('h3');
-   card.className='capacity-group';
+   card.className='app-chk';
    heading.textContent=roomLabel(index);
    if(remaining.length){
     const header=document.createElement('div'),resume=document.createElement('button');
-    header.className='row';
+    header.className='app-chk__head';
     resume.type='button';
-    resume.className='primary';
+    resume.className='ds-btn';
     resume.textContent='Conferir próxima cota';
     resume.onclick=()=>editMeasure(index,remaining[0].index);
     header.append(heading,resume);

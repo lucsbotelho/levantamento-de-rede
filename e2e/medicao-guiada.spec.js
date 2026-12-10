@@ -195,7 +195,7 @@ test.describe('pausa e retomada', () => {
       const dialog = await iniciar(page, 'Sala Pausa');
       const abrir = page.getByRole('button', {name: 'Iniciar medições'});
       // Enquanto aberto, o resto da página fica inerte.
-      const exportar = page.getByRole('button', {name: 'Exportar JSON'});
+      const exportar = page.locator('#save'); // Exportar JSON; no celular fica atrás do acionador "Projeto" (fora da árvore de acessibilidade)
       expect(await exportar.evaluate(el => Boolean(el.closest('[inert]')))).toBe(true);
       await medirTudo(page, ['4', '3']);
       await expect(dialog.getByText('Etapa 3 de 9')).toBeVisible();

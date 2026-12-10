@@ -1,4 +1,4 @@
-import {test, expect, area, importDemo, readDemo, medirTudo, escolherAmbiente} from './helpers.js';
+import {test, expect, area, importDemo, readDemo, medirTudo, escolherAmbiente, acaoProjeto} from './helpers.js';
 import fs from 'node:fs';
 
 const AREAS = [
@@ -11,7 +11,7 @@ const num = v => Number(String(v).replace(',', '.'));
 
 async function exportar(page) {
   const download = page.waitForEvent('download');
-  await page.getByRole('button', {name: 'Exportar JSON'}).click();
+  await (await acaoProjeto(page, 'Exportar JSON')).click();
   return JSON.parse(fs.readFileSync(await (await download).path(), 'utf8'));
 }
 
@@ -45,7 +45,7 @@ test.describe('importação e checklist', () => {
     const demo = readDemo('Rede-Demo-Corredor.json');
     demo.rooms[0].measurements.door.metres = demo.rooms[0].measurements.ab.metres + 1; // porta maior que a parede
     const chooser = page.waitForEvent('filechooser');
-    await page.getByRole('button', {name: 'Importar projeto'}).click();
+    await (await acaoProjeto(page, 'Importar projeto')).click();
     (await chooser).setFiles({name: 'inconsistente.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(demo))});
     await expect(page.locator('#status')).toContainText('importado');
     await expect(page.getByRole('region', {name: 'Início'})).toContainText('2 de 4 ambientes completos');

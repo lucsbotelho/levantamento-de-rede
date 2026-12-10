@@ -1,0 +1,180 @@
+/* Casca do app (etapa 03): barra superior única, navegação das áreas, faixa de contexto (Início e ambiente ativo),
+   mensagens de status e largura do conteúdo. Só usa tokens e componentes do Design System.
+   Fica fora de layout.css de propósito: aquele arquivo é a casca genérica de três zonas (.ds-shell) e tem testes de
+   breakpoint próprios; aqui os breakpoints são os da aplicação (900 px celular/desktop; 1280 e 1360 px por largura medida). */
+@layer tokens, base, components, layout;
+
+@layer layout {
+  /* Largura única: fluida até --shell-max, com o mesmo recuo lateral em todas as áreas. */
+  :root { --shell-max: 1680px; --shell-pad: var(--sp-4); }
+  @media (min-width: 900px) { :root { --shell-pad: var(--sp-6); } }
+  .app-wrap { padding-inline: max(var(--shell-pad), calc((100% - var(--shell-max)) / 2)); }
+
+  /* Celular: reserva o espaço da navegação inferior fixa para ela nunca cobrir campo ou ação. */
+  @media (max-width: 899px) { body { padding-bottom: calc(var(--nav-h-touch) + env(safe-area-inset-bottom)); } }
+
+  /* Barra superior: igual em todas as áreas (altura, cor, comportamento). */
+  .app-top {
+    --top-h: calc(var(--control-h) + var(--sp-3));
+    display: flex; align-items: stretch; gap: var(--sp-4); min-height: var(--top-h);
+    background: var(--bg-canvas); border-bottom: 1px solid var(--line); z-index: var(--z-sticky);
+  }
+  @media (min-width: 1000px) { .app-top { position: sticky; top: 0; } }
+  .app-brand {
+    display: flex; align-items: center; min-width: 0; margin: 0; font-size: var(--fs-md); font-weight: var(--fw-strong);
+    letter-spacing: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  /* Navegação das áreas: abas no desktop; barra inferior de 56 px no celular. */
+  .app-nav { align-items: stretch; gap: var(--sp-1); margin-right: auto; }
+  .app-nav .ds-tab { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 1.2; text-align: left; }
+  .app-nav .step-state { display: block; font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-3); white-space: nowrap; }
+  .app-nav .ds-tab[data-state="done"] .step-word { color: var(--ok); }
+  .app-nav .ds-tab[data-state="review"] .step-word { color: var(--warn); font-weight: var(--fw-medium); }
+  /* O detalhe ("3 de 4 ambientes") só cabe na barra em telas largas; nas demais continua no nome acessível. */
+  .app-nav .step-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  @media (min-width: 1360px) { .app-nav .step-detail { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
+
+  @media (max-width: 899px) {
+    .app-top { --top-h: calc(var(--control-h) + var(--sp-2)); align-items: center; gap: var(--sp-2); }
+    .app-brand { flex: 1 1 auto; }
+    .app-nav {
+      position: fixed; inset: auto 0 0 0; z-index: var(--z-nav); display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; margin: 0;
+      height: calc(var(--nav-h-touch) + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom);
+      background: var(--bg-canvas); border-top: 1px solid var(--line);
+    }
+    .app-nav .ds-tab {
+      align-items: center; justify-content: center; gap: 2px; min-height: var(--nav-h-touch); padding: 0 var(--sp-1);
+      border-bottom: 0; border-top: 2px solid transparent; border-radius: 0; text-align: center;
+    }
+    .app-nav .ds-tab:is([aria-current]) { border-top-color: var(--accent); font-weight: var(--fw-strong); }
+  }
+  /* Tela baixa: a navegação inferior continua visível (sem ela não há como trocar de área) e só some enquanto um campo
+     editável tem foco, isto é, com o teclado virtual aberto; o recuo do conteúdo some junto. */
+  @media (max-width: 599px) and (max-height: 559px) {
+    body:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"]), textarea, select):focus) { padding-bottom: 0; }
+    body:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="button"]), textarea, select):focus) .app-nav { display: none; }
+  }
+  /* Celular deitado (largura >= 600 px e pouca altura): as abas voltam para a barra superior. */
+  @media (max-width: 899px) and (max-height: 559px) and (min-width: 600px) {
+    body { padding-bottom: 0; }
+    .app-top { align-items: stretch; }
+    .app-brand { flex: 0 1 auto; }
+    .app-nav { position: static; display: flex; gap: var(--sp-1); height: auto; padding: 0; border: 0; margin-right: auto; }
+    .app-nav .ds-tab { flex-direction: column; align-items: flex-start; min-height: 0; padding: 0 var(--sp-3); border-top: 0; border-bottom: 2px solid transparent; border-radius: var(--r-2) var(--r-2) 0 0; text-align: left; }
+    .app-nav .ds-tab:is([aria-current]) { border-top-color: transparent; border-bottom-color: var(--accent); }
+  }
+
+  /* Ações do projeto: em linha a partir de 1280 px; abaixo, atrás do acionador "Projeto". */
+  .app-project { position: relative; display: flex; align-items: center; }
+  .app-project__toggle::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 var(--sp-1); border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .app-project__toggle[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
+  .app-project__menu { display: none; }
+  .app-project__menu.is-open {
+    position: absolute; top: 100%; right: 0; z-index: var(--z-nav); display: grid; gap: var(--sp-1); width: 14rem; padding: var(--sp-2);
+    background: var(--bg-canvas); border: 1px solid var(--line-strong); border-radius: var(--r-3);
+  }
+  .app-project__menu .ds-btn { justify-content: flex-start; width: 100%; }
+  @media (max-width: 899px) {
+    .app-project__menu.is-open { position: fixed; top: calc(var(--top-h, 52px)); left: 0; right: 0; width: auto; border-width: 0 0 1px; border-radius: 0; padding: var(--sp-2) var(--shell-pad); }
+    .app-top { --top-h: calc(var(--control-h) + var(--sp-2)); }
+  }
+  @media (min-width: 1280px) {
+    .app-project__toggle { display: none; }
+    .app-project__menu, .app-project__menu.is-open { position: static; display: flex; gap: var(--sp-1); width: auto; padding: 0; background: none; border: 0; }
+    .app-project__menu .ds-btn { width: auto; }
+  }
+
+  /* Faixa de contexto: Início e ambiente ativo, logo abaixo da barra, iguais em todas as áreas. */
+  .app-context { background: var(--bg-canvas); border-bottom: 1px solid var(--line); }
+  .app-context > * + * { border-top: 1px solid var(--line); }
+  .app-context label { margin: 0; font-weight: inherit; }
+
+  .app-home { padding-block: var(--sp-3) 0; }
+  .app-home__row { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--sp-4); }
+  .app-home__info { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-3); min-width: 0; flex: 1 1 20rem; }
+  .app-home__title { font-size: var(--fs-sm); font-weight: var(--fw-strong); color: var(--ink-2); letter-spacing: 0; }
+  .app-home__progress { font-size: var(--fs-sm); color: var(--ink); font-variant-numeric: tabular-nums; }
+  .app-home__desc { flex: 1 1 100%; font-size: var(--fs-sm); color: var(--ink-3); overflow-wrap: anywhere; }
+  .app-home__desc:empty { display: none; }
+  .app-home__bar { flex: 0 0 8rem; width: 8rem; height: 6px; margin: 0; border: 0; border-radius: var(--r-1); background: var(--bg-press); appearance: none; overflow: hidden; }
+  .app-home__bar::-webkit-progress-bar { background: var(--bg-press); }
+  .app-home__bar::-webkit-progress-value { background: var(--accent); }
+  .app-home__bar::-moz-progress-bar { background: var(--accent); }
+  .app-home__action { flex: 0 0 auto; width: max-content; max-width: min(28rem, 50%); height: auto; padding-block: var(--sp-2); line-height: var(--lh-tight); text-align: center; overflow-wrap: anywhere; }
+
+  .app-home__more { margin: var(--sp-1) 0 0; }
+  .app-home__more > summary, .app-home__done > summary {
+    display: flex; align-items: center; gap: var(--sp-2); min-height: var(--control-h); font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2);
+    list-style: none; cursor: pointer; border-radius: var(--r-2);
+  }
+  .app-home__more > summary::-webkit-details-marker, .app-home__done > summary::-webkit-details-marker { display: none; }
+  .app-home__more > summary::before, .app-home__done > summary::before {
+    content: ""; flex: none; width: 6px; height: 6px; margin: 0 var(--sp-1) 0 var(--sp-1); border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg);
+  }
+  .app-home__more[open] > summary::before, .app-home__done[open] > summary::before { transform: rotate(45deg); }
+  .app-home__more > summary:hover, .app-home__done > summary:hover { color: var(--ink); }
+  .app-home__panel { display: grid; gap: var(--sp-3); max-width: 56rem; padding: var(--sp-2) 0 var(--sp-5); font-size: var(--fs-sm); }
+  .app-home__panel .ds-hint, .app-home__panel p { font-size: var(--fs-sm); color: var(--ink-3); }
+  .app-tol { max-width: 20rem; }
+  #field-summary { font-weight: var(--fw-strong); color: var(--ink); }
+  #field-list, #field-complete-list { display: grid; gap: var(--sp-2); }
+  /* Checklist (marcação gerada em checklist.js): cada ambiente é uma superfície tonal sem moldura; a lista de cotas usa botões do DS.
+     Só a próxima ação do contexto (o botão do Início) é primária. */
+  .app-chk { display: grid; gap: var(--sp-1); padding: var(--sp-3); border-radius: var(--r-3); background: var(--bg-panel); }
+  .app-chk__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  .app-chk h3 { font-size: var(--fs-md); }
+  .app-chk .ds-btn { font-size: var(--fs-sm); }
+  .app-chk .ds-disclosure { border-top: 0; }
+  .app-chk .ds-disclosure > summary { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); }
+  .app-chk__list { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+  .app-chk__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); }
+  .app-chk__list .ds-btn { justify-content: flex-start; text-align: left; }
+  .app-chk__list small { color: var(--ink-3); font-size: var(--fs-sm); }
+  .app-chk__note { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
+  /* Celular: a faixa gasta pouca altura antes do conteúdo. O progresso quebra em até duas linhas, a descrição fica em uma
+     (o mesmo texto aparece inteiro como instrução da etapa na medição) e a ação principal vem logo abaixo. */
+  @media (max-width: 899px) {
+    .app-home { padding-block: var(--sp-2) 0; }
+    .app-home__row { flex-direction: column; align-items: stretch; gap: var(--sp-2); }
+    .app-home__info { flex: 0 0 auto; gap: 0 var(--sp-2); }
+    .app-home__desc { flex-basis: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .app-home__action { width: auto; max-width: none; min-height: var(--control-h); }
+    .app-home__bar { flex: 1 1 100%; width: auto; margin-block: var(--sp-1); }
+    .app-home__more { margin-top: 0; }
+  }
+
+  /* Ambiente ativo: mesma faixa, mesma posição, nas áreas em que aparece. */
+  .app-room { padding-block: var(--sp-3); }
+  .app-room__row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3) var(--sp-4); }
+  .app-room__pick { display: flex; flex: 1 1 16rem; align-items: center; gap: var(--sp-3); max-width: 28rem; min-width: 0; }
+  .app-room__pick .ds-label { flex: none; }
+  .app-room__pick .ds-select-wrap { flex: 1 1 auto; min-width: 0; }
+  .app-room__pick select { margin-top: 0; }
+  .app-room__actions, .app-room__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+  /* Ações menos frequentes (retomar, excluir, exemplo): em linha no desktop; atrás de "Mais" no celular. */
+  .app-room__toggle { display: none; }
+  .app-room__toggle::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 var(--sp-1); border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+  .app-room__toggle[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
+  .app-room__more { display: contents; }
+  .app-room__form { display: grid; gap: var(--sp-3); max-width: 36rem; margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
+  .app-room__form .ds-input { margin: 0; }
+  .app-room__form textarea.ds-input { padding-block: var(--sp-2); resize: vertical; }
+  @media (max-width: 899px) {
+    .app-room { padding-block: var(--sp-2); }
+    .app-room__row { gap: var(--sp-2); }
+    .app-room__pick { flex: 1 1 100%; max-width: none; }
+    .app-room__actions { flex: 1 1 100%; }
+    .app-room__actions .ds-btn { flex: 1 1 auto; }
+    .app-room__toggle { display: inline-flex; }
+    .app-room__more { display: none; }
+    .app-room__more.is-open { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: var(--sp-2); }
+  }
+
+  /* Mensagens de status: um único lugar, logo abaixo da faixa de contexto; o componente de aviso do DS. */
+  .app-status:has(#status:empty) { display: none; }
+  .app-status #status { margin: var(--sp-3) 0 0; }
+
+  /* Conteúdo das áreas */
+  .app-main { min-width: 0; margin: 0; width: auto; padding-block: var(--sp-4) var(--sp-8); }
+}

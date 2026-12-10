@@ -1,0 +1,17 @@
+/* Capacidade: resultados à esquerda (indicadores, composição do link, demanda por grupo) e o painel de cadastro à direita.
+   Só tokens e componentes do Design System (src/styles): ds-stats, ds-meter, ds-rows, ds-empty, ds-alert. */
+@layer tools {
+  .cp-main { padding: var(--sp-4); }
+  #capacity-results { display: grid; gap: var(--sp-5); align-content: start; }
+  .cp-block { display: grid; gap: var(--sp-2); }
+  .cp-block h3 { font-size: var(--fs-md); }
+  .cp-line { display: grid; gap: var(--sp-1); }
+  .cp-line__label { font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+  .cp-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--sp-2) var(--sp-6); }
+  .cp-legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-xs); color: var(--ink-2); }
+  .cp-legend > span { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .cp-legend__sw { width: 14px; height: 14px; border-radius: var(--r-1); }
+  .cp-fix { display: grid; justify-items: start; gap: var(--sp-2); }
+  #capacity-results .ds-empty .ds-btn { margin-top: var(--sp-1); }
+  @media (min-width: 900px) { .cp-main { padding: var(--sp-5); } }
+}

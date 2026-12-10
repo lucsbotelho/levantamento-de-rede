@@ -1,0 +1,4 @@
+/* Ordem única das camadas do app, carregada antes de qualquer outro CSS (o Vite coloca os <link> na ordem do index.html).
+   Primeira declaração vence nas regras com !important; nas demais vence a última: as ferramentas (medir*.css, pavimento.css,
+   wifi.css, capacity.css) ficam acima do sistema (tokens, base, components, layout). Não há camada de sistema anterior. */
+@layer tokens, base, components, layout, tools;

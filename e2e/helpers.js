@@ -28,10 +28,17 @@ export {expect};
 
 export const area = (page, name) => page.getByRole('navigation', {name: 'Área de trabalho'}).getByRole('button', {name: new RegExp('^' + name)});
 
+/** Botão das ações do projeto (Importar projeto, Exportar JSON, Novo projeto). Abaixo de 1280 px ficam atrás do acionador "Projeto": abre-o se for preciso. */
+export async function acaoProjeto(page, nome) {
+  const botao = page.getByRole('button', {name: nome});
+  if (!(await botao.isVisible())) await page.getByRole('button', {name: 'Projeto', exact: true}).click();
+  return botao;
+}
+
 /** Importa um demos/*.json pelo botão "Importar projeto". */
 export async function importDemo(page, name) {
   const chooser = page.waitForEvent('filechooser');
-  await page.getByRole('button', {name: 'Importar projeto'}).click();
+  await (await acaoProjeto(page, 'Importar projeto')).click();
   (await chooser).setFiles(demo(name));
   await expect(page.getByRole('status').filter({hasText: /importado|Nada novo/}).first()).toBeVisible();
 }

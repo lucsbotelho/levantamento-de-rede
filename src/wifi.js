@@ -22,7 +22,7 @@ export function heatLayer(id,points,apPoint,ap,screen){
   points.map(p=>floor(p).join(',')).join(' ')+'"/></clipPath></defs>'+
   '<g clip-path="url(#'+id+')"><g transform="matrix('+
   [xx-x,xy-y,yx-x,yy-y,x,y].join(' ')+')">'+
-  ring(0,'#f4cc5e')+ring(6,'#f49b56')+ring(12,'#dc6555')+'</g></g>';
+  ring(0,'#e9bd5b')+ring(6,'#7ea7e0')+ring(12,'#2a62bd')+'</g></g>';
 }
 export function linkBudget(start,end,barriers,ap,settings){
  const direction=end.map((n,i)=>n-start[i]);
