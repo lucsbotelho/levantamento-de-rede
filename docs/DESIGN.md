@@ -1,152 +1,16 @@
 # Design system
 
-Dois sistemas visuais convivem por enquanto:
-
-- **Technical Workspace** (direção aprovada): usado na medição guiada e no Pavimento. CSS em [src/medir.css](../src/medir.css) e [src/pavimento.css](../src/pavimento.css), desenho da prancheta em [src/prancheta.js](../src/prancheta.js). Mockups e decisões de origem em [docs/piloto](piloto/DECISOES-VISUAIS.md).
-- **Sistema anterior**: Início (fora do Pavimento), navegação de área, Medir fora da medição guiada, Wi-Fi e Capacidade seguem o CSS de [index.html](../index.html) até a migração ser aprovada. A transição entre os dois é aceita por ora.
+Um único sistema visual, **Technical Workspace v2**, vale para toda a aplicação (Início, Medir, medição guiada, Pavimento, Ligações, Wi-Fi e Capacidade). Fonte de verdade das cores, tipografia, espaço, raios e estados: [src/styles/tokens.css](../src/styles/tokens.css). Componentes compartilhados: [src/styles/components.css](../src/styles/components.css). Referência visual de cada componente em cada estado: [docs/design-system/index.html](design-system/index.html). Mockups e decisões de origem do piloto: [docs/piloto](piloto/DECISOES-VISUAIS.md).
 
 Em dúvida, o CSS manda; este documento resume e fixa as regras para não derivar. Em conflito entre skills, vale este documento.
 
 ## Princípios
 
-- **Ferramenta de campo.** Usada em pé, com trena na mão, no celular. Alvos grandes, texto legível, uma ação principal por tela.
-- **Offline e autônomo.** Fonte do sistema, sem imagens, fontes ou scripts externos. Desenhos são SVG.
-- **Technical Workspace:** prancheta de desenho, modo claro, superfícies retas, filetes de 1 px, sem sombras, gradientes nem cartões aninhados. Cor só com significado: azul = ação e item atual, verde = concluído, âmbar = revisar, vermelho = erro.
-- Estado nunca só por cor: ícone com forma própria (check, seta, círculo, triângulo "!") mais palavra.
-
-## Technical Workspace (medição guiada)
-
-### Tokens
-
-Declarados em `.wk` (escopo da medição guiada), sem tocar no `:root` do sistema anterior.
-
-| Grupo | Token | Valor |
-| --- | --- | --- |
-| Superfície | `--paper` / `--surface` | `#fff` / `#f4f5f7` |
-| Filetes | `--line` / `--line-ui` / `--grid` | `#d5d9df` / `#8c95a1` (bordas de campo, 3,03:1 sobre branco) / `#e3e6ea` |
-| Texto | `--ink` / `--ink-2` / `--ink-3` | `#14181f` / `#454d5a` / `#5a6472` |
-| Linha-guia | `--guide` | `#6b7480` |
-| Acento | `--accent` / `--accent-tint` / `--accent-band` | `#1f5fbf` / `#eaf1fb` / `#dce8f8` (hover `#1a52a6`, ativo `#164792`) |
-| Estado | `--ok` / `--warn` (texto) / `--warn-ink` (traço) / `--warn-tint` / `--err` | `#17703a` / `#8a5300` / `#b86e00` / `#fff4dc` / `#b42318` |
-| Botão secundário | `--btn-line` / `--btn-hover` / `--btn-active` | `#c9ced6` / `#eef0f3` / `#e3e6eb` |
-| Fontes | `--ui` / `--mono` | `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` / `ui-monospace, "Cascadia Mono", Consolas, monospace` com `tabular-nums` |
-
-Contrastes calculados (WCAG): ink/paper 17,79; ink-3/paper 6,00; accent/paper 6,09; branco/accent 6,09; ok/paper 6,15; warn/paper 6,33; guide/paper 4,74. Reprovado e evitado: `--line-ui` sobre `--surface` (2,78), por isso campos ficam sobre branco.
-
-### Tipografia, forma e espaço
-
-- Interface em `system-ui`, 13 px base; escala 12 / 13 / 14 / 16 / 20 px. 12 px só em rótulos auxiliares. Cotas, valores e o campo de medida em mono com `tabular-nums` (campo 20 px).
-- Raio 0 a 2 px: botões e campos 2 px, o resto 0. Sem sombra, gradiente nem blur.
-- Alvos: desktop com mouse 36 px (primária 40, campo 40); toque e telas menores que 900 px 44 px (primária 52, campo 48, navegação inferior 56). Campo com 16 px ou mais no celular.
-
-### Estrutura
-
-Elemento `<dialog id="measurement-dialog" class="wk">` aberto **não modal** (`show()`), em tela cheia (`position: fixed; inset: 0; height: 100dvh`), com o resto da página `inert` enquanto ativo e `html.wk-open` travando a rolagem do fundo. O Esc é tratado à mão (equivale a Pausar ou a sair da edição de cota) e o foco volta a quem acionou.
-
-- **Desktop (900 px ou mais):** barra superior de 44 px (projeto, ambiente, navegação das 4 áreas, Pausar, Importar, Exportar); esquerda a lista das 9 cotas agrupadas (Paredes, Conferência, Porta e forro); centro a prancheta; direita o painel da etapa (`#wizard`). Colunas `clamp(210px,19vw,260px) 1fr clamp(290px,23vw,320px)`.
-- **Mobile (menos de 900 px):** barra de 48 px (ambiente, "Cotas n/9", Pausar), prancheta no topo (altura flexível, mínimo 120 px), faixa de progresso em nove segmentos no topo do painel, painel de ação abaixo, navegação inferior de 4 itens (56 px). "Cotas n/9" abre a lista como camada sobre a área de trabalho (`aria-expanded`).
-- Navegar para outra área pela barra do workspace equivale a Pausar e trocar de área: o cursor persiste e a medição é retomada pelo Início ou por "Retomar medição guiada".
-
-### Componentes
-
-- **Botão secundário** (Voltar, Deixar pendente, Revisar, Repetir animação, Pausar): fundo transparente, borda `--btn-line`, peso 500; hover tinge o fundo e escurece a borda; ativo um tom abaixo; foco `outline: 2px solid --accent; offset 2px`; desabilitado sem hover, texto e borda esmaecidos, `cursor: not-allowed`. Variante `wk-quiet` (Importar, Exportar, Cotas) sem borda até o hover.
-- **Botão primário** (Salvar e avançar): fundo `--accent`, texto branco, peso 600; hover, ativo e desabilitado próprios.
-- **Campo:** borda `--line-ui`, fundo branco; foco com contorno azul e borda azul; inválido com borda `--err` e mensagem em `--err`.
-- **Navegação de área:** abas com ponto cheio (atual) ou vazio, peso e filete de 2 px azul no item atual (`aria-current="page"`). No celular, barra inferior com o filete em cima.
-- **Faixa de etapa** (`.step-indicator`): "Etapa n de 9" e resumo "n salvas · n para revisar"; no celular ganha os nove segmentos (verde salva, âmbar revisar, azul atual).
-- **Lista de cotas (camadas):** uma linha por cota com número, ícone, nome, estado em palavra e valor mono. Estados: Salva (check verde), Em edição (seta azul, fundo `--accent-tint`, `aria-current="step"`), Pendente (círculo), Salva · revisar (triângulo âmbar e filete âmbar à esquerda, sem fundo cheio). Cota incompatível é salva e aparece como "Salva · revisar".
-
-### Prancheta (croqui em escala)
-
-- Desenha os dados reais do ambiente com `geometry()` e `fieldRows()`; nada de geometria própria. Com a diagonal e cotas compatíveis, usa o contorno calculado do app (girado para A na origem e A–B na horizontal); sem a diagonal, retângulo presumido com a legenda "Contorno provisório (esquadro presumido)"; com cotas que não fecham, "Cotas incompatíveis".
-- Cotas só onde há medida salva. Parede sem medida: linha-guia tracejada com "—". Parede atual: faixa azul, traço tracejado azul de 3 px e cota azul "em edição" (mostra o rascunho digitado). Para revisar: cota âmbar com a palavra "revisar". Diagonal e porta só aparecem se medidas. Sem norte. Legenda só com o que existe no desenho.
-- **Escala sempre verdadeira:** o SVG tem `viewBox` igual ao tamanho renderizado (1 unidade = 1 px) e é refeito por `ResizeObserver`; grade, barra e desenho saem do mesmo px/m (`k`). Grade ancorada no canto A: 1 m (2 m ou 5 m acima de 12 m e 30 m). Barra de 1 m (até 3 m de lado maior) ou 2 m, rotulada em metros; não há escala numérica em px.
-- Texto de cota 13 a 14 px, rótulos 12 px; nunca menor que 12 px efetivos, porque a unidade é o pixel.
-- Fita animada: a faixa azul da parede atual se estende (`extend-tape`) quando a etapa muda ou em "Repetir animação"; `prefers-reduced-motion` desliga.
-
-### Teclado virtual (celular)
-
-`100dvh` no diálogo, `interactive-widget=resizes-content` no meta viewport e, onde ele não vale (iOS), `visualViewport` ajusta a altura do diálogo. A prancheta é a linha flexível (mínimo 120 px) e cede altura; com menos de 560 px de altura somem a navegação inferior, a instrução e o botão "Repetir animação", e o campo e "Salvar e avançar" continuam à vista. Ao focar o campo, `scrollIntoView({block:'nearest'})`. Verificado só com viewport reduzida (375×480), não com teclado real.
-
-## Technical Workspace (Pavimento)
-
-Mesmos tokens, tipografia, botões e foco da medição guiada (as variáveis de `.fl` repetem as de `.wk`; mudar uma exige mudar a outra). CSS isolado em `src/pavimento.css`, namespace `.fl`, que só vale com a área aberta (`html.fl-on`).
-
-### Estrutura
-
-- **Desktop (1000 px ou mais):** três zonas. Esquerda: corredor (seletor, nome, largura, altura) e lista de ambientes no corredor, com lado e posição da porta. Centro: vista de cima, a maior zona. Direita: avisos (`#floor-note`, `role="status"`), propriedades do ambiente selecionado, prévia 3D, ajustes da vista e teste de sinal Wi-Fi.
-- **Celular (menos de 1000 px):** vista de cima fixa no topo (45% da altura útil; 50% com até 560 px de altura) e campos abaixo, na rolagem. Alvos de 44 px (botão primário 52), campos de 48 px com fonte de 16 px. `scroll-padding-top` impede que o desenho cubra o campo focado.
-- **Cabeçalho e Início:** no Pavimento o cabeçalho encolhe (sem subtítulo) e o Início fica compacto, só com o progresso e a ação principal ("Continuar: …"). Isso não oculta o Início: o fluxo de retorno do RF-13 depende do botão. A largura máxima da página sobe de 1200 px para 1680 px, para a vista de cima ter espaço.
-
-### Vista de cima
-
-- SVG desenhado 1:1 em px (viewBox = tamanho do contêiner) e refeito pelo `ResizeObserver`. Grade de 1, 2 ou 5 m conforme a escala; barra de escala em metros; cotas estilo CAD (largura do corredor, posição de cada porta a partir do início, origem tracejada), em mono com `tabular-nums`.
-- Selecionar por clique ou foco atualiza desenho, lista e propriedades sem refazer o SVG, para não interromper o arrasto. O arrasto é só por ponteiro; o teclado edita lado e posição nos campos da lista.
-- Em telas muito baixas (375×480) a escala cai para cerca de 10 px/m e os nomes dos ambientes são abreviados; o nome completo fica nas propriedades.
-
-### Cores semânticas do desenho
-
-Porta `--ok` `#17703a` (verde); ponto de acesso `--accent` `#1f5fbf` (azul); traço do teste de sinal `--ink` `#14181f` (antes roxo). Ambiente selecionado: contorno `--accent` sobre `--accent-tint`. Aviso: faixa lateral com a palavra "A revisar" ou "Completo", para o estado não depender só da cor. Pendência: o desenho 3D de um ambiente isolado (fora do Pavimento) ainda usa o verde antigo `#00786a` na porta.
-
-### Prévia 3D
-
-Rótulos sem sobreposição, por prioridade: ambiente, depois AP, depois corredor. AP que não cabe perde o texto (o nome fica em `<title>`); corredor que não cabe some; nome de ambiente é abreviado antes de ser omitido. Rótulo de AP deslocado ganha linha-guia.
-
-## Sistema anterior (áreas ainda não migradas)
-
-Registro da identidade que existe em [index.html](../index.html) para Início, navegação de área, Medir fora da medição guiada, Wi-Fi e Capacidade. Não é proposta de redesign.
-
-### Tokens
-
-Definidos em `:root`. Reaproveite antes de criar valores novos.
-
-| Token | Valor | Uso |
-| --- | --- | --- |
-| `--ink` | `#173145` | Texto e traços principais |
-| `--muted` | `#476274` | Texto secundário, `small` |
-| `--paper` | `#fff` | Seções e cartões |
-| `--canvas` | `#edf3f4` | Fundo da página |
-| `--line` | `#cad9dc` | Bordas e divisores |
-| `--accent` | `#00665b` | Ação primária, item ativo, `progress` |
-| `--accent-soft` | `#dcefeb` | Indicador de etapa, fundos de realce |
-| `--radius` | `16px` | Seções e cabeçalho |
-
-Valores fixos recorrentes (ainda não tokenizados): cabeçalho `#133344`; hover da ação primária `#005348`; foco `#2469c9`; borda de controle `#8199a4`; aviso fundo `#fff4e5`, borda `#e4be8e`, texto `#713a15`; erro `#9a360c` com fundo `#fff8f1`.
-
-### Tipografia, espaço e forma
-
-- `system-ui, sans-serif`, 16 px/1.5 no corpo. Título da página `clamp(1.55rem, 4vw, 2.35rem)`, entrelinha 1.15, tracking `-.025em`. Texto auxiliar `.875rem`; rótulos e botões em peso 650.
-- Escala em múltiplos de 4/8 px. Raios: 16 px (seção), 12 px (grupo, `fieldset`, desenho), 9 px (controles), 6 px (etiquetas). Bordas de 1 px em `--line`, sem sombras. Largura máxima 1200 px.
-
-### Componentes
-
-- **Botão:** altura mínima 44 px, borda `#8199a4`, fundo branco. `.primary` usa `--accent` com texto branco. Desabilitado: opacidade .48.
-- **Campo:** largura total, 44 px mínimo, rótulo acima em peso 650. Inválido: `aria-invalid="true"`.
-- **Navegação de área:** barra com `aria-pressed`; a ativa fica em `--accent`.
-- **Etapa:** `.step-indicator` em `--accent-soft`; `.edit-indicator` (âmbar) ao editar (fora da medição guiada).
-- **Aviso/estado:** caixa âmbar (`#status`, `#floor-note`). Vazia, some (`:empty`).
-- **Desenhos (planta, 3D, enlace):** SVG com fundo `#f2f7f8`/`#f4f7fa`, raio 10–12 px.
-- Responsivo: ponto de quebra único em 740 px; grades de 2 colunas viram 1.
-
-## Acessibilidade e interação
-
-- Foco visível sempre. Technical Workspace: `outline: 2px solid #1f5fbf; offset 2px` (campos, offset 1 px). Sistema anterior: `outline: 3px solid #2469c9; offset 3px`. Nunca remover.
-- Alvos de toque de 44 px. Estado nunca só por cor: acompanhe com texto ou ícone.
-- Contraste mínimo AA (4,5:1 no texto; 3:1 em bordas de campo).
-- Medição guiada: a ordem de foco segue a ordem visual (Salvar e avançar, Voltar, Deixar pendente, Revisar); o foco inicial vai ao campo; o resto da página fica `inert`; Esc pausa; ao fechar, o foco volta a quem acionou.
-- Movimento só para explicar (fita estendendo) e sempre com `prefers-reduced-motion` desligando.
-- Linguagem: português do Brasil, direta, sem jargão; mensagens de erro dizem o que fazer.
-- Teste mínimo em 375 px e em desktop; sem rolagem horizontal; `min-width: 0` em itens de grid.
-
-## Evitar
-
-Gradientes decorativos (o único existente é a hachura funcional da capacidade), sombras, novos acentos, fontes externas, animações de entrada, ícones sem rótulo, texto abaixo de 12 px (14 px no sistema anterior), cartões aninhados, e qualquer dependência que quebre o HTML autônomo.
-
----
-
-# Design System global (v2, fundação)
-
-**Status: fundação aprovável, ainda não aplicada ao app.** Tudo acima continua descrevendo o que está publicado. Os arquivos novos não são importados por `index.html` nem por `src/app.js`; o `dist/index.html` permanece idêntico ao anterior (sha256 conferido). Referência visual: [docs/design-system/index.html](design-system/index.html) (capturas em `docs/design-system/img/`).
+- **Ferramenta de campo.** Usada em pé, com trena na mão, no celular. Alvos de 44 px, texto legível, uma ação principal por contexto.
+- **Offline e autônomo.** Fonte do sistema, sem imagens, fontes ou scripts externos. Desenhos são SVG. O build é um único `index.html`.
+- **Technical Workspace:** modo claro, hierarquia por tom de superfície, peso e espaço (não por bordas), sem sombras, gradientes nem cartões aninhados. Cor só com significado: azul = ação e item atual, verde = concluído, âmbar = revisar, vermelho = erro, cinza = pendência.
+- Estado nunca só por cor: glifo ou palavra junto.
+- **Uma fonte de verdade.** Nenhuma ferramenta declara cor, raio ou escala própria: ferramentas só acomodam o conteúdo (camada `tools`) e leem os tokens.
 
 ## Direção: Technical Workspace, versão 2
 
@@ -160,6 +24,7 @@ Objetivo: parecer ferramenta contemporânea de engenharia, não software técnic
 | QGIS | apoio | Separação entre lista de camadas e propriedades | Painéis empilhados, texto de 11 px |
 
 Evitados em todo o sistema: gradientes, sombras, vidro, cartões aninhados, ícones decorativos, selos em excesso, animação sem função, bordas cinzas em todo controle, texto abaixo de 12 px, raios acima de 8 px.
+
 
 ## Tokens (`src/styles/tokens.css`, única fonte de verdade)
 
@@ -252,29 +117,49 @@ Rodar `DS_PRINT=1 node --test tests/design-tokens.test.js` imprime esta lista; o
 
 `--ink-off` sobre `--bg-canvas` dá 3,03 e não é exigido (componente desabilitado). Fica fora da lista: não deve carregar informação que só ele diga.
 
-## Estrutura dos arquivos
+
+## Estrutura dos estilos (como está hoje)
 
 ```
-src/styles/tokens.css      valores (único lugar com cores, tamanhos, raios)
-src/styles/base.css        reset mínimo, tipografia, foco global, rolagem fina, movimento reduzido
-src/styles/components.css  classes ds-*: botão, campo, seleção, checkbox, slider, painel, aviso,
-                           progresso, diálogo, lista, tabela, estado vazio, abas, etapas
-src/styles/layout.css      shell em três zonas, breakpoints, utilitários de composição
-src/tools/*.css            (futuro) CSS próprio de Medir, Pavimento, Wi-Fi e Capacidade
+src/styles/layers.css      ordem das camadas: tokens, base, components, layout, tools
+src/styles/tokens.css      valores: único lugar com cores, tamanhos, raios, tipografia, densidade, camadas, desenho
+src/styles/base.css        reset mínimo, tipografia, foco global, rolagem fina, [hidden], movimento reduzido
+src/styles/components.css  classes ds-*: botão, campo, seleção, checkbox, slider, painel, aviso, progresso,
+                           diálogo, lista, tabela, estado vazio, abas, etapas, divulgação, indicadores, página/divisão
+src/styles/layout.css      zonas do workspace e utilitários de composição
+src/styles/shell.css       App Shell: barra, abas, ações do projeto, faixa de Início, status, navegação inferior
+src/medir-page.css         Medir fora da janela (camada tools)
+src/medir.css              janela de medição guiada (camada tools)
+src/pavimento.css          Pavimento e Ligações (camada tools)
+src/wifi.css, capacity.css Wi-Fi e Capacidade (camada tools)
+src/draw-colors.js         espelho dos tokens --draw-* e --heat-* para SVG gerado por string (o SVG exportado não resolve var())
 ```
 
-- Ordem de camadas, declarada no topo de cada arquivo: `@layer tokens, base, components, layout;`. As ferramentas entrarão numa camada posterior (`tools`).
-- `base`, `components` e `layout` não têm seletores de elemento SVG (`svg`, `text`, `line`...). O desenho recebe cor por classe própria da ferramenta, lendo `--draw-*`.
-- Cada arquivo é curto. Ferramentas só acrescentam o que é específico delas (prancheta, vista de cima, mapa de sinal, gráficos de capacidade); botões, campos e avisos vêm do sistema.
-- Prefixo `ds-` em todas as classes (conferido por grep: não existe em `index.html`, `medir.css`, `pavimento.css` nem `src/*.js`). Estados por pseudo-classe real e por classe espelhada (`.is-hover`, `.is-focus`, `.is-active`, `.is-selected`, `.is-disabled`, `.is-error`), usadas na página de referência.
+- `layers.css` é ligado por `<link>` antes dos demais para que a ordem valha no build (o Vite coloca o `<style>` inline depois dos `<link>`). Camadas posteriores vencem as anteriores, independentemente de especificidade.
+- `base`, `components` e `layout` não têm seletores de elemento SVG (`svg`, `text`, `line`...); `tests/design-tokens.test.js` confere. O desenho recebe cor por classe própria da ferramenta, lendo `--draw-*`.
+- Prefixo `ds-` nos componentes. Estados por pseudo-classe real e, na página de referência, por classe espelhada (`.is-hover`, `.is-focus`, `.is-active`, `.is-selected`, `.is-disabled`, `.is-error`).
+- Não existe mais `<style>` no `index.html` nem camada `legacy`. O CSS embutido tem cerca de 53 mil caracteres; `dist/index.html` tem 172,81 kB (gzip 50,45 kB).
+- Quem muda um token de desenho muda também `src/draw-colors.js`; `tests/draw-colors.test.js` falha se divergirem.
+
+## App Shell
+
+Estrutura única, a mesma em todas as áreas (`src/styles/shell.css`, `tests/`: `e2e/shell.spec.js`).
+
+- **Barra superior** (48 px, fixa a partir de 1000 px): identificação do projeto, abas das 4 áreas (Medir, Pavimento, Wi-Fi, Capacidade) com o estado em texto ("Pendente · 3 de 4 ambientes"; a parte do detalhe só aparece a partir de 1360 px, mas fica sempre no nome acessível), e ações do projeto discretas (Importar projeto, Exportar JSON, Novo projeto). Não muda de altura, cor nem comportamento ao trocar de área. Aba atual: filete de acento e peso, não preenchimento.
+- **Ações do projeto:** em linha a partir de 1280 px; abaixo disso ficam atrás de "Projeto" (disclosure com `aria-expanded`, Esc, clique fora, foco devolvido). "Novo projeto" mantém a confirmação.
+- **Faixa de Início** (`#home`): progresso, descrição, a próxima ação como **único** botão primário da página, e o checklist de campo (revisão de cotas, tolerância, exportação CSV) numa divulgação. Igual em todas as áreas.
+- **Ambiente ativo** (`#room-toolbar`): faixa de contexto abaixo do Início, na mesma posição em Medir e Wi-Fi.
+- **Status:** região `role="status"` única, em linha logo abaixo da faixa de contexto, componente `ds-alert` com glifo; some quando vazia. Não flutua (não cobre ação nem intercepta cliques).
+- **Largura:** `--shell-max: 1680px`, recuo de 24 px (16 px no celular), igual em todas as áreas.
+- **Celular (< 900 px):** barra de uma linha; navegação principal em barra inferior de 56 px, alvos de 44 px, sempre visível, que some **apenas** enquanto um campo editável está focado em tela baixa (teclado aberto); o conteúdo ganha o mesmo `padding-bottom`. Em largura ≥ 600 px e altura < 560 px (celular deitado) as abas voltam à barra superior. Nada essencial desaparece: só muda de lugar (ex.: "Retomar medição", "Excluir" e "Abrir exemplo" atrás de "Mais").
+- **Diálogo de medição guiada:** usa as mesmas classes da barra (`app-top`, `app-nav`, `ds-tab`, `ds-btn`): altura, fundo, filete e tipografia iguais, conferidos por teste. Mantém `aria-labelledby`, `inert` no resto da página, Esc que pausa e foco de retorno.
 
 ## Responsividade
 
-Breakpoints (valores literais; `var()` não vale em `@media`): **menos de 900 px** mobile; **900 px ou mais** desktop em três zonas; **1280 px ou mais** zonas laterais mais largas (`--shell-left 264`, `--shell-right 336`). Altura abaixo de 560 px: desenho cede, navegação inferior some (teclado virtual). `(pointer: coarse)` aplica alvos de 44 px em qualquer largura.
+Breakpoints (valores literais; `var()` não vale em `@media`): **menos de 900 px** mobile (alvos de 44 px, navegação inferior, desenho no topo e campo abaixo); **900 px ou mais** desktop; **1280 px** ações do projeto em linha e zonas laterais mais largas (`--shell-left 264`, `--shell-right 336`); altura abaixo de 560 px: desenho cede e a navegação inferior some só com campo focado. `(pointer: coarse)` aplica alvos de 44 px em qualquer largura. Exceções locais ao conjunto do DS, documentadas por serem de estrutura: **1000 px** (barra fixa e três zonas do Pavimento, que precisa de 350 px de prancheta) e **1360 px** (detalhe de estado nas abas).
 
-- **Mobile:** barra de 44 px, desenho no topo (45% da altura, mínimo 120 px), campo e ação abaixo (rolável), navegação inferior de 56 px com 4 áreas. A lista da esquerda não aparece; abre como camada, como na medição guiada.
-- **Desktop:** barra com abas de área; esquerda (lista de objetos), centro (desenho), direita (propriedades e campo). Sem rolagem horizontal; `min-width: 0` em todos os filhos do shell.
-- Os pontos 740 / 900 / 1000 px do sistema atual convergem em **900** na migração.
+- **Mobile:** desenho no topo (Medir guiado 45% da altura; Pavimento 45% ou 50% com altura ≤ 560 px), campo e ação principal logo abaixo, ao alcance do polegar. Campos de 16 px (sem zoom no iOS). Sem rolagem horizontal; `min-width: 0` em itens de grid.
+- **Desktop:** três zonas onde a ferramenta é espacial (Medir guiado, Pavimento): lista à esquerda, desenho no centro, propriedades à direita. Wi-Fi e Capacidade usam planta/conteúdo com painel lateral (`ds-split`), que empilha abaixo de 900 px. O Início não ocupa três zonas.
 
 ## Catálogo de componentes e estados
 
@@ -299,38 +184,76 @@ Todos têm padrão, hover, foco visível por teclado, ativo, selecionado (quando
 | Texto para leitor de tela | `ds-sr-only` | Completa o nome acessível sem repetir o que a marca já mostra (ex.: " — " na revisão). |
 | Progresso nativo | `progress.ds-progress` | Mesma barra de `ds-progress`, com o valor lido pelo leitor de tela. |
 
-## Migração dos estilos antigos (proposta, não executada)
 
-**Fontes de verdade duplicadas hoje:** `:root` em `index.html` (verde-azulado `#00665b`, `#173145`, `#edf3f4`, raios 6 a 16 px, rem), `.wk` em `medir.css` e `.fl` em `pavimento.css` (mesmos 20 tokens azuis repetidos, `--accent` etc.; mudar um exige mudar o outro) e valores soltos no `<style>` do `index.html` (`#133344`, `#8199a4`, `#2469c9`).
+## Ferramentas
 
-Ordem sugerida, uma etapa por PR, cada uma com `npm test`, build e comparação visual em 375 px e desktop:
+Cada ferramenta só acrescenta o que é específico dela; botões, campos, avisos e listas vêm do sistema.
 
-1. **Ligar a fundação em camada.** Importar os quatro CSS no ponto de entrada (`@layer tokens, base, components, layout` declarado antes de tudo). Como CSS sem camada vence CSS em camada, nada muda visualmente: é a prova de que a ligação é segura (comparar capturas).
-2. **Pavimento e Medir guiado (já Technical Workspace).** Trocar as variáveis duplicadas de `.wk` e `.fl` pelos tokens globais (`--accent`, `--ink` etc. passam a ser os de `tokens.css`, com os nomes novos); remover as duas listas. Em seguida trocar botões e campos pelas classes `ds-*`. Critério para apagar uma regra antiga: nenhum seletor dela casa mais com o DOM (grep), o equivalente `ds-*` está em uso e a captura antes e depois só difere pelo raio/tom previstos.
-3. **Shell global.** Aplicar `ds-shell` e a barra de áreas; substituir o cabeçalho escuro `#133344` e a navegação em `aria-pressed`.
-4. **Início, Medir (fora do guiado), Wi-Fi e Capacidade.** Trocar o sistema verde-azulado do `<style>` do `index.html` por componentes `ds-*`, uma área por vez; os `:root` do `index.html` só saem quando nenhuma regra os lê (grep por `var(--accent-soft)`, `var(--canvas)` etc.).
-5. **Limpeza.** Remover `:focus-visible` de 3 px azul-claro, o breakpoint 740 e as sobras; mover o CSS de cada ferramenta para `src/tools/*.css` em camada própria.
+### Medir: prancheta (croqui em escala)
 
-**Fica por ferramenta (nunca no sistema):** prancheta e cotas da medição (`src/prancheta.js`), vista de cima e prévia 3D do Pavimento, mapa de sinal Wi-Fi, gráficos e hachura da Capacidade. Elas só leem `--draw-*` e os tokens globais.
+- Desenha os dados reais do ambiente com `geometry()` e `fieldRows()`; nada de geometria própria. Com a diagonal e cotas compatíveis, usa o contorno calculado do app; sem a diagonal, retângulo presumido com a legenda "Contorno provisório (esquadro presumido)"; com cotas que não fecham, "Cotas incompatíveis".
+- Cotas só onde há medida salva. Parede sem medida: linha-guia tracejada com "—". Parede atual: faixa azul, traço tracejado azul e cota azul "em edição". Para revisar: cota âmbar com a palavra "revisar". Sem norte. Legenda só com o que existe no desenho.
+- **Escala sempre verdadeira:** `viewBox` igual ao tamanho renderizado (1 unidade = 1 px), refeito por `ResizeObserver`; grade, barra e desenho saem do mesmo px/m. Grade de 1 m (2 m ou 5 m acima de 12 m e 30 m). Texto de cota 13 a 14 px, nunca abaixo de 12 px.
+- Fita animada na parede atual; `prefers-reduced-motion` desliga.
+- **Teclado virtual:** `100dvh` no diálogo, `interactive-widget=resizes-content` e, onde não vale (iOS), `visualViewport`. A prancheta é a linha flexível e cede altura; campo e "Salvar e avançar" ficam à vista. Verificado só com viewport reduzida (375×480), não com teclado real.
+- Uma ação primária por contexto: Início tem a da página; o lançamento "Iniciar medições" é secundário; cada etapa da janela (entrada, revisão, passagem) tem um primário.
 
-**Riscos conhecidos:** a unificação dos raios (0 a 2 px para 4/6/8) e dos alvos (36 px para `--control-h`) muda a aparência do Pavimento e do Medir guiado, que hoje estão aprovados com raio reto; por isso a etapa 2 exige nova aprovação visual. O verde antigo `#00786a` na porta do 3D isolado sai na etapa 4.
+### Pavimento e Ligações
 
-## Verificação feita nesta fundação
+- **Desktop (1000 px ou mais):** esquerda corredor (seletor, nome, largura, altura) e ambientes no corredor; centro vista de cima; direita avisos, ambiente selecionado, prévia 3D (aberta), ajustes da vista e teste de sinal Wi-Fi (fechados), em uma só coluna rolável. **Celular:** vista de cima fixa no topo e avisos logo abaixo dela.
+- **Vista de cima:** SVG 1:1 em px, grade de 1, 2 ou 5 m, barra de escala, cotas estilo CAD em mono. Selecionar por clique ou foco atualiza desenho, lista e propriedades sem refazer o SVG (não interrompe o arrasto). Arrasto só por ponteiro; o teclado edita lado e posição pelos campos.
+- **Aviso** (`#floor-note`): `ds-alert` com a palavra "Completo" ou "A revisar" (`#floor-state`), `role="status"`; as ações corretivas (RF-13) levam ao campo faltante.
+- **Largura e altura do corredor:** texto lido por `measureInRange` (reaproveita `parseMeasure`: vírgula, ponto, cm), com os limites de cada campo.
+- **Prévia 3D:** rótulos sem sobreposição por prioridade (ambiente, AP, corredor); o preenchimento das faces é remapeado para tokens de desenho (`FLOOR_PAINT`, por `data-face`). Dimensionada pelo contêiner (1 unidade = 1 px).
+- **Ligações:** linhas com filete (título, medida, ações), sem cartões; "Nova ligação" é secundário e "Salvar ligação" o único primário do formulário.
+- Em 375×480 a vista de cima fica com cerca de 10 px/m e os nomes são abreviados; o nome completo fica nas propriedades.
 
-`npm test` e `npm run build` passam; `dist/index.html` com o mesmo sha256 do baseline; página de referência aberta no Chrome do sistema em 1440×900 e 375×812, sem erro de console, sem requisição externa e sem rolagem horizontal. Não verificado: Safari/Firefox (o estilo do slider tem regras `::-moz-*` não testadas), leitor de tela, teclado virtual real, e uso dentro do app (a fundação ainda não está ligada).
+### Wi-Fi
 
-## Medir no Design System v2 (etapa 03, bloco 2)
+Planta no centro e painel do AP à direita (`ds-split`); "Salvar AP" é o único primário e "Remover AP" é destrutivo, com a confirmação que já existia. Campos numéricos mantêm `type=number` (só estilo). Estado vazio da planta com `ds-empty`.
 
-- **Páginas e janela:** `src/medir-page.css` (lançamento, ambiente, revisão, croqui, vistas) e `src/medir.css` (janela de medição) só usam tokens e componentes `ds-*`, na camada `tools`. A barra da janela é a do app (`app-top`, `app-nav`, `ds-tab`, `ds-btn--quiet`); só se acomoda o conteúdo.
-- **Uma ação primária por contexto:** Início (`#home`) tem o primário da página; o lançamento "Iniciar medições" e o formulário do ambiente na página são secundários; cada etapa da janela (entrada, revisão, passagem) tem um primário.
-- **Desenhos:** `src/draw-colors.js` espelha os tokens `--draw-*` em valores literais (o SVG exportado não resolve `var()`); `tests/draw-colors.test.js` confere o espelho. Mudou o token, muda o espelho.
-- **Celular:** retomar, excluir e abrir exemplo ficam atrás de "Mais" (`app-room__more`); a descrição do Início fica em uma linha. Em telas largas as ações seguem em linha.
-- **Verificação:** `e2e/medir-ds.spec.js` mede raio, fonte, cor e alvo pelo estilo calculado nos viewports 1440×900, 1280×720, 768×1024, 375×812 e 375×480.
+**Cobertura (`--heat-0/6/12`, espelhados em `DRAW.heat0/6/12` e nos literais de `heatLayer`):** limiar `#e9bd5b` (âmbar), +6 dB `#7ea7e0`, +12 dB `#2a62bd`; luminância relativa 0,545 / 0,375 / 0,129 (decrescente, lê-se em tons de cinza). Contraste contra o piso `#f6f7f9`: 1,65 / 2,31 / 5,47; entre anéis vizinhos 1,40 e 2,37. **Os anéis vizinhos não chegam a 3:1** (WCAG 1.4.11 não é atendido só pelo preenchimento): a distinção também vem da legenda em texto (planta e resumo) e do raio em metros. Visão de cores: não simulada. Só as três cores de apresentação de `heatLayer` mudaram; nenhum cálculo.
 
-## Wi-Fi, Capacidade e fim do legado (etapa 03, bloco 4)
+### Capacidade
 
-- **Legado encerrado:** não há mais `@layer legacy`, `layout.compat` nem `<style>` no `index.html`. Ordem única em `src/styles/layers.css`: `tokens, base, components, layout, tools`. `[hidden]` virou regra de `base.css`; aviso vazio some por `.ds-alert:empty`; `.tape-stroke` foi para `medir.css`; `.row` virou `.med-actions` e `.plan-state` virou `.med-state` (Medir); `.viewport-3d` virou `ds-viewport`; os cartões do checklist são `.app-chk` (`shell.css`).
-- **Componentes novos (`components.css`):** `ds-page` e `ds-split` (quadro da área com conteúdo e painel lateral por tom; empilha abaixo de 900 px), `ds-panel--groups` (grupos cabeçalho + seção com um só filete), `ds-meter` (progresso de várias partes; a reserva é vazada, não só cor), `ds-stats` (indicadores, valor em mono), `ds-rows` (linhas informativas com filete, sem cartões), `ds-viewport`.
-- **Wi-Fi e Capacidade:** `src/wifi.css` e `src/capacity.css` (camada `tools`) só acomodam o conteúdo. Cálculos e textos preservados; "Remover AP" é destrutivo com confirmação por palavra (`confirm`).
-- **Cobertura Wi-Fi (`--heat-0/6/12`, espelhados em `DRAW.heat0/6/12` e nos literais de `heatLayer`; `tests/draw-colors.test.js` confere os três):** limiar `#e9bd5b` (âmbar), +6 dB `#7ea7e0`, +12 dB `#2a62bd`. Âmbar para o limite do alcance, azul para o sinal com folga; luminância relativa 0,545 / 0,375 / 0,129 (decrescente, lê-se em tons de cinza). Razões de contraste calculadas (WCAG 2.x): contra o piso `#f6f7f9` 1,65 / 2,31 / 5,47; entre anéis vizinhos 1,40 e 2,37. Os anéis vizinhos NÃO chegam a 3:1 (critério 1.4.11 não atendido só pelo preenchimento): a distinção também vem da legenda em texto (planta e resumo) e do raio em metros; a camada só altera cores, não o desenho. Visão de cores: não simulado.
-- **Auditoria global:** `e2e/ds-global.spec.js` (raio, fonte, mono só em valor, cores e variáveis legadas, um primário por contexto, alvos de 44 px abaixo de 900 px, rolagem horizontal) em seis áreas, cinco viewports, três projetos.
+Indicadores em `ds-stats` (valores em mono), barras em `ds-meter` (a reserva é uma barra vazada, não hachura nem só cor), grupos em `ds-rows` (linhas com filete, sem cartões), aviso de duplicata em `ds-alert--warn`, lista vazia em `ds-empty`. Cálculos e textos preservados.
+
+## Migração dos estilos antigos (executada)
+
+**Estado anterior:** três fontes de verdade (`:root` verde-azulado em `index.html` com raios de 6 a 16 px, `.wk` em `medir.css` e `.fl` em `pavimento.css` com 20 tokens azuis repetidos) e componentes duplicados com aparências distintas.
+
+**Mecânica usada:** camadas CSS. O CSS antigo foi para `@layer legacy` (prioridade mais baixa) e o novo para camadas posteriores; cada bloco migrou uma área, removeu as regras dela e provou por grep (`index.html`, `src/*.js`, `src/*.css`, incluindo marcação gerada por JS) que não eram mais usadas. Ao final a camada `legacy` ficou vazia e foi apagada.
+
+| Bloco | Conteúdo | Resultado |
+| --- | --- | --- |
+| Fundação | `src/styles/*`, página de referência, teste de contraste | Aplicação intacta (hash do build idêntico) |
+| 1. App Shell | barra, abas, Início/Checklist, status, navegação inferior | Mesma estrutura em todas as áreas |
+| 2. Medir | página, janela guiada, desenhos (só cores) | Tokens próprios de `.wk` removidos |
+| 3. Pavimento e Ligações | três zonas, prancheta, 3D, avisos | Tokens próprios de `.fl` removidos |
+| 4. Wi-Fi, Capacidade, fim do legado | componentes novos, paleta de calor, auditoria global | `legacy`, `layout.compat` e `<style>` removidos |
+
+**Fica por ferramenta (nunca no sistema):** prancheta e cotas da medição (`src/prancheta.js`), vista de cima e prévia 3D do Pavimento, mapa de sinal Wi-Fi, medidores da Capacidade. Elas só leem `--draw-*`, `--heat-*` e os tokens globais.
+
+**Sobras conhecidas:** `FLOOR_PAINT` em `app.js` traduz as cores pastel que `floor.js` entrega (lógica fora de escopo) para tokens; os desenhos que o app também exporta como SVG mantêm `font-family="system-ui,sans-serif"` literal (na tela vale a fonte do DS); `e2e/medir-ds.spec.js` e `e2e/pavimento-ds.spec.js` ainda contam `button.primary` (agora sempre zero, inofensivo); o teste de design proíbe gradiente e seletor de SVG em `components.css`, então a hachura da reserva de capacidade virou barra vazada.
+
+## Verificação
+
+- `npm test` (94), `npm run build` (um único `index.html`, sem recurso externo) e Playwright completo (165 passam, 79 pulados por serem cenários exclusivos de um projeto, 0 falhas).
+- `e2e/ds-global.spec.js` audita, pelo estilo calculado, todas as áreas em 5 viewports e 3 projetos: raio ≤ 8 px, fonte do DS, mono só em valor técnico, nenhuma cor ou variável legada, um primário por contexto, alvos de 44 px abaixo de 900 px, sem rolagem horizontal. Contra a interface anterior (`bc3e421`) acusa mais de 113 mil ocorrências, então não é vazia.
+- Matriz independente (3 projetos × 5 viewports × 4 áreas = 60 combinações): sem rolagem horizontal, sem erro de console e sem alvo de toque abaixo de 44 px em celular e tablet.
+- **Não verificado:** Safari e Firefox (slider em `::-moz-*`, `:has()`), leitor de tela, teclado virtual real, simulação de daltonismo, toque físico.
+
+## Acessibilidade e interação
+
+- Foco visível sempre: `outline: 2px solid var(--accent); offset 2px` (campos, offset 1 px). Nunca remover.
+- Alvos de toque de 44 px (`--control-h-touch`). Estado nunca só por cor: acompanhe com texto ou glifo.
+- Contraste mínimo AA (4,5:1 no texto; 3:1 em bordas de campo e componentes), calculado por `tests/design-tokens.test.js`.
+- Medição guiada: ordem de foco segue a ordem visual; o foco inicial vai ao campo; o resto da página fica `inert`; Esc pausa; ao fechar, o foco volta a quem acionou.
+- Landmarks: um `header`, uma navegação "Área de trabalho", um `main`, um `h1`; `aria-pressed` e `aria-current` coerentes nas abas.
+- Movimento só para explicar (fita estendendo) e sempre com `prefers-reduced-motion` desligando.
+- Linguagem: português do Brasil, direta, sem jargão; mensagens de erro dizem o que fazer.
+- Teste mínimo em 375 px e em desktop; sem rolagem horizontal.
+
+## Evitar
+
+Gradientes, sombras, novos acentos, fontes externas, animações de entrada, ícones sem rótulo, texto abaixo de 12 px, raios acima de 8 px, cartões aninhados, mono fora de valores técnicos, e qualquer dependência que quebre o HTML autônomo.
