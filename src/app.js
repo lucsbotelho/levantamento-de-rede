@@ -1,3 +1,5 @@
+import {extractApDatasheet} from './ap-datasheet.js';
+import {readDatasheetFile} from './ap-datasheet-pdf.js';
 import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
@@ -756,6 +758,7 @@ function distanceDrawing(item) {
  return drawing;
 }
 function loadAP() {
+ resetDatasheetResults();
  const ap=current().ap;
  apPosition=ap ? [ap.x,ap.y] : null;
  for(const [id,key,fallback] of [['name','name',''],['frequency','frequency',5.18],['eirp','eirp',''],['target','target',-67],['loss','loss',0]]) {
@@ -808,6 +811,69 @@ function renderAP() {
   renderAP();
  };
 }
+let datasheetRun=0;
+function resetDatasheetResults(){
+ datasheetRun++;
+ byId('datasheet-results').replaceChildren();
+ byId('datasheet-results').hidden=true;
+ byId('datasheet-apply').hidden=true;
+ byId('datasheet-apply').disabled=true;
+ byId('datasheet-status').textContent='';
+}
+byId('datasheet-file').onchange=()=>{
+ resetDatasheetResults();
+ if(byId('datasheet-file').files.length)byId('datasheet-text').value='';
+};
+byId('datasheet-text').oninput=()=>{
+ resetDatasheetResults();
+ if(byId('datasheet-text').value.trim())byId('datasheet-file').value='';
+};
+byId('datasheet-read').onclick=async()=>{
+ resetDatasheetResults();
+ const run=datasheetRun;
+ const status=byId('datasheet-status'),results=byId('datasheet-results'),apply=byId('datasheet-apply');
+ const room=current();
+ try{
+  status.textContent='Lendo ficha técnica…';
+  const file=byId('datasheet-file').files[0];
+  const text=(file?await readDatasheetFile(file):byId('datasheet-text').value).trim();
+  if(run!==datasheetRun||room!==current())return;
+  if(!text){status.textContent=file?'O arquivo não tem texto legível. Cole o trecho da ficha.':'Escolha um arquivo ou cole o texto da ficha.';return;}
+  const candidates=extractApDatasheet(text);
+  const fields=[['name','Modelo'],['frequency','Frequência central (GHz)'],['eirp','EIRP (dBm)']];
+  const selections=[];
+  for(const [key,title] of fields){
+   const values=candidates[key];
+   if(!values.length)continue;
+   const label=document.createElement('label'),caption=document.createElement('span'),select=document.createElement('select');
+   label.className='ds-field';caption.className='ds-label';caption.textContent=title;
+   select.className='ds-input';
+   select.append(new Option('Manter valor do formulário',''));
+   values.forEach(({value,source},index)=>select.append(new Option(value+' — '+source.slice(0,240),String(index))));
+   if(values.length===1)select.value='0';
+   label.append(caption,select);results.append(label);
+   selections.push({key,values,select});
+  }
+  if(!selections.length){status.textContent='Nenhum modelo, frequência central ou EIRP explícito encontrado. Você pode preencher manualmente.';return;}
+  status.textContent='Confira os trechos da ficha, especialmente banda e região. Sinal mínimo e perdas continuam manuais.';
+  results.hidden=false;
+  apply.hidden=false;
+  const refreshApply=()=>{apply.disabled=!selections.some(({select})=>select.value!=='');};
+  selections.forEach(({select})=>{select.onchange=refreshApply;});
+  refreshApply();
+  apply.onclick=()=>{
+   if(run!==datasheetRun||room!==current())return;
+   for(const {key,values,select} of selections){
+    if(select.value!=='')byId('ap-'+key).value=values[Number(select.value)].value;
+   }
+   renderAP();
+   status.textContent='Valores preenchidos para revisão. Clique em Salvar AP para gravar.';
+   apply.hidden=true;
+  };
+ }catch(error){
+  if(run===datasheetRun&&room===current())status.textContent='Não foi possível ler a ficha. '+(error?.message??'Cole o trecho da ficha.');
+ }
+};
 for(const id of ['name','frequency','eirp','target','loss']) byId('ap-'+id).oninput=renderAP;
 byId('ap-form').onsubmit=event=>{
  event.preventDefault();

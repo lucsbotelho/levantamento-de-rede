@@ -167,6 +167,16 @@
 <form id="ap-form" class="wf-form">
 <div class="ds-panel__head"><h3>Access point</h3></div>
 <div class="ds-panel__sec">
+<details id="ap-datasheet" class="ds-panel__sec">
+<summary>Importar ficha técnica do AP</summary>
+<p>Selecione um PDF ou TXT, ou cole o trecho de rádio. Confira o modelo, a faixa e as condições de potência antes de aplicar.</p>
+<label class="ds-field"><span class="ds-label">Arquivo da ficha técnica</span><input id="datasheet-file" class="ds-input" type="file" accept=".pdf,.txt,application/pdf,text/plain"></label>
+<label class="ds-field"><span class="ds-label">Texto da ficha técnica</span><textarea id="datasheet-text" class="ds-input" rows="4" maxlength="100000" placeholder="Ex.: Modelo: AP-01"></textarea></label>
+<button id="datasheet-read" type="button" class="ds-btn">Ler ficha</button>
+<p id="datasheet-status" role="status"></p>
+<div id="datasheet-results" hidden></div>
+<button id="datasheet-apply" type="button" class="ds-btn" hidden>Aplicar valores selecionados</button>
+</details>
 <label class="ds-field"><span class="ds-label">Identificação e modelo do AP</span><input id="ap-name" class="ds-input" required maxlength="120" placeholder="Ex. AP-01 · modelo do fabricante"></label>
 <label class="ds-field"><span class="ds-label">Frequência central em GHz</span><input id="ap-frequency" class="ds-input ds-input--num" type="number" min="2.4" max="7.125" step="0.001" value="5.18" required></label>
 <label class="ds-field"><span class="ds-label">EIRP em dBm</span><input id="ap-eirp" class="ds-input ds-input--num" type="number" min="-30" max="60" step="0.1" placeholder="Consulte a ficha técnica" required></label>

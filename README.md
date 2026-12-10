@@ -75,3 +75,9 @@ O comando constrói o `dist/` antes. Roda em 1440 px e em 375 px e leva cerca de
 **CI:** o workflow atual não roda o e2e, de propósito. Para incluir quando for decidido, acrescente depois de `npm run build` no `.github/workflows/ci.yml`: `PW_CHANNEL=chrome npx playwright test` (o Chrome já vem no `ubuntu-latest`, então não há download), de preferência num job separado com `continue-on-error: true` até estabilizar, e envie `test-results/` como artefato em caso de falha.
 
 O núcleo de validação, geometria e leitura do projeto está em `src/project.ts`. A interface roda em `src/app.js` e consome esse núcleo. A lógica pura (Wi-Fi, pavimento, desenhos, CSV) fica em módulos próprios de `src/`, com testes em `tests/`. O registro das decisões está em [docs/DECISOES.md](docs/DECISOES.md) e os requisitos em [docs/REQUISITOS.md](docs/REQUISITOS.md). `npm run build` verifica os tipos e gera `dist/index.html`, um arquivo único com script e estilo embutidos, que abre direto no navegador sem servidor. Essa é a única fonte do HTML autônomo; não edite cópias à mão.
+
+### Importar ficha técnica de AP (experimental)
+
+Em **Wi-Fi**, abra **Importar ficha técnica do AP** e selecione um PDF com texto, um TXT ou cole o trecho de rádio. A leitura é local. Revise o trecho de origem de cada valor, aplique os campos desejados e use **Salvar AP** para gravar no projeto.
+
+A leitura busca modelo, frequência central explícita e EIRP em dBm. Para formatos sem esses rótulos, PDFs digitalizados sem texto, limites por região ou fichas que listam apenas bandas, intervalos, ganho ou potência TX, confira a ficha e complete os campos manualmente. O sinal mínimo e as perdas são parâmetros do projeto.
