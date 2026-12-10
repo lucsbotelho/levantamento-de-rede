@@ -6,6 +6,7 @@ import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
+import {nextAction} from "./home.js";
 'use strict';
 const byId = id => document.getElementById(id);
 
@@ -24,6 +25,7 @@ const guidedKey = storageKey+'-guided';
 const passageFields=['name','start','end','kind','metres'];
 let guidedCursor = null;
 let reviewEdit = null;
+let homeAction = null;
 try {
  const cursor=JSON.parse(localStorage.getItem(guidedKey));
  if(Number.isInteger(cursor?.room)&&cursor.room>=0&&cursor.room<project.rooms.length&&
@@ -304,6 +306,7 @@ function render() {
  byId('guided-name-label').hidden=Boolean(guidedCursor)||project.rooms.length!==1||
   current().name!=='Ambiente 1'||Object.keys(current().measurements).length>0||Boolean(current().notes||current().ap);
  byId('guided-start').textContent=guidedCursor?'Retomar medição guiada':'Iniciar medições';
+ renderHome();
  byId('dialog-room').textContent=current().name;
  byId('guided-pause').textContent=reviewEdit?'Cancelar edição':'Pausar';
  const m = current().measurements;
@@ -567,6 +570,29 @@ function openArea(area) {
  }
  setStatus('');
 }
+/** Abre uma área pelo nome ('rooms','field','floor','wifi','capacity'), com o que cada aba carrega ao abrir. Independe da ordem das abas. */
+function goToArea(area){
+ openArea(area);
+ if(area==='floor')loadLayout();
+ if(area==='field')renderField();
+}
+/** Início (RF-01): progresso e a única próxima ação. */
+function renderHome(){
+ homeAction=nextAction(project,guidedCursor,project.rooms.indexOf(exampleRoom));
+ const {registered,total,roomsDone,roomsTotal}=homeAction.progress;
+ byId('home-bar').max=total||1;
+ byId('home-bar').value=registered;
+ byId('home-progress').textContent=registered+' de '+total+' cotas registradas · '+roomsDone+' de '+roomsTotal+' ambientes completos';
+ byId('home-action').textContent=homeAction.label;
+ byId('home-description').textContent=homeAction.description;
+}
+byId('home-action').onclick=()=>{
+ const a=homeAction;
+ if(a.area){goToArea(a.area);return;}
+ selected=a.room;
+ if(a.kind!=='start'&&!(guidedCursor?.room===a.room&&guidedCursor.passage))guidedCursor={room:a.room,step:a.step};
+ startGuide();
+};
 const svgNS='http://www.w3.org/2000/svg';
 function distanceDrawing(item) {
  function miniature(index,left) {
