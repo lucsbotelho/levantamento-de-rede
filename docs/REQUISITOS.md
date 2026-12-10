@@ -46,6 +46,7 @@ Detalhes e validações em [DECISOES.md](DECISOES.md).
 | RF-05 exemplo fora do projeto | Feito (item 5 de DECISOES.md). O exemplo não é salvo nem exportado. |
 | RF-11 modelo de corredor | Feito (critérios 1 a 6, exceto "nomes do usuário para os lados"). |
 | RF-12 ligações e pavimento unificados | Feito (item 4 de DECISOES.md). Sem aba própria; várias alas; a medida posiciona os ambientes. RF-12a (arrastar no desenho) também feito (item 6 de DECISOES.md). |
+| RF-06 medida como o usuário fala | Feito (item 7 de DECISOES.md). `240 cm`, `2m40`, `2,40`; mostra "Lido como…". |
 | RF-19 importar sem duplicar | Feito (PR #1). |
 | RF-20 novo projeto | Feito (PR #1). |
 | RNF-01 uma fonte do HTML autônomo | Feito (PR #1). |
