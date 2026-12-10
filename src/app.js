@@ -7,6 +7,8 @@ import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
 import {nextAction} from "./home.js";
+import {setupChecklist} from "./checklist.js";
+import {stepStatus} from "./steps.js";
 'use strict';
 const byId = id => document.getElementById(id);
 
@@ -48,6 +50,7 @@ function roomLabel(index){
 }
 function setStatus(message) { byId('status').textContent = message; }
 function persist() {
+ renderSteps();
  try {
   localStorage.setItem(storageKey, JSON.stringify(stored()));
   if(guidedCursor)localStorage.setItem(guidedKey,JSON.stringify(guidedCursor));
@@ -307,6 +310,7 @@ function render() {
   current().name!=='Ambiente 1'||Object.keys(current().measurements).length>0||Boolean(current().notes||current().ap);
  byId('guided-start').textContent=guidedCursor?'Retomar medição guiada':'Iniciar medições';
  renderHome();
+ renderSteps();
  byId('dialog-room').textContent=current().name;
  byId('guided-pause').textContent=reviewEdit?'Cancelar edição':'Pausar';
  const m = current().measurements;
@@ -564,17 +568,32 @@ function openArea(area) {
  byId('guided-launch').hidden=area!=='rooms';
  byId('room-toolbar').hidden=!['rooms','wifi'].includes(area);
  byId('room-actions').hidden=area!=='rooms';
- for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity'],['field','field']]){
+ for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity']]){
   byId(panel).hidden=!(name===area||name==='distances'&&area==='floor');
   byId('show-'+name)?.setAttribute('aria-pressed',String(name===area));
  }
  setStatus('');
 }
-/** Abre uma área pelo nome ('rooms','field','floor','wifi','capacity'), com o que cada aba carrega ao abrir. Independe da ordem das abas. */
+/** Abre uma área pelo nome ('rooms','floor','wifi','capacity'), com o que cada aba carrega ao abrir. 'field' abre o checklist do Início sem trocar a área. */
 function goToArea(area){
+ if(area==='field'){
+  renderField();
+  byId('home-checklist').open=true;
+  byId('home-checklist-label').scrollIntoView({block:'start'});
+  byId('home-checklist-label').focus();
+  return;
+ }
  openArea(area);
  if(area==='floor')loadLayout();
- if(area==='field')renderField();
+}
+/** Indicador de etapa na navegação (RF-02): o estado sempre em texto. */
+function renderSteps(){
+ const text={done:'Concluída',pending:'Pendente',review:'A revisar'};
+ for(const s of stepStatus(project,project.rooms.indexOf(exampleRoom))){
+  const button=byId('show-'+s.area);
+  button.querySelector('.step-name').textContent=s.label;
+  button.querySelector('.step-state').textContent=text[s.state]+' · '+s.detail;
+ }
 }
 /** Início (RF-01): progresso e a única próxima ação. */
 function renderHome(){
@@ -1178,80 +1197,6 @@ byId('capacity-form').onsubmit=event=>{
  byId('capacity-form').reset();
  renderCapacity();persist();
 };
-/** O campo mostra centímetros; o projeto guarda metros. Valor fora de 0–10 cm volta ao anterior. */
-byId('tolerance').onchange=()=>{
- const cm=Number(byId('tolerance').value);
- if(byId('tolerance').value===''||!(cm>=0&&cm<=MAX_TOLERANCE*100)){byId('tolerance').value=toleranceOf(project)*100;return;}
- project.tolerance=Math.round(cm*10)/1000;
- persist();render();
-};
-function renderField(){
- byId('tolerance').value=Math.round(toleranceOf(project)*1000)/10;
- const list=byId('field-list'),completeList=byId('field-complete-list');
- list.replaceChildren();
- completeList.replaceChildren();
- let complete=0,pending=0,issues=0;
- project.rooms.forEach((room,index)=>{
-  const rows=fieldRows(room,toleranceOf(project));
-  const remaining=rows.filter(row=>row.status!=='Registrada');
-  pending+=remaining.filter(row=>row.status==='Pendente').length;
-  issues+=remaining.filter(row=>row.status==='Revisar').length;
-  const details=document.createElement('details'),summary=document.createElement('summary');
-  summary.textContent=remaining.length?'Ver cotas a conferir':'Ver medidas';
-  if(room.notes){
-   const note=document.createElement('p');
-   note.className='field-note';
-   note.textContent=room.notes;
-   details.append(summary,note);
-  }else details.append(summary);
-  const items=document.createElement('ul');
-  for(const row of remaining.length?remaining:rows){
-   const item=document.createElement('li'),button=document.createElement('button');
-   button.type='button';
-   button.textContent=row.label+(row.status==='Pendente'?' · Pendente':row.status==='Revisar'?' · Revisar':' · '+row.value.metres.toLocaleString('pt-BR')+' m');
-   button.onclick=()=>{
-    selected=index;
-    step=steps.length;
-    openArea('rooms');
-    editReviewedMeasure(row.index);
-   };
-   item.append(button);
-   if(row.issue){
-    const note=document.createElement('small');
-    note.textContent=' '+row.issue;
-    item.append(note);
-   }
-   items.append(item);
-  }
-  details.append(items);
-  const card=document.createElement('article'),heading=document.createElement('h3');
-  card.className='capacity-group';
-  heading.textContent=roomLabel(index);
-  if(remaining.length){
-   const header=document.createElement('div'),resume=document.createElement('button');
-   header.className='row';
-   resume.type='button';
-   resume.className='primary';
-   resume.textContent='Conferir próxima cota';
-   resume.onclick=()=>{
-    selected=index;
-    step=steps.length;
-    openArea('rooms');
-    editReviewedMeasure(remaining[0].index);
-   };
-   header.append(heading,resume);
-   card.append(header,details);
-   list.append(card);
-  }else{
-   complete++;
-   card.append(heading,details);
-   completeList.append(card);
-  }
- });
- byId('field-summary').textContent=(pending||issues)?pending+' cotas pendentes · '+issues+' para revisar.':'Todas as cotas registradas e sem inconsistências.';
- byId('field-complete').hidden=complete===0;
- byId('field-complete-label').textContent='Ambientes completos ('+complete+')';
-}
-byId('show-field').onclick=()=>{renderField();openArea('field');};
-byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(stored().rooms,toleranceOf(project)),'text/csv;charset=utf-8');
+const renderField=setupChecklist({getProject:()=>project,stored,roomLabel,render,persist,download,
+ editMeasure:(room,index)=>{selected=room;step=steps.length;openArea('rooms');editReviewedMeasure(index);}});
 render();

@@ -98,6 +98,17 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Validação:** 10 testes novos (vazio, 4 de 9, pendência fora de ordem, revisão, tudo medido, vários ambientes, pausa, pendência antes de revisão, exemplo ignorado). No navegador, a 375 px: sem rolagem horizontal, botão de 64 px, Início inteiro acima da dobra; continuar abre a cota certa; tudo medido abre o Pavimento; projeto vazio mostra "Começar".
 - **Limite conhecido:** em projeto vazio, o primeiro toque em "Começar" abre Ambientes e pede o nome do ambiente (fluxo que já existia); só o segundo inicia a medição. O botão "Iniciar medições" de Ambientes continua lá, duplicado de propósito até o RF-02.
 
+## 10. Navegação por etapas e Checklist no Início (RF-02)
+
+- **Decisão:** a barra de áreas segue a ordem do trabalho: **Medir → Pavimento → Wi-Fi → Capacidade**. "Ligar ambientes" não é botão próprio: já vive dentro do Pavimento (item 4). Cada botão mostra o estado **em texto**, nunca só por cor: *Concluída*, *Pendente* ou *A revisar*, com um resumo curto ("Pendente · 1 de 3 ambientes"). Nenhuma etapa é bloqueada: o técnico vai a qualquer uma.
+- **Regras** (`stepStatus`, em `src/steps.js`, pura): *Medir* concluída se todos os ambientes têm as 9 cotas e nenhuma a revisar; a revisar se houver cota a revisar (mesmo com pendências); *Pavimento* concluído se todo ambiente está em algum corredor com posição; *Wi-Fi* concluído se algum ambiente tem ponto de acesso; *Capacidade* concluída se houver grupos (lista vazia conta como pendente). O ambiente de exemplo não entra. Reaproveita `fieldRows` e `toleranceOf`.
+- **Checklist:** deixou de ser aba. É um bloco recolhível **dentro do Início** ("Checklist de campo · 3 para revisar · 7 pendentes"), com tudo que tinha: lista e revisão de cotas, tolerância (item 8) e exportação CSV. Os ids foram preservados. `goToArea('field')` abre o bloco, rola e foca, sem trocar a área; é por onde o botão "Revisar" do Início (item 9) continua funcionando. A lógica do Início não mudou.
+- **Modularização:** o Checklist saiu de `app.js` para `src/checklist.js` (`setupChecklist`, com dependências passadas por parâmetro), seguindo a regra do item 3; `app.js` passou de 1257 para 1202 linhas.
+- **Feito por:** o `frontend-specialist`; verificação minha no navegador.
+- **Validação:** 11 testes novos: `stepStatus` (vazio, medido sem corredor, posicionado, posição nula, a revisar, parcial, AP, capacidade, exemplo) e `nav.test.js`, que lê o `index.html` e garante a ordem dos botões, a ausência de `show-field` e de `<section id="field">` e os ids do Checklist dentro do Início. No navegador: a 375 px a barra vira grade 2×2 e a 1280 px, 4 colunas, sem rolagem horizontal; contraste do estado 6,9:1 (ativo) e 11,2:1; lista, tolerância (45 cm recusado, 5 cm salvo), CSV (3 linhas "Revisar") e revisão de cota por diálogo funcionando; a navegação mostra só a área escolhida.
+- **Fora do escopo:** o RF-03 (oferecer "Medir o próximo ambiente" ao concluir um ambiente).
+- **Atenção:** este documento tem dois itens "7" (infraestrutura de agentes, de outra sessão, e RF-06). Não foram renumerados para não quebrar as referências cruzadas; o RF-06 é o "7" de medida.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

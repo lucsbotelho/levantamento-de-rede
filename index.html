@@ -28,9 +28,11 @@ main { width: min(100%, 1200px); margin: auto; padding: 24px; }
 .home progress { display: block; }
 .home .primary { display: block; width: 100%; min-height: 64px; margin-top: 4px; padding: 14px 18px; font-size: 1.125rem; text-align: left; overflow-wrap: anywhere; }
 #home-description { margin: 10px 0 0; }
-.workspace-nav { margin: 14px 0; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #e2eced; }
+nav.workspace-nav { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); margin: 14px 0; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #e2eced; }
 .workspace-nav button { flex: 1 1 auto; margin: 0; border-color: transparent; background: transparent; }
 .workspace-nav button[aria-pressed="true"] { background: var(--accent); color: white; }
+.workspace-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px; line-height: 1.2; overflow-wrap: anywhere; }
+.step-state { font-size: .8125rem; font-weight: 500; }
 section { min-width: 0; background: var(--paper); border-radius: var(--radius); padding: clamp(15px,2.5vw,26px); border: 1px solid var(--line); }
 section h2 { margin: 0 0 8px; line-height: 1.2; }
 label { display: block; font-weight: 650; margin: 12px 0; }
@@ -77,11 +79,13 @@ progress { width: 100%; height: 10px; accent-color: var(--accent); }
 .view-details { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 8px; }
 .view-details > summary { cursor: pointer; padding: 7px 0; font-weight: 700; }
 #field-summary { margin-top: 12px; font-weight: 650; }
+#home-checklist { margin-top: 18px; }
 fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
 @media (max-width: 740px) {
   main { padding: 12px; }
   .grid, #room-views, .room-toolbar { grid-template-columns: minmax(0,1fr); }
-  .workspace-nav button { flex: 1 1 28%; padding-inline: 8px; font-size: .875rem; }
+  nav.workspace-nav { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .workspace-nav button { padding-inline: 8px; font-size: .875rem; }
   .room-actions button { flex: 1 1 auto; }
   #drawing svg { height: 180px; }
 }
@@ -125,13 +129,22 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <p id="home-progress" class="plan-state"></p>
 <button id="home-action" class="primary" type="button"></button>
 <p id="home-description"></p>
+<details id="home-checklist" class="view-details">
+<summary id="home-checklist-label">Checklist de campo</summary>
+<p>Confira quais ambientes precisam de cotas ou revisão antes de deixar o setor.</p>
+<label>Tolerância das cotas de encaixe (cm)<input id="tolerance" type="number" min="0" max="10" step="0.5" aria-describedby="tolerance-help"></label>
+<p id="tolerance-help" class="plan-state">Folga aceita ao encaixar a porta na parede e a altura da porta no pé-direito. Não vale para as paredes e a diagonal.</p>
+<div id="field-summary" role="status"></div>
+<div id="field-list"></div>
+<details id="field-complete" class="view-details"><summary id="field-complete-label">Ambientes completos</summary><div id="field-complete-list"></div></details>
+<button id="field-export" type="button">Exportar checklist em CSV</button>
+</details>
 </section>
 <nav class="row workspace-nav" aria-label="Área de trabalho">
-<button id="show-rooms" type="button" aria-pressed="true">Ambientes</button>
-<button id="show-field" type="button" aria-pressed="false">Checklist</button>
-<button id="show-floor" type="button" aria-pressed="false">Pavimento 3D</button>
-<button id="show-wifi" type="button" aria-pressed="false">Wi-Fi</button>
-<button id="show-capacity" type="button" aria-pressed="false">Capacidade</button>
+<button id="show-rooms" type="button" aria-pressed="true"><span class="step-name">Medir</span><span class="step-state"></span></button>
+<button id="show-floor" type="button" aria-pressed="false"><span class="step-name">Pavimento</span><span class="step-state"></span></button>
+<button id="show-wifi" type="button" aria-pressed="false"><span class="step-name">Wi-Fi</span><span class="step-state"></span></button>
+<button id="show-capacity" type="button" aria-pressed="false"><span class="step-name">Capacidade</span><span class="step-state"></span></button>
 </nav>
 <p id="status" role="status"></p>
 <section id="guided-launch" class="guided-launch" aria-label="Medição guiada">
@@ -173,16 +186,6 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <label>Observações de campo<textarea id="edit-room-notes" rows="3" maxlength="1000" placeholder="Ex.: conferir a diagonal quando a sala estiver livre."></textarea></label>
 <button class="primary">Salvar ambiente</button> <button id="cancel-details" type="button">Cancelar</button>
 </form></section>
-<section id="field" hidden>
-<h2>Checklist de campo</h2>
-<p>Confira quais ambientes precisam de cotas ou revisão antes de deixar o setor.</p>
-<label>Tolerância das cotas de encaixe (cm)<input id="tolerance" type="number" min="0" max="10" step="0.5" aria-describedby="tolerance-help"></label>
-<p id="tolerance-help" class="plan-state">Folga aceita ao encaixar a porta na parede e a altura da porta no pé-direito. Não vale para as paredes e a diagonal.</p>
-<div id="field-summary" role="status"></div>
-<div id="field-list"></div>
-<details id="field-complete" class="view-details"><summary id="field-complete-label">Ambientes completos</summary><div id="field-complete-list"></div></details>
-<button id="field-export" type="button">Exportar checklist em CSV</button>
-</section>
 <section id="floor-plan" hidden>
 <h2>Pavimento 3D</h2>
 <p>Monte o corredor e encaixe os ambientes nele. Cada ambiente fica de um lado, com a porta da parede A–B voltada para o corredor. Ambientes do mesmo lado ficam lado a lado.</p>

@@ -6,7 +6,7 @@ Protótipo desenvolvido para uso no meu local de trabalho para medir ambientes c
 
 1. Abra o `index.html` gerado em `dist/` (veja **Desenvolvimento**) no Chrome ou Edge. É um arquivo único: funciona offline e pode ser copiado para o celular. A cada push, o GitHub também publica esse arquivo como artefato do CI, com o nome `Rede-Levantamento`.
 2. Para testar com dados fictícios, use **Importar projeto** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json). Importar o mesmo arquivo de novo não duplica ambientes nem ligações.
-3. Use **Checklist** para revisar pendências e inconsistências por ambiente. O CSV exporta as cotas e seu estado.
+3. No **Início**, abra o **Checklist de campo** para revisar pendências e inconsistências por ambiente, ajustar a tolerância e exportar o CSV das cotas e do estado. A barra de etapas (Medir, Pavimento, Wi-Fi, Capacidade) mostra o que está concluído, pendente ou a revisar.
 4. Use **Exportar JSON** para guardar o levantamento. Arquivos com dados operacionais devem ficar fora do repositório.
 5. **Excluir** remove o ambiente ativo e as ligações dele, e cada ligação e AP tem seu próprio botão. **Novo projeto** limpa tudo no navegador, por isso exporte antes. **Abrir exemplo** mostra uma sala fictícia só na tela: ela não é salva nem exportada e some ao recarregar.
 
