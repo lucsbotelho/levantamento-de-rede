@@ -21,11 +21,13 @@
   .ds-btn:is(:active, .is-active) { background: var(--b-press); }
   .ds-btn--primary { --b-bg: var(--accent); --b-hover: var(--accent-hover); --b-press: var(--accent-press); --b-fg: var(--on-accent); font-weight: var(--fw-strong); }
   .ds-btn--quiet { --b-bg: transparent; --b-fg: var(--ink-2); }
+  /* Destrutiva persistente (Excluir, Remover): discreta, só o texto em --err; o tint vermelho fica para a confirmação (--danger). */
+  .ds-btn--quiet.ds-btn--err { --b-fg: var(--err); --b-hover: var(--err-tint); --b-press: var(--err-tint-hover); }
   .ds-btn--danger { --b-bg: var(--err-tint); --b-hover: var(--err-tint-hover); --b-press: var(--err); --b-fg: var(--err); }
   .ds-btn--danger:is(:active, .is-active) { color: var(--on-accent); }
   .ds-btn:is([aria-pressed="true"], .is-selected) { --b-bg: var(--accent-tint); --b-hover: var(--accent-band); --b-press: var(--accent-band); --b-fg: var(--accent); }
   .ds-btn:is(:disabled, .is-disabled, [aria-disabled="true"]) { --b-bg: transparent; --b-fg: var(--ink-off); background: transparent; color: var(--ink-off); cursor: not-allowed; }
-  .ds-btn--primary:is(:disabled, .is-disabled, [aria-disabled="true"]) { --b-bg: var(--accent-off); background: var(--accent-off); color: var(--on-accent); }
+  /* Desabilitado vale para todas as variantes (inclusive o primário): sem fundo, texto --ink-off; o fundo pálido parecia ativo. */
 
   /* Campos */
   .ds-field { display: grid; gap: var(--sp-1); }
@@ -242,6 +244,9 @@
   .ds-viewport:active { cursor: grabbing; }
 
   /* Texto só para leitor de tela (nome acessível completo sem repetir o que a marca já mostra). */
+  /* Pular para o conteúdo: fora da tela (acima) até receber foco; então aparece no canto, com o alvo de toque do DS. */
+  .ds-skip { position: absolute; left: var(--sp-2); top: 0; z-index: var(--z-toast); display: inline-flex; align-items: center; min-height: var(--control-h-touch); padding: 0 var(--sp-4); border-radius: var(--r-2); background: var(--accent); color: var(--on-accent); font-weight: var(--fw-strong); text-decoration: none; transform: translateY(-120%); }
+  .ds-skip:focus { transform: none; }
   .ds-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   /* Progresso nativo (<progress>): mesma barra, com o valor lido pelo leitor de tela. */

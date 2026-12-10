@@ -168,7 +168,7 @@ Todos têm padrão, hover, foco visível por teclado, ativo, selecionado (quando
 
 | Componente | Classes | Notas |
 | --- | --- | --- |
-| Botão | `ds-btn` (+ `--primary`, `--quiet`, `--danger`) | Primário: uma ação por contexto, azul cheio. Secundário (padrão): tonal, sem moldura. Quiet: transparente. Destrutivo: tint vermelho, vira cheio ao pressionar; só em confirmação. |
+| Botão | `ds-btn` (+ `--primary`, `--quiet`, `--danger`) | Primário: uma ação por contexto, azul cheio. Secundário (padrão): tonal, sem moldura. Quiet: transparente. Destrutivo (`--danger`): tint vermelho, vira cheio ao pressionar; só em confirmação. Destrutiva persistente (Excluir, Remover): `ds-btn--quiet ds-btn--err`, texto `--err`, afastada do primário. Desabilitado (inclusive o primário): sem fundo, texto `--ink-off`. |
 | Campo | `ds-field`, `ds-label`, `ds-hint`, `ds-msg`, `ds-input` (`--num`), `ds-group`, `ds-unit` | Borda 3:1; erro com borda e mensagem em texto ("Erro: ..."). |
 | Seleção | `ds-select-wrap` + `ds-select` | Seta desenhada por CSS (sem imagem). |
 | Checkbox | `ds-check` + `ds-check__box` | Área clicável é o rótulo. |
@@ -182,6 +182,7 @@ Todos têm padrão, hover, foco visível por teclado, ativo, selecionado (quando
 | Estado vazio | `ds-empty` | Diz o que fazer; sem ilustração. |
 | Navegação | `ds-tabs`/`ds-tab`, `ds-stepper`/`ds-step` | Filete de 2 px no atual; etapas com número, palavra e cor. |
 | Divulgação | `ds-disclosure` (`details`) | Resumo de 44 px no toque, marca própria; não leva `main summary` do legado. |
+| Pular para o conteúdo | `ds-skip` | Primeiro item de foco; fora da tela até receber foco; leva a `main#conteudo`. |
 | Texto para leitor de tela | `ds-sr-only` | Completa o nome acessível sem repetir o que a marca já mostra (ex.: " — " na revisão). |
 | Progresso nativo | `progress.ds-progress` | Mesma barra de `ds-progress`, com o valor lido pelo leitor de tela. |
 
@@ -246,6 +247,8 @@ Indicadores em `ds-stats` (valores em mono), barras em `ds-meter` (a reserva é 
 **Fica por ferramenta (nunca no sistema):** prancheta e cotas da medição (`src/prancheta.js`), vista de cima e prévia 3D do Pavimento, mapa de sinal Wi-Fi, medidores da Capacidade. Elas só leem `--draw-*`, `--heat-*` e os tokens globais.
 
 **Sobras conhecidas:** `FLOOR_PAINT` em `app.js` traduz as cores pastel que `floor.js` entrega (lógica fora de escopo) para tokens; os desenhos que o app também exporta como SVG mantêm `font-family="system-ui,sans-serif"` literal (na tela vale a fonte do DS); `e2e/medir-ds.spec.js` e `e2e/pavimento-ds.spec.js` ainda contam `button.primary` (agora sempre zero, inofensivo); o teste de design proíbe gradiente e seletor de SVG em `components.css`, então a hachura da reserva de capacidade virou barra vazada.
+
+- **Etapa 05:** status global (`#status`) flutua no pé da janela (fixo, sem eventos de ponteiro; informativas somem em 8 s, avisos ficam), sem deslocar o conteúdo; "AP salvo" aparece junto de "Salvar AP" (`#ap-saved`). Rótulos do mapa Wi-Fi têm placa `--bg-canvas` (contraste medido pelo pixel: 17,8:1; sem placa, 3,04:1 sobre o azul escuro). Texto de SVG no celular tem corpo de tela de 13 px (`--k` gravado por `fitSvgText`).
 
 ## Verificação
 

@@ -56,10 +56,16 @@ function roomLabel(index){
  return matches.length===1?name:name+' ('+(matches.indexOf(index)+1)+')';
 }
 /** `#status` fica fora do workspace (inerte enquanto a medição está aberta): lá dentro a mesma mensagem vai para `#wk-status`, que o leitor de tela anuncia. */
+let statusTimer=0;
 function setStatus(message) {
  const box=byId('status');
  box.textContent=message;
- box.classList.toggle('ds-alert--warn',/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|O navegador não|Esse ambiente|Todos os ambientes)/.test(message)); // aviso: glifo e cor além do texto
+ const warn=/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|O navegador não|Esse ambiente|Todos os ambientes)/.test(message);
+ box.classList.toggle('ds-alert--warn',warn); // aviso: glifo e cor além do texto
+ // A mensagem flutua no pé da janela: a informativa deixa de aparecer após 8 s (o texto fica na região de leitura); o aviso fica até a próxima mensagem.
+ box.classList.remove('is-quiet');
+ clearTimeout(statusTimer);
+ if(message&&!warn)statusTimer=setTimeout(()=>box.classList.add('is-quiet'),8000);
  byId('wk-status').textContent = guidedActive() ? message : '';
 }
 /** Ações do projeto: em telas estreitas ficam atrás do acionador "Projeto" (aria-expanded); Esc, clique fora e qualquer ação fecham. */
@@ -372,6 +378,16 @@ byId('measurement-dialog').onclose=()=>{
  if(leaveTo){const area=leaveTo;leaveTo=null;goToArea(area);byId('show-'+area).focus();}
  if(importAfterClose){importAfterClose=false;byId('open').click();}
 };
+/** Posição dos blocos de Medir por largura (só apresentação): no celular o croqui vem antes da Revisão e o "Iniciar medições" fica junto do campo de nome;
+ *  no desktop o botão vai para a barra do ambiente (quando não há campo de nome). A ordem do DOM acompanha a ordem visual, então a do foco também. */
+const medirWide=matchMedia('(min-width: 900px)');
+function placeMedir(){
+ const views=byId('room-views'),sheet=views.querySelector('.med-sheet'),go=byId('guided-start');
+ views.prepend(medirWide.matches?byId('wizard-home'):sheet);
+ if(medirWide.matches&&byId('guided-name-label').hidden)byId('room-actions').insertBefore(go,byId('room-more'));
+ else byId('guided-launch').append(go);
+}
+medirWide.addEventListener('change',placeMedir);
 function render() {
  setStatus('');
  byId('room-details').hidden=true;
@@ -380,6 +396,7 @@ function render() {
  byId('guided-name-label').hidden=Boolean(guidedCursor)||project.rooms.length!==1||
   current().name!=='Ambiente 1'||Object.keys(current().measurements).length>0||Boolean(current().notes||current().ap);
  byId('guided-start').textContent=guidedCursor?'Retomar medição guiada':'Iniciar medições';
+ placeMedir();
  renderHome();
  renderSteps();
  byId('dialog-room').textContent=current().name;
@@ -439,6 +456,7 @@ function render() {
    byId('save-anyway').hidden=!conflict;
    byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value);
    byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
+   fitSvgText(byId('drawing'),byId('elevation'));
    byId('model').innerHTML=roomModel(value);
    drawWorkspace(value);
    showError(error);
@@ -487,6 +505,7 @@ function render() {
  byId('progress-label').textContent=done+' de '+steps.length+' medidas salvas';
  byId('drawing').innerHTML = croqui(current().measurements,steps[step]?.[0]);
  byId('elevation').innerHTML = elevation(current().measurements,steps[step]?.[0]);
+ fitSvgText(byId('drawing'),byId('elevation'));
  byId('model').innerHTML = roomModel();
  byId('svg').disabled = !geometry(m);
  drawWorkspace(null);
@@ -735,11 +754,24 @@ byId('home-action').onclick=()=>{
  startGuide();
 };
 const svgNS='http://www.w3.org/2000/svg';
+/** Texto de desenho SVG com corpo de tela constante: grava em `--k` a escala (px de tela por unidade do viewBox) e o CSS divide o corpo por ela (nunca abaixo de 12 px). */
+function fitSvgText(...roots){
+ for(const root of roots)for(const svg of root.querySelectorAll('svg')){
+  const view=svg.viewBox.baseVal,box=svg.getBoundingClientRect();
+  if(!view||!view.width||!view.height||!box.width||!box.height)continue;
+  svg.style.setProperty('--k',Math.min(box.width/view.width,box.height/view.height).toFixed(3));
+ }
+}
+const fitTargets=['drawing','elevation','distance-list'].map(byId);
+if(typeof ResizeObserver==='function'){
+ const watcher=new ResizeObserver(()=>fitSvgText(...fitTargets));
+ for(const target of fitTargets)watcher.observe(target);
+}
 function distanceDrawing(item) {
  function miniature(index,left) {
   const points=geometry(project.rooms[index].measurements);
   if(!points) return '<rect x="'+(left+12)+'" y="19" width="95" height="58" rx="6" fill="'+DRAW.floor+'" stroke="'+DRAW.guide+'" stroke-dasharray="4 3"/>'+
-   '<text x="'+(left+60)+'" y="52">Croqui pendente</text>';
+   '<text x="'+(left+60)+'" y="52">Pendente</text>';
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
   const x0=Math.min(...xs),y0=Math.min(...ys);
   const scale=Math.min(104/(Math.max(...xs)-x0),66/(Math.max(...ys)-y0));
@@ -862,6 +894,21 @@ function renderAP() {
    '<dt>Sinal ≥ '+wfNum(ap.target+margin)+' dBm'+tag+'</dt><dd class="ds-num">até '+wfNum(radiusFor(ap,margin))+' m</dd>').join('')+'</dl>';
  } else summary.innerHTML='<p class="ds-hint">Marque a posição e preencha os dados do AP para ver a cobertura.</p>';
  const svg=map.querySelector('svg');
+ // Placas atrás dos rótulos (apresentação): uma para o bloco nome + frequência do AP e uma por valor de dBm, medidas pelo texto já desenhado.
+ const plates=new Map();
+ for(const t of svg.querySelectorAll('text.wf-lab')){
+  let b;try{b=t.getBBox();}catch{continue;}
+  if(!b.width)continue;
+  const key=t.classList.contains('wf-lab--num')?t:'ap',o=plates.get(key);
+  plates.set(key,o?[Math.min(o[0],b.x),Math.min(o[1],b.y),Math.max(o[2],b.x+b.width),Math.max(o[3],b.y+b.height)]:[b.x,b.y,b.x+b.width,b.y+b.height]);
+ }
+ const firstLabel=svg.querySelector('text.wf-lab'),padding=u(3);
+ for(const [x0,y0,x1,y1] of plates.values()){
+  const plate=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  plate.setAttribute('class','wf-plate');
+  for(const [name,value] of Object.entries({x:x0-padding,y:y0-padding,width:x1-x0+2*padding,height:y1-y0+2*padding,rx:padding}))plate.setAttribute(name,value);
+  svg.insertBefore(plate,firstLabel);
+ }
  // Teclado: setas movem o AP (0,1 m; Shift 0,5 m); sem AP ainda, a primeira seta o coloca no centro do ambiente.
  svg.tabIndex=0;
  svg.setAttribute('role','application');
@@ -903,13 +950,18 @@ if(typeof ResizeObserver==='function'){
  }).observe(byId('ap-map'));
 }
 for(const id of ['name','frequency','eirp','target','loss']) byId('ap-'+id).oninput=renderAP;
+let savedTimer=0;
 byId('ap-form').onsubmit=event=>{
  event.preventDefault();
  const ap=readAP();
  if(!geometry(current().measurements)||!validAP(ap)){setStatus('Marque o AP dentro da planta e confira os dados informados.');return;}
  current().ap=ap;
  render();persist();
- setStatus('AP salvo no ambiente.');
+ setStatus('');
+ const saved=byId('ap-saved');
+ saved.textContent='AP salvo no ambiente.';
+ clearTimeout(savedTimer);
+ savedTimer=setTimeout(()=>{saved.textContent='';},4000);
 };
 function renderDistances() {
  for(const [id,fallback] of [['distance-from',0],['distance-to',1]]) {
@@ -936,19 +988,25 @@ function renderDistances() {
   const head=document.createElement('div');
   head.className='distance-card__head';
   const title=document.createElement('h3');
+  title.className='distance-card__route';
   title.textContent=roomLabel(item.from)+' → '+roomLabel(item.to);
-  const description=document.createElement('p');
-  description.className='distance-card__meta';
-  description.textContent=item.metres.toLocaleString('pt-BR')+' m · '+
-   (item.kind==='reta'?'Direto entre os pontos':'Seguindo o caminho');
-  head.append(title,description);
-  const drawing=document.createElement('details'),summary=document.createElement('summary');
-  drawing.className='ds-disclosure';
-  summary.textContent='Ver pontos medidos e croqui';
   const points=document.createElement('p');
   points.className='distance-card__points';
-  points.textContent=item.start+' → '+item.end;
-  drawing.append(summary,points,distanceDrawing(item));
+  points.textContent='Pontos: '+item.start+' → '+item.end;
+  head.append(title,points);
+  // Valor medido pelo técnico e registrado por ele; não é a cota calculada "Entre portas (longitudinal)" nem o "Intervalo" do Pavimento.
+  const value=document.createElement('p'),tag=document.createElement('span'),number=document.createElement('strong');
+  value.className='distance-card__val';
+  tag.className='distance-card__tag';
+  tag.textContent='Medida · '+(item.kind==='reta'?'Reta':'Percurso');
+  tag.title=item.kind==='reta'?'Reta: direto entre os dois pontos.':'Percurso: seguindo o caminho.';
+  number.className='ds-num distance-card__num';
+  number.textContent=item.metres.toLocaleString('pt-BR')+' m';
+  value.append(tag,number);
+  const drawing=document.createElement('details'),summary=document.createElement('summary');
+  drawing.className='ds-disclosure';
+  summary.textContent='Ver croqui da ligação';
+  drawing.append(summary,distanceDrawing(item));
   const edit=button('Editar',()=>{
    editingDistance=index;
    byId('distance-form').hidden=false;
@@ -964,11 +1022,11 @@ function renderDistances() {
    project.distances.splice(index,1);
    clearDistanceForm();persist();
    setStatus('Ligação excluída.');
-  },'ds-btn ds-btn--danger');
+  },'ds-btn ds-btn--quiet ds-btn--err');
   const actions=document.createElement('div');
   actions.className='distance-card__actions';
   actions.append(position,edit,remove);
-  row.append(head,actions,drawing);
+  row.append(head,value,actions,drawing);
   list.append(row);
  });
 }
@@ -1113,7 +1171,7 @@ function renderCorridorRooms(){
   sign.onclick=()=>{const t=at.value.trim();if(t==='')return;at.value=/^[-\u2212]/.test(t)?t.replace(/^[-\u2212]\s*/,''):'-'+t.replace(/^\+\s*/,'');at.oninput();at.focus();};
   const atBox=document.createElement('div');atBox.className='fl-at';atBox.append(field([['Porta (m)',false,true],['Posição da porta (m desde o início do corredor)',true]],at),sign);
   remove.type='button';
-  remove.className='ds-btn ds-btn--quiet fl-remove';
+  remove.className='ds-btn ds-btn--quiet ds-btn--err fl-remove';
   remove.append('Remover');{const sr=document.createElement('span');sr.className='ds-sr-only';sr.textContent=' do corredor';remove.append(sr);}
   pick.onchange=()=>{
    const index=Number(pick.value);
@@ -1689,8 +1747,8 @@ function renderCapacity(){
   ['Internet no pico',fmt(wan)+' Mb/s','Tráfego externo'],
   ['Intranet no pico',fmt(lan)+' Mb/s','Tráfego interno'],
   ['Dispositivos no pico',fmt(active),fmt(rows.reduce((n,i)=>n+i.count,0))+' cadastrados']
- ]){
-  const stat=node('div',undefined,'ds-stat'+(main?' cp-stat--main':''));
+ ].map(row=>rows.length?row:[row[0],'—',row[0]==='Internet com margem'?'Sem grupos: cadastre o primeiro':row[2],row[3]])){ // sem grupos não há demanda a mostrar: traço neutro em vez de "0 Mb/s"
+  const stat=node('div',undefined,'ds-stat'+(main?' cp-stat--main':'')+(rows.length?'':' is-empty'));
   stat.append(node('dt',label),node('dd',value,'ds-stat__v ds-num'),node('dd',detail,'ds-stat__d'));stats.append(stat);
  }
  out.append(stats);
@@ -1747,7 +1805,7 @@ function renderCapacity(){
  };
  calc.map((row,index)=>({...row,index})).sort((x,y)=>y.wan-x.wan||y.lan-x.lan||x.index-y.index).forEach(({item,active,wan,lan,index})=>{
   const card=node('li',undefined,'cp-group'),name=node('div',undefined,'cp-group__name');
-  const remove=node('button','Remover','ds-btn ds-btn--quiet');remove.type='button';
+  const remove=node('button','Remover','ds-btn ds-btn--quiet ds-btn--err');remove.type='button';
   remove.setAttribute('aria-label','Remover '+item.name);
   remove.onclick=()=>{if(!confirm('Remover o grupo "'+item.name+'"? Não dá para desfazer.'))return;rows.splice(index,1);renderCapacity();persist();};
   name.append(node('h4',item.name,'ds-row__title'),node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));

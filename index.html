@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="/src/pavimento.css">
 <link rel="stylesheet" href="/src/wifi.css">
 <link rel="stylesheet" href="/src/capacity.css">
+<a class="ds-skip" href="#conteudo">Ir para o conteúdo</a>
 <header class="app-top app-wrap">
 <h1 class="app-brand">Levantamento de Rede</h1>
 <nav class="app-nav ds-tabs" aria-label="Área de trabalho">
@@ -52,7 +53,7 @@
 <div id="room-toolbar" class="app-room app-wrap" role="region" aria-label="Ambiente ativo">
 <div class="app-room__row">
 <label class="app-room__pick"><span class="ds-label">Ambiente ativo</span><span class="ds-select-wrap"><select id="room" class="ds-select"></select></span></label>
-<div id="room-actions" class="app-room__actions"><button id="add" class="ds-btn" type="button">Novo ambiente</button><button id="edit-room" class="ds-btn" type="button">Editar</button><button id="room-more" class="ds-btn ds-btn--quiet app-room__toggle" type="button" aria-expanded="false" aria-controls="room-more-menu">Mais</button><div id="room-more-menu" class="app-room__more" role="group" aria-label="Mais ações do ambiente"><button id="resume-room" class="ds-btn" type="button">Retomar medição</button><button id="delete-room" class="ds-btn ds-btn--danger" type="button">Excluir</button><button id="example" class="ds-btn ds-btn--quiet" type="button">Abrir exemplo</button></div></div>
+<div id="room-actions" class="app-room__actions"><button id="add" class="ds-btn" type="button">Novo ambiente</button><button id="edit-room" class="ds-btn" type="button">Editar</button><button id="room-more" class="ds-btn ds-btn--quiet app-room__toggle" type="button" aria-expanded="false" aria-controls="room-more-menu">Mais</button><div id="room-more-menu" class="app-room__more" role="group" aria-label="Mais ações do ambiente"><button id="resume-room" class="ds-btn" type="button">Retomar medição</button><button id="delete-room" class="ds-btn ds-btn--quiet ds-btn--err" type="button">Excluir</button><button id="example" class="ds-btn ds-btn--quiet" type="button">Abrir exemplo</button></div></div>
 </div>
 <form id="add-room" class="app-room__form" hidden><label class="ds-field"><span class="ds-label">Nome do ambiente</span><input id="room-name" class="ds-input" required maxlength="120"></label><div class="app-room__buttons"><button class="ds-btn ds-btn--primary">Criar ambiente</button><button type="button" id="cancel-room" class="ds-btn">Cancelar</button></div></form>
 <form id="room-details" class="app-room__form" hidden>
@@ -63,7 +64,7 @@
 </div>
 </div>
 <div class="app-status app-wrap"><p id="status" class="ds-alert" role="status"></p></div>
-<main class="app-main app-wrap">
+<main id="conteudo" class="app-main app-wrap" tabindex="-1">
 <section id="guided-launch" class="med-launch" aria-label="Medição guiada">
 <label id="guided-name-label" class="ds-field med-launch__name"><span class="ds-label">Nome do primeiro ambiente</span><input id="guided-name" class="ds-input" maxlength="120" placeholder="Ex. Quarto 01"></label>
 <button id="guided-start" class="ds-btn med-launch__go" type="button">Iniciar medições</button>
@@ -76,7 +77,7 @@
 <fieldset class="fl-group"><legend class="ds-panel__head">1. O corredor</legend>
 <div class="ds-panel__sec">
 <label class="ds-field"><span class="ds-label">Corredor</span><span class="ds-select-wrap"><select id="corridor-pick" class="ds-select"></select></span></label>
-<div class="fl-btns"><button id="corridor-new" class="ds-btn" type="button">Novo corredor</button><button id="corridor-delete" class="ds-btn ds-btn--danger" type="button">Excluir corredor</button></div>
+<div class="fl-btns"><button id="corridor-new" class="ds-btn" type="button">Novo corredor</button><button id="corridor-delete" class="ds-btn ds-btn--quiet ds-btn--err" type="button">Excluir corredor</button></div>
 <label class="ds-field"><span class="ds-label">Nome do corredor</span><input id="corridor-name" class="ds-input" maxlength="120" placeholder="Ex. Ala norte"></label>
 <div class="fl-pair">
 <label class="ds-field"><span class="ds-label">Largura<span class="ds-sr-only"> entre as paredes</span> (m)</span><input id="corridor-width" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
@@ -185,7 +186,8 @@
 <label class="ds-field"><span class="ds-label">Frequência central (GHz)</span><input id="ap-frequency" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" value="5.18" required></label>
 <label class="ds-field"><span class="ds-label">EIRP (dBm)</span><input id="ap-eirp" class="ds-input ds-input--num" type="text" inputmode="text" autocomplete="off" placeholder="Ficha técnica" required></label>
 </div>
-<div class="wf-actions"><button id="ap-save" class="ds-btn ds-btn--primary">Salvar AP</button><button id="ap-remove" type="button" class="ds-btn ds-btn--danger">Remover AP</button></div>
+<div class="wf-actions"><button id="ap-save" class="ds-btn ds-btn--primary">Salvar AP</button><button id="ap-remove" type="button" class="ds-btn ds-btn--quiet ds-btn--err">Remover AP</button></div>
+<p id="ap-saved" class="wf-saved" role="status" aria-live="polite"></p>
 </div>
 </form>
 <div class="ds-panel__head"><h3>Resultados</h3></div>
@@ -199,7 +201,7 @@
 </section>
 <section id="distances" class="dist" hidden>
 <h2>Ligações entre ambientes</h2>
-<p class="dist-intro">Cada distância medida entre as portas de dois ambientes posiciona os ambientes no corredor.</p>
+<p class="dist-intro">Distância que você mediu com a trena entre dois pontos de ambientes diferentes e registrou aqui (“Medida”). Ela posiciona os ambientes no corredor. Não é a cota calculada “Entre portas (longitudinal)” nem o “Intervalo” das cotas entre ambientes, que saem das posições no corredor. <strong>Reta</strong>: direto entre os dois pontos. <strong>Percurso</strong>: seguindo o caminho.</p>
 <div class="dist-bar"><button id="distance-new" class="ds-btn" type="button">Nova ligação</button></div>
 <div id="distance-list" class="dist-list"></div>
 <form id="distance-form" class="connection-form" hidden>

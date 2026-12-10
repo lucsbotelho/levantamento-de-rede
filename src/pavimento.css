@@ -141,15 +141,18 @@
 .dist h2 { margin: 0 0 var(--sp-1); }
 .dist-intro { margin: 0 0 var(--sp-3); color: var(--ink-2); }
 .dist-list { margin-top: var(--sp-3); }
-.distance-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-1) var(--sp-4); align-items: center; padding: var(--sp-3) 0 0; border-top: 1px solid var(--line); }
+.distance-card { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 var(--sp-5); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
 .distance-card__head { min-width: 0; }
-.distance-card h3 { margin: 0; font-size: var(--fs-lg); overflow-wrap: anywhere; }
-.distance-card__meta { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); }
-.distance-card__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-2); }
+.distance-card h3 { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+.distance-card__points { margin: 0; font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
+/* Valor medido e registrado pelo técnico: rótulo "Medida · Reta|Percurso" sobre o número em mono. */
+.distance-card__val { display: grid; justify-items: end; margin: 0; text-align: right; }
+.distance-card__tag { font-size: var(--fs-xs); font-weight: var(--fw-strong); color: var(--ink-2); white-space: nowrap; }
+.distance-card__num { font-size: var(--fs-lg); font-weight: var(--fw-strong); white-space: nowrap; }
+.distance-card__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-1); }
 .distance-card .ds-disclosure { grid-column: 1 / -1; border-top: 0; }
 .distance-card .ds-disclosure > summary { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); }
-.distance-card__points { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
-.distance-card svg text { font-family: var(--ui); }
+.distance-card svg text { font-family: var(--ui); font-size: calc(13px / var(--k, 1)); } /* 13 px de tela: --k é a escala do viewBox (fitSvgText) */
 .distance-card svg { display: block; width: 100%; max-width: 480px; height: auto; }
 .connection-form { display: grid; gap: var(--sp-4); max-width: 44rem; margin-top: var(--sp-4); padding: var(--sp-4); border-radius: var(--r-3); background: var(--bg-panel); }
 .connection-form h3 { margin: 0; }
@@ -157,9 +160,10 @@
 @media (max-width: 899px) {
   .dist { padding: var(--sp-4); }
   .dist-bar .ds-btn { width: 100%; }
-  .distance-card { grid-template-columns: minmax(0, 1fr); }
-  .distance-card__actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .distance-card__actions > :first-child { grid-column: 1 / -1; }
+  .distance-card { grid-template-columns: minmax(0, 1fr); gap: var(--sp-1); padding: var(--sp-3) 0 var(--sp-1); }
+  .distance-card__val { display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: baseline; gap: 0 var(--sp-3); }
+  .distance-card__actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-1); }
+  .distance-card__actions .ds-btn { padding-inline: var(--sp-1); line-height: var(--lh-tight); text-align: center; }
   .connection-form__grid { grid-template-columns: minmax(0, 1fr); }
   .connection-form .ds-cluster .ds-btn { flex: 1 1 auto; }
 }
