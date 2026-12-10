@@ -429,7 +429,7 @@ function render() {
   const savedValue=reviewEdit
    ? '<p class="wk-saved">'+(m[key]?'Medida salva: <strong>'+m[key].metres.toLocaleString('pt-BR')+' m</strong>':'Cota pendente')+'</p>'
    : '';
-  panel.innerHTML=heading+'<div class="wk-body"><h2>'+label+'</h2>' +savedValue+'<p class="wk-ins">'+prompt+'</p><form id="entry"><label class="ds-field"><span class="ds-label">Medida em metros</span><input id="value" class="ds-input ds-input--num" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p class="wk-hint ds-hint">Metros ou cm. Método: trena</p><p id="measurement-feedback" class="ds-hint" role="status"></p><div class="row"><button class="'+(guidedActive()?'ds-btn ds-btn--primary':'ds-btn')+'">Salvar e avançar</button><button type="button" id="save-anyway" class="ds-btn" hidden>Salvar mesmo assim</button><button type="button" id="back" class="ds-btn">Voltar</button><button type="button" id="skip" class="ds-btn">Deixar pendente</button><button type="button" id="reviewNow" class="ds-btn">Revisar</button></div></form>'+(guidedActive()&&step>=5?doorParams(m):'')+'</div>';
+  panel.innerHTML=heading+'<div class="wk-body"><h2>'+label+'</h2>' +savedValue+'<p class="wk-ins">'+prompt+'</p><form id="entry"><label class="ds-field"><span class="ds-label">Medida em metros</span><input id="value" class="ds-input ds-input--num" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p class="wk-hint ds-hint">Metros ou cm. Método: trena</p><p id="measurement-feedback" class="ds-hint" role="status"></p><div class="med-actions"><button class="'+(guidedActive()?'ds-btn ds-btn--primary':'ds-btn')+'">Salvar e avançar</button><button type="button" id="save-anyway" class="ds-btn" hidden>Salvar mesmo assim</button><button type="button" id="back" class="ds-btn">Voltar</button><button type="button" id="skip" class="ds-btn">Deixar pendente</button><button type="button" id="reviewNow" class="ds-btn">Revisar</button></div></form>'+(guidedActive()&&step>=5?doorParams(m):'')+'</div>';
   const showError=error=>{byId('measurement-feedback').textContent=error;byId('measurement-feedback').className=error?'ds-msg':'ds-hint';byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
@@ -772,7 +772,7 @@ function renderAP() {
  const map=byId('ap-map'),summary=byId('ap-summary'),points=geometry(current().measurements);
  byId('ap-save').disabled=!points;
  byId('ap-remove').disabled=!current().ap;
- if(!points){map.textContent='Conclua as quatro paredes e a diagonal para posicionar o AP.';summary.textContent='';return;}
+ if(!points){map.innerHTML='<div class="ds-empty"><p>Conclua as quatro paredes e a diagonal para posicionar o AP.</p></div>';summary.textContent='';return;}
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
  const minX=Math.min(...xs),minY=Math.min(...ys);
  const scale=Math.min(350/(Math.max(...xs)-minX),208/(Math.max(...ys)-minY));
@@ -782,14 +782,14 @@ function renderAP() {
  const configured=validAP(ap);
  const x=420*ap.x,y=260*ap.y;
  const circle=(r,fill)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>';
- const heat=configured ? [0,6,12].map((margin,i)=>circle(radiusFor(ap,margin)*scale,['#f4cc5e','#f49b56','#dc6555'][i])).join('') : '';
+ const heat=configured ? [0,6,12].map((margin,i)=>circle(radiusFor(ap,margin)*scale,[DRAW.heat0,DRAW.heat6,DRAW.heat12][i])).join('') : '';
  map.innerHTML='<svg viewBox="0 0 420 260" role="img" aria-label="Planta com posição do AP e estimativa de cobertura">'+
   '<defs><clipPath id="coverage-room"><polygon points="'+polygon+'"/></clipPath></defs>'+
-  '<polygon points="'+polygon+'" fill="#e2edf0" stroke="#315568" stroke-width="2"/>'+
+  '<polygon points="'+polygon+'" fill="'+DRAW.floor+'" stroke="'+DRAW.wall+'" stroke-width="2"/>'+
   '<g clip-path="url(#coverage-room)">'+heat+'</g>'+
-  (apPosition?circle(5,'#123748'):'')+'</svg>';
+  (apPosition?'<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+DRAW.canvas+'" stroke="'+DRAW.wall+'" stroke-width="2.5"/>':'')+'</svg>';
  summary.textContent=configured ? 'Raio teórico até '+ap.target+' dBm: '+radiusFor(ap).toLocaleString('pt-BR',{maximumFractionDigits:1})+
-  ' m. Amarelo: limiar; laranja e vermelho: margens de +6 e +12 dB.' : 'Marque a posição e preencha os dados do AP para ver a cobertura.';
+  ' m. Âmbar: limiar; azul claro e azul: margens de +6 e +12 dB.' : 'Marque a posição e preencha os dados do AP para ver a cobertura.';
  const svg=map.querySelector('svg');
  svg.onclick=event=>{
   const matrix=svg.getScreenCTM();
@@ -1515,60 +1515,71 @@ function renderCapacity(){
   if(content!==undefined)element.textContent=content;
   return element;
  };
- const kpis=node('div',undefined,'capacity-kpis');
+ const stats=node('dl',undefined,'ds-stats');
  for(const [label,value,detail] of [
   ['Dispositivos no pico',fmt(active),fmt(rows.reduce((n,i)=>n+i.count,0))+' cadastrados'],
   ['Internet no pico',fmt(wan)+' Mb/s','Tráfego externo'],
   ['Intranet no pico',fmt(lan)+' Mb/s','Tráfego interno'],
   ['Internet com margem',marginValid?fmt(total)+' Mb/s':'—',marginValid?'Margem de '+fmt(margin)+'%':'Informe de 0 a 300%']
  ]){
-  const card=node('div',undefined,'capacity-kpi');
-  card.append(node('small',label),node('strong',value),node('small',detail));kpis.append(card);
+  const stat=node('div',undefined,'ds-stat');
+  stat.append(node('dt',label),node('dd',value,'ds-stat__v ds-num'),node('dd',detail,'ds-stat__d'));stats.append(stat);
  }
- out.append(kpis);
- if(!rows.length){out.append(node('p','Adicione um grupo para ver o gráfico de capacidade.','plan-state'));return;}
+ out.append(stats);
+ if(!rows.length){
+  const empty=node('div',undefined,'ds-empty'),add=node('button','Adicionar grupo','ds-btn');
+  add.type='button';
+  add.onclick=()=>byId('capacity-name').focus();
+  empty.append(node('p','Adicione um grupo para ver o gráfico de capacidade.'),add);out.append(empty);return;
+ }
  const keys=rows.map(capacityKey);
  if(new Set(keys).size!==keys.length){
-  const alert=node('p','Há grupos com os mesmos dados. Se vieram de uma importação repetida, mantenha uma cópia. ','plan-state');
-  const dedupe=node('button','Manter uma cópia por grupo idêntico');
+  const alert=node('div',undefined,'ds-alert ds-alert--warn'),body=node('span',undefined,'cp-fix');
+  const dedupe=node('button','Manter uma cópia por grupo idêntico','ds-btn');
   dedupe.type='button';
   dedupe.onclick=()=>{
    const seen=new Set();
    project.capacity=rows.filter((row,i)=>{const key=keys[i];if(seen.has(key))return false;seen.add(key);return true;});
    renderCapacity();persist();
   };
-  alert.append(dedupe);out.append(alert);
+  body.append(node('span','Há grupos com os mesmos dados. Se vieram de uma importação repetida, mantenha uma cópia.'),dedupe);alert.append(body);out.append(alert);
  }
- function bar(parent,label,segments,max){
-  const line=node('div',undefined,'capacity-line'),track=node('div',undefined,'capacity-track');
+ /** Linha de barra: `parts` é o rótulo em partes; as marcadas como valor ([texto,true]) saem em mono. */
+ function bar(parent,parts,segments,max){
+  const line=node('div',undefined,'cp-line'),track=node('div',undefined,'ds-meter'),label=node('span',undefined,'cp-line__label');
   track.setAttribute('aria-hidden','true');
+  for(const [text,isValue] of parts)label.append(node('span',text,isValue?'ds-num':''));
   for(const [value,css] of segments){
-   const part=node('i',undefined,css);part.style.width=(max>0?value/max*100:0)+'%';track.append(part);
+   const part=node('span',undefined,'ds-meter__seg '+css);part.style.width=(max>0?value/max*100:0)+'%';track.append(part);
   }
-  line.append(node('span',label),track);parent.append(line);
+  line.append(label,track);parent.append(line);
  }
- const link=node('section',undefined,'capacity-link');
+ const link=node('div',undefined,'cp-block');
  link.append(node('h3','Composição do link de internet'));
- bar(link,'Demanda '+fmt(wan)+' Mb/s + reserva '+fmt(reserve)+' Mb/s',[[wan,'capacity-wan'],[reserve,'capacity-headroom']],total);
- const legend=node('div',undefined,'capacity-legend');
- for(const [label,css] of [['Internet','capacity-wan'],['Intranet','capacity-lan'],['Reserva','capacity-headroom']]){
-  const item=node('span');item.append(node('i',undefined,css),node('span',label));legend.append(item);
+ bar(link,[['Demanda '],[fmt(wan)+' Mb/s',1],[' + reserva '],[fmt(reserve)+' Mb/s',1]],[[wan,''],[reserve,'is-reserve']],total);
+ const legend=node('div',undefined,'cp-legend');
+ for(const [label,css] of [['Internet',''],['Intranet','is-neutral'],['Reserva','is-reserve']]){
+  const item=node('span');item.append(node('i',undefined,'cp-legend__sw ds-meter__seg '+css),node('span',label));legend.append(item);
  }
  link.append(legend);out.append(link);
  const max=Math.max(...calc.flatMap(row=>[row.wan,row.lan]));
- out.append(node('h3','Demanda por grupo'));
- out.append(node('p','Escala comum das barras: 0 a '+fmt(max)+' Mb/s. Cenário com picos simultâneos entre grupos.','plan-state'));
+ const groups=node('div',undefined,'cp-block');
+ groups.append(node('h3','Demanda por grupo'));
+ groups.append(node('p','Escala comum das barras: 0 a '+fmt(max)+' Mb/s. Cenário com picos simultâneos entre grupos.','ds-hint'));
+ const list=node('ul',undefined,'ds-rows');
  calc.forEach(({item,active,wan,lan},index)=>{
-  const card=node('article',undefined,'capacity-group'),heading=node('header');
-  const remove=node('button','Remover');remove.type='button';
+  const card=node('li',undefined,'ds-row'),heading=node('div',undefined,'ds-row__head');
+  const remove=node('button','Remover','ds-btn ds-btn--quiet');remove.type='button';
   remove.setAttribute('aria-label','Remover '+item.name);
   remove.onclick=()=>{rows.splice(index,1);renderCapacity();persist();};
-  heading.append(node('h3',item.name),remove);
-  card.append(heading,node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','plan-state'));
-  bar(card,'Internet · '+fmt(wan)+' Mb/s',[[wan,'capacity-wan']],max);
-  bar(card,'Intranet · '+fmt(lan)+' Mb/s',[[lan,'capacity-lan']],max);
-  out.append(card);
+  heading.append(node('h4',item.name,'ds-row__title'),remove);
+  card.append(heading,node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
+  const lines=node('div',undefined,'cp-lines');
+  bar(lines,[['Internet · '],[fmt(wan)+' Mb/s',1]],[[wan,'']],max);
+  bar(lines,[['Intranet · '],[fmt(lan)+' Mb/s',1]],[[lan,'is-neutral']],max);
+  card.append(lines);list.append(card);
  });
+ groups.append(list);out.append(groups);
 }
 byId('show-capacity').onclick=()=>openArea('capacity');
 byId('capacity-margin').oninput=renderCapacity;

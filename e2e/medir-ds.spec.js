@@ -207,8 +207,7 @@ for (const [w, h] of VIEWPORTS) {
       await expect(page.locator('#wk-plan svg')).toBeVisible();
       const usadas = await page.evaluate(() => {
         const lerToken = n => { const el = document.createElement('i'); el.style.color = 'var(' + n + ')'; document.body.append(el); const v = getComputedStyle(el).color; el.remove(); return v; };
-        const perm = ['--draw-wall', '--draw-dim', '--draw-guide', '--draw-grid', '--draw-door', '--ok-tint', '--draw-ap', '--accent-band', '--warn', '--warn-mark', '--ink-3', '--bg-canvas', '--bg-panel', '--ink', '--ink-2'].map(lerToken);
-        const aquecimento = ['rgb(244, 204, 94)', 'rgb(244, 155, 86)', 'rgb(220, 101, 85)']; // camada de cobertura Wi-Fi (wifi.js), fora do escopo do Medir
+        const perm = ['--draw-wall', '--draw-dim', '--draw-guide', '--draw-grid', '--draw-door', '--ok-tint', '--draw-ap', '--accent-band', '--warn', '--warn-mark', '--ink-3', '--bg-canvas', '--bg-panel', '--ink', '--ink-2', '--heat-0', '--heat-6', '--heat-12'].map(lerToken); // inclui a camada de cobertura Wi-Fi (wifi.js)
         const fora = [];
         for (const svg of document.querySelectorAll('#drawing svg, #elevation svg, #model svg, #wk-plan svg')) {
           for (const el of svg.querySelectorAll('[stroke], [fill]')) {
@@ -217,7 +216,7 @@ for (const [w, h] of VIEWPORTS) {
               if (!v || v === 'none' || v.startsWith('url(')) continue;
               const probe = document.createElement('i'); probe.style.color = v; document.body.append(probe);
               const cor = getComputedStyle(probe).color; probe.remove();
-              if (!perm.includes(cor) && !aquecimento.includes(cor)) fora.push(attr + '=' + v + ' em ' + svg.parentElement.id + ' <' + el.tagName + '>');
+              if (!perm.includes(cor)) fora.push(attr + '=' + v + ' em ' + svg.parentElement.id + ' <' + el.tagName + '>');
             }
           }
         }

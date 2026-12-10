@@ -61,7 +61,7 @@ export function croqui(saved, activeKey, draft = null, exporting = false) {
  drawing+=pixels.map((p,i)=>label(outward(p,18),'ABCD'[i])).join('');
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 266" role="img" aria-label="Croqui com as cotas do ambiente">'+drawing+'</svg>';
  if (exporting) return svg;
- return '<p class="plan-state">'+(points?'Contorno calculado pelas cotas':points===false?'Cotas incompatíveis. Confira as paredes e a diagonal.':'Croqui provisório · posições aproximadas até medir paredes e diagonal')+'</p>'+svg+
+ return '<p class="med-state">'+(points?'Contorno calculado pelas cotas':points===false?'Cotas incompatíveis. Confira as paredes e a diagonal.':'Croqui provisório · posições aproximadas até medir paredes e diagonal')+'</p>'+svg+
   (overflow?'<p>A posição ou a largura da porta ultrapassa a parede A–B.</p>':'')+
   '<div class="plan-details"><span>Distância até a porta <strong>'+(offset!==undefined?fmt(offset):'—')+'</strong></span><span>Abertura <strong>'+(door!==undefined?fmt(door):'—')+'</strong></span><span>Forro <strong>'+(m.height?fmt(m.height.metres):'—')+'</strong></span></div>';
 }
@@ -99,6 +99,6 @@ export function elevation(m, active, draft = null) {
  }
  const status=invalid?'Confira as dimensões da abertura e da parede.':
   wall===undefined || ceiling===undefined || !hasPosition || doorHeight===undefined?'Vista provisória · há dimensões pendentes.':'Vista em proporção às cotas registradas.';
- return '<p class="plan-state">'+status+'</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 270" role="img" aria-label="Vista frontal do piso, do forro e da abertura">'+drawing+'</svg>'+
+ return '<p class="med-state">'+status+'</p><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 270" role="img" aria-label="Vista frontal do piso, do forro e da abertura">'+drawing+'</svg>'+
   '<div class="plan-details"><span>Abertura <strong>'+(opening===undefined?'—':fmt(opening))+'</strong></span><span>Altura da porta <strong>'+(doorHeight===undefined?'—':fmt(doorHeight))+'</strong></span></div>';
 }

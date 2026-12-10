@@ -34,12 +34,12 @@
   #entry #measurement-feedback:empty { display: none; }
   #entry #value { min-height: calc(var(--control-h-touch) + var(--sp-1)); font-size: var(--fs-xl); }
   #entry #value::placeholder { font-size: var(--fs-lg); }
-  #entry .row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-2) 0 0; }
-  #entry .row .ds-btn { width: 100%; min-width: 0; padding-inline: var(--sp-2); line-height: var(--lh-tight); text-align: center; }
-  #entry .row > :first-child, #entry #save-anyway, #entry #reviewNow { grid-column: 1 / -1; }
-  #entry .row > :first-child { min-height: calc(var(--control-h-touch) + var(--sp-1)); font-size: var(--fs-lg); }
+  #entry .med-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); margin: var(--sp-2) 0 0; }
+  #entry .med-actions .ds-btn { width: 100%; min-width: 0; padding-inline: var(--sp-2); line-height: var(--lh-tight); text-align: center; }
+  #entry .med-actions > :first-child, #entry #save-anyway, #entry #reviewNow { grid-column: 1 / -1; }
+  #entry .med-actions > :first-child { min-height: calc(var(--control-h-touch) + var(--sp-1)); font-size: var(--fs-lg); }
   @media (max-width: 899px) {
-    #entry .row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
+    #entry .med-actions { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr); }
     #entry #reviewNow { grid-column: auto; }
   }
 
@@ -55,19 +55,20 @@
   .med-head h2 { margin: 0; }
   .med-progress { display: grid; gap: var(--sp-1); }
   .med-progress label { margin: 0; font-weight: var(--fw-regular); color: var(--ink-2); }
+  .med-drawing text, #model text { font-family: var(--ui); } /* o SVG exportado leva font-family próprio no atributo; na tela vale a fonte do DS */
   .med-drawing svg { display: block; width: 100%; height: clamp(170px, 26vw, 280px); }
-  .med-drawing .plan-state { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-3); }
+  .med-drawing .med-state { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-3); }
   .med-drawing .plan-details { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-6); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-sm); color: var(--ink-3); }
   .med-drawing .plan-details strong { display: block; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: var(--fs-md); font-weight: var(--fw-strong); color: var(--ink); }
-  .med-drawing > p:not(.plan-state) { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--err); font-weight: var(--fw-medium); }
+  .med-drawing > p:not(.med-state) { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--err); font-weight: var(--fw-medium); }
   .med-sheet .ds-disclosure { margin-top: var(--sp-2); }
 
   .med-3d { display: grid; gap: var(--sp-3); padding-bottom: var(--sp-3); }
-  #model.viewport-3d { border: 0; border-radius: var(--r-3); background: var(--bg-panel); }
-  #model.viewport-3d svg { max-height: min(60vh, 420px); }
-  #model.viewport-3d > p { margin: 0; padding: var(--sp-3) var(--sp-4) 0; font-size: var(--fs-sm); color: var(--ink-2); }
-  #model.viewport-3d > .ds-btn { margin: var(--sp-2) var(--sp-4) var(--sp-3); }
-  #model.viewport-3d small { display: block; padding: 0 var(--sp-4) var(--sp-3); }
+  #model.ds-viewport { border: 0; border-radius: var(--r-3); background: var(--bg-panel); }
+  #model.ds-viewport svg { display: block; width: 100%; height: auto; max-height: min(60vh, 420px); }
+  #model.ds-viewport > p { margin: 0; padding: var(--sp-3) var(--sp-4) 0; font-size: var(--fs-sm); color: var(--ink-2); }
+  #model.ds-viewport > .ds-btn { margin: var(--sp-2) var(--sp-4) var(--sp-3); }
+  #model.ds-viewport small { display: block; padding: 0 var(--sp-4) var(--sp-3); }
   .med-3d__help { margin: 0; }
   .med-3d__controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--sp-1) var(--sp-4); }
   .med-export { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }

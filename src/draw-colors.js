@@ -17,4 +17,7 @@ export const DRAW = {
  ink3: '#5a6472',      // --ink-3: texto auxiliar
  canvas: '#ffffff',    // --bg-canvas: fundo e halo do texto
  floor: '#f6f7f9',     // --bg-panel: piso no modelo 3D
+ heat0: '#e9bd5b',    // --heat-0: cobertura Wi-Fi, limiar
+ heat6: '#7ea7e0',    // --heat-6: +6 dB
+ heat12: '#2a62bd',   // --heat-12: +12 dB
 };

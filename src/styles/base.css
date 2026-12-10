@@ -25,6 +25,9 @@
   hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-4) 0; }
   button, input, select, textarea { font: inherit; color: inherit; margin: 0; }
 
+  /* O atributo hidden vale sobre qualquer display de componente (grid, flex). */
+  [hidden] { display: none !important; }
+
   /* Dados técnicos: valores, cotas, coordenadas. Largura fixa dos dígitos para alinhar colunas. */
   code, kbd, samp, .ds-num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
   .ds-num { font-size: .95em; }

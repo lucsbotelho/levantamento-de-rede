@@ -119,24 +119,19 @@
   .app-tol { max-width: 20rem; }
   #field-summary { font-weight: var(--fw-strong); color: var(--ink); }
   #field-list, #field-complete-list { display: grid; gap: var(--sp-2); }
-  /* Cartões do checklist (marcação gerada em checklist.js): superfície tonal, sem moldura; só a próxima ação do contexto é primária. */
-  .app-home__panel .capacity-group { margin: 0; padding: var(--sp-3); border: 0; border-radius: var(--r-3); background: var(--bg-panel); }
-  .app-home__panel .capacity-group > .row { justify-content: space-between; gap: var(--sp-2); margin: 0; }
-  .app-home__panel .capacity-group h3 { margin: 0; font-size: var(--fs-md); }
-  .app-home__panel .capacity-group button {
-    min-height: var(--control-h); padding: 0 var(--sp-3); border: 0; border-radius: var(--r-2); background: var(--bg-hover); color: var(--ink);
-    font-size: var(--fs-sm); font-weight: var(--fw-medium);
-  }
-  .app-home__panel .capacity-group button:hover:not(:disabled) { background: var(--bg-press); }
-  .app-home__panel .capacity-group button.primary { background: var(--bg-hover); color: var(--ink); }
-  .app-home__panel .capacity-group .view-details { margin: var(--sp-2) 0 0; padding: 0; border: 0; }
-  .app-home__panel .capacity-group .view-details > summary { min-height: var(--control-h); padding: 0; font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); }
-  .app-home__panel .capacity-group ul { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
-  .app-home__panel .capacity-group li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); }
-  .app-home__panel .capacity-group li > button { background: transparent; text-align: left; }
-  .app-home__panel .capacity-group li > button:hover:not(:disabled) { background: var(--bg-hover); }
-  .app-home__panel .capacity-group small { color: var(--ink-3); font-size: var(--fs-sm); }
-  .app-home__panel .capacity-group .field-note { margin: var(--sp-1) 0 0; }
+  /* Checklist (marcação gerada em checklist.js): cada ambiente é uma superfície tonal sem moldura; a lista de cotas usa botões do DS.
+     Só a próxima ação do contexto (o botão do Início) é primária. */
+  .app-chk { display: grid; gap: var(--sp-1); padding: var(--sp-3); border-radius: var(--r-3); background: var(--bg-panel); }
+  .app-chk__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2); }
+  .app-chk h3 { font-size: var(--fs-md); }
+  .app-chk .ds-btn { font-size: var(--fs-sm); }
+  .app-chk .ds-disclosure { border-top: 0; }
+  .app-chk .ds-disclosure > summary { font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); }
+  .app-chk__list { display: grid; gap: var(--sp-1); margin: 0; padding: 0; list-style: none; }
+  .app-chk__list li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--sp-2); }
+  .app-chk__list .ds-btn { justify-content: flex-start; text-align: left; }
+  .app-chk__list small { color: var(--ink-3); font-size: var(--fs-sm); }
+  .app-chk__note { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-2); white-space: pre-wrap; overflow-wrap: anywhere; }
   /* Celular: a faixa gasta pouca altura antes do conteúdo. O progresso quebra em até duas linhas, a descrição fica em uma
      (o mesmo texto aparece inteiro como instrução da etapa na medição) e a ação principal vem logo abaixo. */
   @media (max-width: 899px) {

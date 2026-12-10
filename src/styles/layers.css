@@ -1,4 +1,4 @@
-/* Ordem única das camadas do app, carregada antes de qualquer outro CSS (o Vite coloca o <style> embutido do index.html
-   depois dos <link>, então a declaração não pode ficar lá). Primeira declaração vence: legacy perde para o Design System
-   (tokens, base, components, layout) e as ferramentas (medir.css, pavimento.css) ganham do sistema. */
-@layer legacy, tokens, base, components, layout, tools;
+/* Ordem única das camadas do app, carregada antes de qualquer outro CSS (o Vite coloca os <link> na ordem do index.html).
+   Primeira declaração vence nas regras com !important; nas demais vence a última: as ferramentas (medir*.css, pavimento.css,
+   wifi.css, capacity.css) ficam acima do sistema (tokens, base, components, layout). Não há camada de sistema anterior. */
+@layer tokens, base, components, layout, tools;

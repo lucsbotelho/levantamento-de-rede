@@ -88,6 +88,8 @@ html.wk-open { overflow: hidden; }
 .wk .wk-passage__actions { display: grid; gap: var(--sp-2); }
 .wk .wk-passage__actions .ds-btn { width: 100%; }
 .wk .tape-guide svg { display: block; width: 100%; height: 100px; }
+.tape-stroke { stroke-dasharray: 1; stroke-dashoffset: 0; animation: extend-tape 1s ease-out both; }
+@keyframes extend-tape { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .tg-wall { stroke: var(--draw-guide); }
 .tg-tape { stroke: var(--draw-ap); }
 .tg-from { fill: var(--draw-wall); }

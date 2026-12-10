@@ -1,74 +1,6 @@
 <!doctype html>
 <html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Levantamento de Rede</title>
-<style>
-/* Ordem das camadas: src/styles/layers.css (legacy, tokens, base, components, layout, tools). */
-@layer legacy {
-:root {
-  color-scheme: light;
-  --ink: #173145;
-  --muted: #476274;
-  --paper: #fff;
-  --canvas: #edf3f4;
-  --line: #cad9dc;
-  --accent: #00665b;
-  --accent-soft: #eaf1fb;
-  --radius: 16px;
-}
-section { min-width: 0; background: var(--paper); border-radius: var(--radius); padding: clamp(15px,2.5vw,26px); border: 1px solid var(--line); }
-section h2 { margin: 0 0 8px; line-height: 1.2; }
-label:where(:not(.ds-field, .ds-label, .ds-check)) { display: block; font-weight: 650; margin: 12px 0; }
-/* Os controles do Design System (ds-*) não herdam nada deste bloco. */
-:is(input, select, textarea, button):where(:not(.ds-btn, .ds-input, .ds-select, .ds-check__box, .ds-range, .ds-list__item)) { font: inherit; color: var(--ink); padding: 9px 12px; border: 1px solid #8199a4; border-radius: 9px; }
-:is(input, select, textarea):where(:not(.ds-btn, .ds-input, .ds-select, .ds-check__box, .ds-range, .ds-list__item)) { width: 100%; background: white; min-height: 44px; margin-top: 5px; }
-button:where(:not(.ds-btn, .ds-input, .ds-select, .ds-check__box, .ds-range, .ds-list__item)) { min-height: 44px; cursor: pointer; background: white; font-weight: 650; }
-button:where(:not(.ds-btn, .ds-input, .ds-select, .ds-check__box, .ds-range, .ds-list__item)):hover:not(:disabled) { background: var(--bg-hover); color: var(--ink); }
-button.primary:where(:not(.ds-btn, .ds-input, .ds-select, .ds-check__box, .ds-range, .ds-list__item)) { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-button.primary:where(:not(.ds-btn, .ds-input, .ds-select, .ds-check__box, .ds-range, .ds-list__item)):hover:not(:disabled) { background: var(--accent-hover); color: var(--on-accent); }
-button:where(:not(.ds-btn, .ds-input, .ds-select, .ds-check__box, .ds-range, .ds-list__item)):disabled { opacity: .48; cursor: default; }
-[aria-invalid="true"] { border-color: #9a360c; background: #fff8f1; }
-.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; margin: 16px 0; }
-.viewport-3d { touch-action: none; cursor: grab; overflow: hidden; background: #f4f7fa; border: 1px solid var(--line); border-radius: 10px; }
-.viewport-3d:active { cursor: grabbing; }
-.viewport-3d svg { display: block; width: 100%; height: auto; }
-svg { width: 100%; height: 240px; }
-small, .plan-state { color: var(--muted); }
-.plan-state { margin: 8px 0; font-size: .875rem; }
-#ap-map svg { height: auto; touch-action: manipulation; }
-#guided-storage-error:empty, #status:empty, [hidden] { display: none !important; }
-fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 12px 16px; }
-@media (max-width: 740px) {
-  .grid { grid-template-columns: minmax(0,1fr); }
-}
-.capacity-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin:16px 0}.capacity-kpi,.capacity-group,.capacity-link{padding:14px;border:1px solid #cbd9e0;border-radius:10px;background:#f4f8fa}.capacity-kpi strong{display:block;font-size:1.45rem;color:#183347}.capacity-kpi small{display:block}.capacity-group{margin:12px 0}.capacity-group header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:0}.capacity-group h3{margin:0;overflow-wrap:anywhere}.capacity-line{margin:8px 0}.capacity-line span{display:block;font-size:.9rem}.capacity-track{height:11px;background:#dfe8ed;border-radius:8px;overflow:hidden;display:flex;margin-top:4px}.capacity-track i{display:block;height:100%;font-style:normal}.capacity-wan{background:#00786a}.capacity-lan{background:#365ea3}.capacity-headroom{background:repeating-linear-gradient(135deg,#e6a34a 0 4px,#ffd28a 4px 8px)}.capacity-legend{display:flex;gap:14px;flex-wrap:wrap}.capacity-legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px}
-#field-list .field-note{white-space:pre-wrap;overflow-wrap:anywhere}
-.tape-stroke { stroke-dasharray: 1; stroke-dashoffset: 0; animation: extend-tape 1s ease-out both; }
-@keyframes extend-tape { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .tape-stroke { animation: none; } }
-#field-list h3 { font-size: 1rem; margin: 0; }
-#field-list .capacity-group > .row { justify-content: space-between; gap: 10px; }
-}
-/* Compatibilidade temporária (subcamada de layout, acima de base): o reset de base.css zera margens que as áreas ainda
-   não migradas (Medir, Wi-Fi, Capacidade, Ligações) esperavam. Cada bloco da etapa 03 remove o trecho da sua área. */
-@layer layout.compat {
-  main button:where(:not(.ds-btn, .ds-list__item)) { font-weight: 650; }
-  main button.primary:where(:not(.ds-btn, .ds-list__item)) { color: var(--on-accent); }
-  main :is(input, select, textarea):where(:not(.ds-input, .ds-select, .ds-check__box, .ds-range)) { margin-top: 5px; }
-  main > :not(#room-views, #guided-launch) p { margin-block: 1em; }
-  main .plan-state { margin: 8px 0; }
-  main section h2 { margin: 0 0 8px; }
-  main h3 { margin-block: 1em; }
-  main .capacity-group h3 { margin: 0; }
-  @media (max-width: 899px) { main :is(input, select, textarea):where(:not(.ds-input, .ds-select, .ds-check__box, .ds-range)) { font-size: 16px; } }
-  /* Divulgações (summary) com alvo de toque de 44 px, na linha inteira; o marcador de lista vira um triângulo próprio. */
-  @media (pointer: coarse), (max-width: 899px) {
-    :is(main, .app-context) details:not(.ds-disclosure) > summary { display: flex; align-items: center; min-height: 44px; gap: 8px; cursor: pointer; }
-    :is(main, .app-context .capacity-group) details:not(.ds-disclosure) > summary::before { content: ""; flex: none; border-left: 6px solid currentColor; border-block: 4px solid transparent; }
-    :is(main, .app-context .capacity-group) details[open] > summary::before { transform: rotate(90deg); }
-  }
-}
-</style>
 <link rel="stylesheet" href="/src/styles/layers.css">
 <link rel="stylesheet" href="/src/styles/tokens.css">
 <link rel="stylesheet" href="/src/styles/base.css">
@@ -78,6 +10,8 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <link rel="stylesheet" href="/src/medir-page.css">
 <link rel="stylesheet" href="/src/medir.css">
 <link rel="stylesheet" href="/src/pavimento.css">
+<link rel="stylesheet" href="/src/wifi.css">
+<link rel="stylesheet" href="/src/capacity.css">
 <header class="app-top app-wrap">
 <h1 class="app-brand">Levantamento de Rede</h1>
 <nav class="app-nav ds-tabs" aria-label="Área de trabalho">
@@ -173,7 +107,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <div class="fl-sec fl-sec--note"><div class="ds-panel__head"><h3>Avisos</h3><span id="floor-state" class="ds-list__state"></span></div><div class="fl-sec__body"><div id="floor-note" class="ds-alert" role="status"></div></div></div>
 <div class="fl-sec fl-sec--props"><div class="ds-panel__head"><h3>Ambiente selecionado</h3></div><div class="fl-sec__body"><div id="floor-props"></div></div></div>
 <details class="ds-disclosure fl-disc fl-disc--3d" open><summary>Prévia 3D</summary>
-<div id="floor-model" class="viewport-3d"></div>
+<div id="floor-model" class="ds-viewport"></div>
 <p class="ds-hint">Arraste para girar e role para aproximar.</p>
 </details>
 <details class="ds-disclosure fl-disc"><summary>Ajustes da vista</summary>
@@ -183,7 +117,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <label class="ds-field"><span class="ds-label">Giro</span><input id="floor-z" class="ds-range" type="range" min="-180" max="180" value="-25"></label>
 </div>
 <label class="ds-check"><input id="floor-heat" class="ds-check__box" type="checkbox" checked>Mostrar cobertura Wi-Fi no piso</label>
-<p class="ds-hint" id="floor-heat-note">Estimativa por ambiente. Amarelo: limiar; laranja e vermelho: +6 e +12 dB.</p>
+<p class="ds-hint" id="floor-heat-note">Estimativa por ambiente. Âmbar: limiar; azul claro e azul: +6 e +12 dB.</p>
 <div><button id="floor-reset" class="ds-btn" type="button">Restaurar vista</button></div>
 </details>
 <details class="ds-disclosure fl-disc"><summary>Teste de sinal Wi-Fi</summary><fieldset class="fl-group fl-link"><legend>Orçamento de enlace</legend>
@@ -197,33 +131,58 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <div id="link-result" class="ds-alert" role="status"></div></fieldset></details>
 </aside>
 </div></section>
-<section id="capacity" hidden>
-<h2>Capacidade e internet</h2>
-<p>Cadastre grupos de uso por setor. Informe a quantidade de dispositivos, a simultaneidade de pico e a demanda média por dispositivo ativo.</p>
-<form id="capacity-form">
-<label>Setor ou perfil de uso<input id="capacity-name" required maxlength="120" placeholder="Ex. Internação · pacientes"></label>
-<label>Dispositivos<input id="capacity-count" type="number" min="1" max="100000" required></label>
-<label>Simultâneos no pico (%)<input id="capacity-peak" type="number" min="0" max="100" step="0.1" required></label>
-<label>Internet por dispositivo ativo (Mb/s)<input id="capacity-internet" type="number" min="0" max="10000" step="0.01" required></label>
-<label>Intranet por dispositivo ativo (Mb/s)<input id="capacity-intranet" type="number" min="0" max="10000" step="0.01" required></label>
-<button class="primary">Adicionar grupo</button></form>
-<label>Margem de internet (%)<input id="capacity-margin" type="number" min="0" max="300" step="1" value="25"></label>
-<div id="capacity-results" role="status"></div>
+<section id="capacity" class="cp ds-page" hidden>
+<header class="ds-page__head"><h2>Capacidade e internet</h2>
+<p>Cadastre grupos de uso por setor. Informe a quantidade de dispositivos, a simultaneidade de pico e a demanda média por dispositivo ativo.</p></header>
+<div class="ds-split">
+<div class="ds-split__main cp-main"><div id="capacity-results" role="status"></div></div>
+<div class="ds-split__side ds-panel ds-panel--groups">
+<form id="capacity-form" class="cp-form">
+<div class="ds-panel__head"><h3>Novo grupo</h3></div>
+<div class="ds-panel__sec">
+<label class="ds-field"><span class="ds-label">Setor ou perfil de uso</span><input id="capacity-name" class="ds-input" required maxlength="120" placeholder="Ex. Internação · pacientes"></label>
+<label class="ds-field"><span class="ds-label">Dispositivos</span><input id="capacity-count" class="ds-input ds-input--num" type="number" min="1" max="100000" required></label>
+<label class="ds-field"><span class="ds-label">Simultâneos no pico (%)</span><input id="capacity-peak" class="ds-input ds-input--num" type="number" min="0" max="100" step="0.1" required></label>
+<label class="ds-field"><span class="ds-label">Internet por dispositivo ativo (Mb/s)</span><input id="capacity-internet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
+<label class="ds-field"><span class="ds-label">Intranet por dispositivo ativo (Mb/s)</span><input id="capacity-intranet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
+<button class="ds-btn ds-btn--primary">Adicionar grupo</button>
+</div>
+</form>
+<div class="ds-panel__head"><h3>Reserva do link</h3></div>
+<div class="ds-panel__sec">
+<label class="ds-field"><span class="ds-label">Margem de internet (%)</span><input id="capacity-margin" class="ds-input ds-input--num" type="number" min="0" max="300" step="1" value="25"></label>
+</div>
+</div>
+</div>
 </section>
-<section id="wifi" hidden>
-<h2>Planejamento Wi-Fi</h2>
-<p>Selecione um ambiente com contorno calculado e toque na planta para marcar a posição do AP.</p>
-<div class="grid"><form id="ap-form">
-<label>Identificação e modelo do AP<input id="ap-name" required maxlength="120" placeholder="Ex. AP-01 · modelo do fabricante"></label>
-<label>Frequência central em GHz<input id="ap-frequency" type="number" min="2.4" max="7.125" step="0.001" value="5.18" required></label>
-<label>EIRP em dBm<input id="ap-eirp" type="number" min="-30" max="60" step="0.1" placeholder="Consulte a ficha técnica" required></label>
-<label>Sinal mínimo em dBm<input id="ap-target" type="number" min="-110" max="-20" step="0.1" value="-67" required></label>
-<label>Perda adicional estimada em dB<input id="ap-loss" type="number" min="0" max="80" step="0.1" value="0" required></label>
-<button id="ap-save" class="primary">Salvar AP</button> <button id="ap-remove" type="button">Remover AP</button>
-</form><div>
-<div id="ap-map"></div><p id="ap-summary" class="plan-state"></p>
-<p class="plan-state">Estimativa em espaço livre com margem fixa. Considere separadamente paredes, antena, cliente e medição no setor.</p>
-</div></div></section>
+<section id="wifi" class="wf ds-page" hidden>
+<header class="ds-page__head"><h2>Planejamento Wi-Fi</h2>
+<p>Selecione um ambiente com contorno calculado e toque na planta para marcar a posição do AP.</p></header>
+<div class="ds-split">
+<div class="ds-split__main wf-sheet" role="group" aria-label="Planta do ambiente">
+<div id="ap-map" class="wf-plan"></div>
+<div class="wf-sheet-f"><span class="wf-key"><i class="wf-sw wf-sw--0" aria-hidden="true"></i>Limiar</span><span class="wf-key"><i class="wf-sw wf-sw--6" aria-hidden="true"></i>+6 dB</span><span class="wf-key"><i class="wf-sw wf-sw--12" aria-hidden="true"></i>+12 dB</span><span class="wf-key"><i class="wf-ap" aria-hidden="true"></i>AP</span></div>
+</div>
+<div class="ds-split__side ds-panel ds-panel--groups">
+<form id="ap-form" class="wf-form">
+<div class="ds-panel__head"><h3>Access point</h3></div>
+<div class="ds-panel__sec">
+<label class="ds-field"><span class="ds-label">Identificação e modelo do AP</span><input id="ap-name" class="ds-input" required maxlength="120" placeholder="Ex. AP-01 · modelo do fabricante"></label>
+<label class="ds-field"><span class="ds-label">Frequência central em GHz</span><input id="ap-frequency" class="ds-input ds-input--num" type="number" min="2.4" max="7.125" step="0.001" value="5.18" required></label>
+<label class="ds-field"><span class="ds-label">EIRP em dBm</span><input id="ap-eirp" class="ds-input ds-input--num" type="number" min="-30" max="60" step="0.1" placeholder="Consulte a ficha técnica" required></label>
+<label class="ds-field"><span class="ds-label">Sinal mínimo em dBm</span><input id="ap-target" class="ds-input ds-input--num" type="number" min="-110" max="-20" step="0.1" value="-67" required></label>
+<label class="ds-field"><span class="ds-label">Perda adicional estimada em dB</span><input id="ap-loss" class="ds-input ds-input--num" type="number" min="0" max="80" step="0.1" value="0" required></label>
+<div class="wf-actions"><button id="ap-save" class="ds-btn ds-btn--primary">Salvar AP</button><button id="ap-remove" type="button" class="ds-btn ds-btn--danger">Remover AP</button></div>
+</div>
+</form>
+<div class="ds-panel__head"><h3>Cobertura estimada</h3></div>
+<div class="ds-panel__sec">
+<p id="ap-summary" class="ds-alert"></p>
+<p class="ds-hint">Estimativa em espaço livre com margem fixa. Considere separadamente paredes, antena, cliente e medição no setor.</p>
+</div>
+</div>
+</div>
+</section>
 <section id="distances" class="dist" hidden>
 <h2>Ligações entre ambientes</h2>
 <p class="dist-intro">Cada distância medida entre as portas de dois ambientes posiciona os ambientes no corredor.</p>
@@ -242,7 +201,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <div class="ds-cluster"><button id="distance-save" class="ds-btn ds-btn--primary">Salvar ligação</button><button id="distance-cancel" class="ds-btn" type="button">Cancelar</button></div>
 </form>
 </section>
-<div id="room-views" class="med-views"><div id="wizard-home" class="med-zone"><div id="wizard" class="med-wizard"></div></div><div class="med-zone med-sheet"><div class="med-head"><h2>Croqui do ambiente</h2><div class="med-progress"><label id="progress-label" class="ds-label" for="progress"></label><progress id="progress" class="ds-progress" max="9"></progress></div></div><div id="drawing" class="med-drawing"></div><details class="ds-disclosure"><summary>Vista frontal</summary><div id="elevation" class="med-drawing"></div></details><details class="ds-disclosure"><summary>Vista 3D do ambiente</summary><div class="med-3d"><div id="model" class="viewport-3d"></div>
+<div id="room-views" class="med-views"><div id="wizard-home" class="med-zone"><div id="wizard" class="med-wizard"></div></div><div class="med-zone med-sheet"><div class="med-head"><h2>Croqui do ambiente</h2><div class="med-progress"><label id="progress-label" class="ds-label" for="progress"></label><progress id="progress" class="ds-progress" max="9"></progress></div></div><div id="drawing" class="med-drawing"></div><details class="ds-disclosure"><summary>Vista frontal</summary><div id="elevation" class="med-drawing"></div></details><details class="ds-disclosure"><summary>Vista 3D do ambiente</summary><div class="med-3d"><div id="model" class="ds-viewport"></div>
 <p class="med-3d__help ds-hint">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p>
 <div class="med-3d__controls">
 <label class="ds-field"><span class="ds-label">Eixo X · inclinação</span><input id="angle-x" class="ds-range" type="range" min="-180" max="180" value="29"></label>

@@ -103,6 +103,11 @@
     --draw-door: var(--ok);
     --draw-ap: var(--accent);
     --draw-select: var(--accent-tint);
+    /* Cobertura Wi-Fi (camada de calor), do contorno ao centro: limiar, +6 dB, +12 dB. Âmbar para o limite do alcance (marginal),
+       azul para o sinal com folga: a ordem também é de luminância decrescente, então se lê em tons de cinza; a legenda em texto continua obrigatória. */
+    --heat-0: #e9bd5b;
+    --heat-6: #7ea7e0;
+    --heat-12: #2a62bd;
     --draw-fs: 13px;          /* texto de cota */
     --draw-fs-label: 12px;    /* rótulo, nunca menor */
   }
