@@ -20,4 +20,5 @@ export const DRAW = {
  heat0: '#e9bd5b',    // --heat-0: cobertura Wi-Fi, limiar
  heat6: '#7ea7e0',    // --heat-6: +6 dB
  heat12: '#2a62bd',   // --heat-12: +12 dB
+ heatEdge: '#14181f', // --heat-edge: contorno dos anéis (=ink); é ele que separa anéis vizinhos
 };

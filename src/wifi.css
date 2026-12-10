@@ -12,8 +12,8 @@
   /* Legenda da cobertura: do contorno ao centro; o texto do resumo repete a mesma informação por extenso. */
   .wf-sheet-f { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); min-height: var(--control-h); padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--ink-2); }
   .wf-key { display: inline-flex; align-items: center; gap: var(--sp-2); }
-  .wf-sw { display: inline-block; width: 14px; height: 14px; border-radius: var(--r-1); }
-  .wf-sw--0 { background: var(--heat-0); }
+  .wf-sw { display: inline-block; box-sizing: border-box; width: 14px; height: 14px; border-radius: var(--r-1); border: 1px solid var(--heat-edge); }
+  .wf-sw--0 { background: var(--heat-0); border-style: dashed; }
   .wf-sw--6 { background: var(--heat-6); }
   .wf-sw--12 { background: var(--heat-12); }
   .wf-ap { display: inline-block; box-sizing: border-box; width: 12px; height: 12px; border: 2.5px solid var(--draw-wall); border-radius: 50%; background: var(--bg-canvas); } /* marca circular, igual ao AP desenhado */

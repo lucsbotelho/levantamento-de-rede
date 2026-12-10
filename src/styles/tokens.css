@@ -108,6 +108,7 @@
     --heat-0: #e9bd5b;
     --heat-6: #7ea7e0;
     --heat-12: #2a62bd;
+    --heat-edge: var(--ink); /* contorno de cada anel: separa anéis vizinhos (contraste 3,0 a 10,1:1 com os preenchimentos); o limiar é tracejado */
     --draw-fs: 13px;          /* texto de cota */
     --draw-fs-label: 12px;    /* rótulo, nunca menor */
   }

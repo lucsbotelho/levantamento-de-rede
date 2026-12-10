@@ -1,0 +1,625 @@
+{
+  "version": 1,
+  "rooms": [
+    {
+      "name": "Quarto 101",
+      "measurements": {
+        "ab": {
+          "metres": 4.2,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4.8,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 4.2,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4.8,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.378,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.5,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.1,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.7,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      }
+    },
+    {
+      "name": "Quarto 102",
+      "measurements": {
+        "ab": {
+          "metres": 4.2,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4.8,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 4.2,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4.8,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.378,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.5,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.1,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.7,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-ALA-01 · Quartos 101-103",
+        "frequency": 5.18,
+        "eirp": 17,
+        "target": -67,
+        "loss": 22.5,
+        "x": 0.5,
+        "y": 0.55
+      }
+    },
+    {
+      "name": "Quarto 103 · isolamento",
+      "measurements": {
+        "ab": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4.8,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 5,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4.8,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.931,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.6,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.2,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.8,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      }
+    },
+    {
+      "name": "Quarto 104",
+      "measurements": {
+        "ab": {
+          "metres": 4.2,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4.5,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 4.2,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4.5,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.155,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.5,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.1,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.7,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      }
+    },
+    {
+      "name": "Quarto 105",
+      "measurements": {
+        "ab": {
+          "metres": 4.2,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4.5,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 4.2,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4.5,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.155,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.5,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.1,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.7,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-ALA-02 · Quartos 104-106",
+        "frequency": 5.5,
+        "eirp": 17,
+        "target": -67,
+        "loss": 24.7,
+        "x": 0.45,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "Quarto 106 · semi-intensivo",
+      "measurements": {
+        "ab": {
+          "metres": 5.4,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4.5,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 5.4,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4.5,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 7.029,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.7,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.3,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.8,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-ALA-03 · Semi-intensivo 6 GHz",
+        "frequency": 5.975,
+        "eirp": 15,
+        "target": -65,
+        "loss": 15.8,
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "Posto de enfermagem",
+      "measurements": {
+        "ab": {
+          "metres": 5.2,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 5.2,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 6.56,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.8,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1.4,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 3,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-POSTO · Enfermagem",
+        "frequency": 5.18,
+        "eirp": 20,
+        "target": -65,
+        "loss": 21.4,
+        "x": 0.4,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "Sala de medicação",
+      "measurements": {
+        "ab": {
+          "metres": 3.6,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 3.6,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 5.381,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.5,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 1,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.6,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-MED · Medicação 2,4 GHz",
+        "frequency": 2.437,
+        "eirp": 14,
+        "target": -70,
+        "loss": 34.3,
+        "x": 0.55,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "Sala administrativa",
+      "measurements": {
+        "ab": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 3.6,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 4,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 3.6,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 5.381,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 0.5,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 0.9,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.8,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.1,
+          "method": "trena"
+        }
+      },
+      "ap": {
+        "name": "AP-ADM · Administrativo",
+        "frequency": 5.745,
+        "eirp": 18,
+        "target": -68,
+        "loss": 25.3,
+        "x": 0.5,
+        "y": 0.5
+      }
+    },
+    {
+      "name": "Depósito",
+      "measurements": {
+        "ab": {
+          "metres": 3,
+          "method": "trena"
+        },
+        "bc": {
+          "metres": 3.6,
+          "method": "trena"
+        },
+        "cd": {
+          "metres": 3,
+          "method": "trena"
+        },
+        "da": {
+          "metres": 3.6,
+          "method": "trena"
+        },
+        "ac": {
+          "metres": 4.686,
+          "method": "trena"
+        },
+        "offset": {
+          "metres": 2.4,
+          "method": "trena"
+        },
+        "door": {
+          "metres": 0.9,
+          "method": "trena"
+        },
+        "height": {
+          "metres": 2.5,
+          "method": "trena"
+        },
+        "doorHeight": {
+          "metres": 2.7,
+          "method": "trena"
+        }
+      },
+      "notes": "Cotas da porta e do forro marcadas para revisão: conferir com a trena antes de posicionar no corredor."
+    }
+  ],
+  "distances": [
+    {
+      "from": 6,
+      "to": 7,
+      "start": "Centro da porta do posto",
+      "end": "Centro da porta da medicação",
+      "kind": "percurso",
+      "metres": 6.8
+    },
+    {
+      "from": 6,
+      "to": 8,
+      "start": "Centro da porta do posto",
+      "end": "Centro da porta da administração",
+      "kind": "reta",
+      "metres": 4.1
+    },
+    {
+      "from": 7,
+      "to": 9,
+      "start": "Centro da porta da medicação",
+      "end": "Centro da porta do depósito",
+      "kind": "percurso",
+      "metres": 7.3
+    },
+    {
+      "from": 0,
+      "to": 3,
+      "start": "Centro da porta do Quarto 101",
+      "end": "Centro da porta do Quarto 104",
+      "kind": "reta",
+      "metres": 2.9
+    },
+    {
+      "from": 2,
+      "to": 5,
+      "start": "Centro da porta do Quarto 103",
+      "end": "Centro da porta do Quarto 106",
+      "kind": "percurso",
+      "metres": 3.4
+    },
+    {
+      "from": 1,
+      "to": 6,
+      "start": "Centro da porta do Quarto 102",
+      "end": "Centro da porta do posto",
+      "kind": "percurso",
+      "metres": 18.5
+    }
+  ],
+  "corridors": [
+    {
+      "name": "Corredor A · Internação",
+      "width": 2.4,
+      "height": 2.8,
+      "rooms": [
+        {
+          "room": 0,
+          "side": -1,
+          "at": 1.05
+        },
+        {
+          "room": 1,
+          "side": -1,
+          "at": 5.4
+        },
+        {
+          "room": 2,
+          "side": -1,
+          "at": 9.9
+        },
+        {
+          "room": 3,
+          "side": 1,
+          "at": 3.15
+        },
+        {
+          "room": 4,
+          "side": 1,
+          "at": 7.5
+        },
+        {
+          "room": 5,
+          "side": 1,
+          "at": 12.75
+        }
+      ]
+    },
+    {
+      "name": "Corredor B · Apoio assistencial",
+      "width": 2,
+      "height": 2.8,
+      "rooms": [
+        {
+          "room": 6,
+          "side": -1,
+          "at": 1.5
+        },
+        {
+          "room": 7,
+          "side": -1,
+          "at": 6.35
+        },
+        {
+          "room": 8,
+          "side": 1,
+          "at": 3.05
+        }
+      ]
+    }
+  ],
+  "capacity": [
+    {
+      "name": "Computadores administrativos",
+      "count": 18,
+      "peak": 60,
+      "internet": 1.5,
+      "intranet": 3
+    },
+    {
+      "name": "Dispositivos assistenciais (monitores, bombas)",
+      "count": 44,
+      "peak": 90,
+      "internet": 0,
+      "intranet": 0.25
+    },
+    {
+      "name": "Tablets de medicação",
+      "count": 12,
+      "peak": 70,
+      "internet": 1.2,
+      "intranet": 1.5
+    },
+    {
+      "name": "Celulares de colaboradores",
+      "count": 38,
+      "peak": 55,
+      "internet": 2.5,
+      "intranet": 0.4
+    },
+    {
+      "name": "Dispositivos de pacientes",
+      "count": 12,
+      "peak": 65,
+      "internet": 4,
+      "intranet": 0
+    },
+    {
+      "name": "Dispositivos de acompanhantes",
+      "count": 12,
+      "peak": 50,
+      "internet": 3.5,
+      "intranet": 0
+    }
+  ]
+}

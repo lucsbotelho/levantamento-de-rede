@@ -781,8 +781,8 @@ function renderAP() {
  const ap=readAP();
  const configured=validAP(ap);
  const x=420*ap.x,y=260*ap.y;
- const circle=(r,fill)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>';
- const heat=configured ? [0,6,12].map((margin,i)=>circle(radiusFor(ap,margin)*scale,[DRAW.heat0,DRAW.heat6,DRAW.heat12][i])).join('') : '';
+ const circle=(r,fill,dash)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'" stroke="'+DRAW.heatEdge+'" stroke-width="'+(dash?1.25:1)+'" vector-effect="non-scaling-stroke"'+(dash?' stroke-dasharray="5 3"':'')+'/>';
+ const heat=configured ? [0,6,12].map((margin,i)=>circle(radiusFor(ap,margin)*scale,[DRAW.heat0,DRAW.heat6,DRAW.heat12][i],margin===0)).join('') : '';
  map.innerHTML='<svg viewBox="0 0 420 260" role="img" aria-label="Planta com posição do AP e estimativa de cobertura">'+
   '<defs><clipPath id="coverage-room"><polygon points="'+polygon+'"/></clipPath></defs>'+
   '<polygon points="'+polygon+'" fill="'+DRAW.floor+'" stroke="'+DRAW.wall+'" stroke-width="2"/>'+
