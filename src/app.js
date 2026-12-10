@@ -1632,14 +1632,14 @@ function renderCapacity(){
   if(content!==undefined)element.textContent=content;
   return element;
  };
- const stats=node('dl',undefined,'ds-stats');
- for(const [label,value,detail] of [
-  ['Dispositivos no pico',fmt(active),fmt(rows.reduce((n,i)=>n+i.count,0))+' cadastrados'],
+ const stats=node('dl',undefined,'ds-stats cp-stats');
+ for(const [label,value,detail,main] of [
+  ['Internet com margem',marginValid?fmt(total)+' Mb/s':'—',marginValid?'Margem de '+fmt(margin)+'%':'Informe de 0 a 300%',true],
   ['Internet no pico',fmt(wan)+' Mb/s','Tráfego externo'],
   ['Intranet no pico',fmt(lan)+' Mb/s','Tráfego interno'],
-  ['Internet com margem',marginValid?fmt(total)+' Mb/s':'—',marginValid?'Margem de '+fmt(margin)+'%':'Informe de 0 a 300%']
+  ['Dispositivos no pico',fmt(active),fmt(rows.reduce((n,i)=>n+i.count,0))+' cadastrados']
  ]){
-  const stat=node('div',undefined,'ds-stat');
+  const stat=node('div',undefined,'ds-stat'+(main?' cp-stat--main':''));
   stat.append(node('dt',label),node('dd',value,'ds-stat__v ds-num'),node('dd',detail,'ds-stat__d'));stats.append(stat);
  }
  out.append(stats);
@@ -1682,19 +1682,25 @@ function renderCapacity(){
  const max=Math.max(...calc.flatMap(row=>[row.wan,row.lan]));
  const groups=node('div',undefined,'cp-block');
  groups.append(node('h3','Demanda por grupo'));
- groups.append(node('p','Escala comum das barras: 0 a '+fmt(max)+' Mb/s. Cenário com picos simultâneos entre grupos.','ds-hint'));
- const list=node('ul',undefined,'ds-rows');
- calc.forEach(({item,active,wan,lan},index)=>{
-  const card=node('li',undefined,'ds-row'),heading=node('div',undefined,'ds-row__head');
+ groups.append(node('p','Escala comum das barras: 0 a '+fmt(max)+' Mb/s. Cenário com picos simultâneos entre grupos. Ordem visual: maior demanda de internet primeiro.','ds-hint'));
+ const list=node('ul',undefined,'ds-rows cp-groups');
+ const heads=node('li',undefined,'cp-group cp-group--head');heads.setAttribute('aria-hidden','true');
+ heads.append(node('span','Grupo'),node('span','Internet'),node('span','Intranet'),node('span'));list.append(heads);
+ /** Célula de demanda: rótulo (visível só no celular, onde não há cabeçalho de coluna), valor em mono e barra fina. */
+ const cell=(label,value,css)=>{
+  const box=node('div',undefined,'cp-cell'),text=node('span',undefined,'cp-cell__t');
+  text.append(node('span',label+' · ','cp-cell__k'),node('span',fmt(value)+' Mb/s','ds-num'));
+  const track=node('div',undefined,'ds-meter cp-cell__bar'),seg=node('span',undefined,'ds-meter__seg '+css);
+  track.setAttribute('aria-hidden','true');seg.style.width=(max>0?value/max*100:0)+'%';track.append(seg);
+  box.append(text,track);return box;
+ };
+ calc.map((row,index)=>({...row,index})).sort((x,y)=>y.wan-x.wan||y.lan-x.lan||x.index-y.index).forEach(({item,active,wan,lan,index})=>{
+  const card=node('li',undefined,'cp-group'),name=node('div',undefined,'cp-group__name');
   const remove=node('button','Remover','ds-btn ds-btn--quiet');remove.type='button';
   remove.setAttribute('aria-label','Remover '+item.name);
   remove.onclick=()=>{rows.splice(index,1);renderCapacity();persist();};
-  heading.append(node('h4',item.name,'ds-row__title'),remove);
-  card.append(heading,node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
-  const lines=node('div',undefined,'cp-lines');
-  bar(lines,[['Internet · '],[fmt(wan)+' Mb/s',1]],[[wan,'']],max);
-  bar(lines,[['Intranet · '],[fmt(lan)+' Mb/s',1]],[[lan,'is-neutral']],max);
-  card.append(lines);list.append(card);
+  name.append(node('h4',item.name,'ds-row__title'),node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
+  card.append(name,cell('Internet',wan,''),cell('Intranet',lan,'is-neutral'),remove);list.append(card);
  });
  groups.append(list);out.append(groups);
 }

@@ -141,10 +141,13 @@
 <div class="ds-panel__head"><h3>Novo grupo</h3></div>
 <div class="ds-panel__sec">
 <label class="ds-field"><span class="ds-label">Setor ou perfil de uso</span><input id="capacity-name" class="ds-input" required maxlength="120" placeholder="Ex. Internação · pacientes"></label>
+<div class="cp-form__grid">
 <label class="ds-field"><span class="ds-label">Dispositivos</span><input id="capacity-count" class="ds-input ds-input--num" type="number" min="1" max="100000" required></label>
 <label class="ds-field"><span class="ds-label">Simultâneos no pico (%)</span><input id="capacity-peak" class="ds-input ds-input--num" type="number" min="0" max="100" step="0.1" required></label>
-<label class="ds-field"><span class="ds-label">Internet por dispositivo ativo (Mb/s)</span><input id="capacity-internet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
-<label class="ds-field"><span class="ds-label">Intranet por dispositivo ativo (Mb/s)</span><input id="capacity-intranet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
+<label class="ds-field"><span class="ds-label">Internet (Mb/s)</span><input id="capacity-internet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
+<label class="ds-field"><span class="ds-label">Intranet (Mb/s)</span><input id="capacity-intranet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
+</div>
+<p class="ds-hint">Internet e Intranet: demanda média por dispositivo ativo.</p>
 <button class="ds-btn ds-btn--primary">Adicionar grupo</button>
 </div>
 </form>

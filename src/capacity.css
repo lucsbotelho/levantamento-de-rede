@@ -1,4 +1,4 @@
-/* Capacidade: resultados à esquerda (indicadores, composição do link, demanda por grupo) e o painel de cadastro à direita.
+/* Capacidade: resultados à esquerda (indicador principal, composição do link, demanda por grupo em linhas compactas) e o painel de cadastro à direita.
    Só tokens e componentes do Design System (src/styles): ds-stats, ds-meter, ds-rows, ds-empty, ds-alert. */
 @layer tools {
   .cp-main { padding: var(--sp-4); }
@@ -7,11 +7,44 @@
   .cp-block h3 { font-size: var(--fs-md); }
   .cp-line { display: grid; gap: var(--sp-1); }
   .cp-line__label { font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
-  .cp-lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--sp-2) var(--sp-6); }
   .cp-legend { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-xs); color: var(--ink-2); }
   .cp-legend > span { display: inline-flex; align-items: center; gap: var(--sp-2); }
   .cp-legend__sw { width: 14px; height: 14px; border-radius: var(--r-1); }
   .cp-fix { display: grid; justify-items: start; gap: var(--sp-2); }
   #capacity-results .ds-empty .ds-btn { margin-top: var(--sp-1); }
+
+  /* Indicador principal (internet com margem) em linha própria; os três de apoio abaixo, em grade. */
+  .cp-stat--main { grid-column: 1 / -1; padding-bottom: var(--sp-3); border-bottom: 1px solid var(--line); }
+  .cp-stat--main dt { color: var(--ink-2); font-weight: var(--fw-strong); }
+  .cp-stat--main .ds-stat__v { font-size: 28px; color: var(--accent); }
+  .cp-stat--main .ds-stat__d { font-size: var(--fs-sm); }
+  .cp-stats .ds-stat:not(.cp-stat--main) .ds-stat__v { font-size: var(--fs-lg); }
+  .cp-stats { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
+
+  /* Grupos: uma linha por grupo, colunas alinhadas (grupo, internet, intranet, ação); barras finas na escala comum. */
+  .cp-group { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--sp-2) var(--sp-3); align-items: center; padding: var(--sp-2) 0; border-top: 1px solid var(--line); }
+  .cp-group--head { display: none; }
+  .cp-group__name { grid-area: 1 / 1 / 2 / 3; padding-right: 5.5rem; min-width: 0; display: grid; gap: 2px; }
+  .cp-group > .ds-btn { grid-area: 1 / 2; justify-self: end; }
+  .cp-cell:nth-of-type(2) { grid-column: 1; }
+  .cp-cell:nth-of-type(3) { grid-column: 2; }
+  .cp-cell { display: grid; gap: var(--sp-1); min-width: 0; }
+  .cp-cell__t { font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
+  .cp-cell__bar { height: 6px; }
+  .cp-group .ds-row__title { font-size: var(--fs-md); }
+  @media (min-width: 640px) {
+    .cp-group { grid-template-columns: minmax(10rem, 1.3fr) minmax(7rem, 1fr) minmax(7rem, 1fr) 5.5rem; }
+    .cp-group--head { display: grid; padding: var(--sp-1) 0; font-size: var(--fs-xs); color: var(--ink-3); border-top: 0; border-bottom: 1px solid var(--line-strong); }
+    .cp-group--head > span:nth-child(n+2) { grid-column: auto; }
+    .cp-group > .ds-btn { grid-area: auto; justify-self: stretch; }
+    .cp-cell:nth-of-type(n) { grid-column: auto; }
+    .cp-group__name { grid-area: auto; padding-right: 0; }
+    .cp-cell__k { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .cp-cell__t { text-align: right; }
+    .cp-group--head > span:nth-child(2), .cp-group--head > span:nth-child(3) { text-align: right; }
+  }
   @media (min-width: 900px) { .cp-main { padding: var(--sp-5); } }
+
+  /* Formulário: quatro números em duas colunas. */
+  .cp-form__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2) var(--sp-3); align-items: end; }
 }
