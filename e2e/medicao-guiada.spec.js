@@ -278,7 +278,9 @@ test.describe('escala da prancheta', () => {
     await expect(dialog.getByText('Etapa 6 de 9')).toBeVisible();
     const croqui = dialog.getByRole('img', {name: /^Croqui de Sala Escala/});
 
+    // O ResizeObserver troca o SVG: se o resolvido já saiu da página, devolve null e quem chama mede de novo.
     const medir = () => croqui.evaluate(svg => {
+      if (!svg.isConnected) return null;
       const host = svg.parentElement;
       const celula = Number(svg.querySelector('pattern').getAttribute('width'));
       // O tamanho da grade é dito no cabeçalho da prancheta ("Planta do ambiente · grade de N m"), fora do SVG.
@@ -303,9 +305,10 @@ test.describe('escala da prancheta', () => {
       // A prancheta é refeita pelo ResizeObserver: espera até o SVG casar com o espaço atual.
       await expect.poll(async () => {
         const m = await medir();
-        return Math.abs(m.svgW - m.hostW) < 1.5 && m.k > 0 && Math.abs(m.barPx - m.barMetros * m.k) < 0.6 && Math.abs(m.ab - 4 * m.k) < 0.6;
+        return m !== null && Math.abs(m.svgW - m.hostW) < 1.5 && m.k > 0 && Math.abs(m.barPx - m.barMetros * m.k) < 0.6 && Math.abs(m.ab - 4 * m.k) < 0.6;
       }, {message: 'escala consistente em ' + largura + '×' + altura}).toBe(true);
-      const m = await medir();
+      let m = null;
+      await expect.poll(async () => (m = await medir()) !== null, {message: 'prancheta presente em ' + largura + '×' + altura}).toBe(true);
       expect(m.barMetros, 'a barra é rotulada em metros').toBeGreaterThan(0);
       expect(Math.abs(m.renderScale - 1), 'o SVG é desenhado 1:1 em px').toBeLessThan(0.01);
       expect(m.rolagemPagina, 'rolagem horizontal da página em ' + largura + '×' + altura).toBeLessThanOrEqual(0);
