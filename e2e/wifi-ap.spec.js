@@ -122,6 +122,16 @@ test.describe('Capacidade: campos decimais', () => {
     await expect(page.getByText('Informe de 0 a 300%')).toBeVisible();
   });
 
+  test('remover grupo pede confirmação: cancelar preserva, confirmar remove', async ({page}) => {
+    const antes = (await exportado(page)).capacity.length;
+    page.once('dialog', d => d.dismiss());
+    await page.getByRole('button', {name: /^Remover Celulares/}).click();
+    expect((await exportado(page)).capacity.length).toBe(antes);
+    page.once('dialog', d => { expect(d.message()).toContain('Celulares de colaboradores'); d.accept(); });
+    await page.getByRole('button', {name: /^Remover Celulares/}).click();
+    expect((await exportado(page)).capacity.length).toBe(antes - 1);
+  });
+
   test('valores negativos ou fora da faixa não criam grupo', async ({page}) => {
     const antes = (await exportado(page)).capacity.length;
     await page.locator('#capacity-name').fill('Inválido');

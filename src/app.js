@@ -1749,7 +1749,7 @@ function renderCapacity(){
   const card=node('li',undefined,'cp-group'),name=node('div',undefined,'cp-group__name');
   const remove=node('button','Remover','ds-btn ds-btn--quiet');remove.type='button';
   remove.setAttribute('aria-label','Remover '+item.name);
-  remove.onclick=()=>{rows.splice(index,1);renderCapacity();persist();};
+  remove.onclick=()=>{if(!confirm('Remover o grupo "'+item.name+'"? Não dá para desfazer.'))return;rows.splice(index,1);renderCapacity();persist();};
   name.append(node('h4',item.name,'ds-row__title'),node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
   card.append(name,cell('Internet',wan,''),cell('Intranet',lan,'is-neutral'),remove);list.append(card);
  });
