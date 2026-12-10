@@ -70,7 +70,7 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Armadilha descoberta:** o subagente carrega a definição do **checkout principal**, não a da worktree; uma mudança no agente só vale depois do merge e de atualizar o checkout. Confirme pelo `systemCharCount` do `prefix.json` do subagente (em `~/.claude/projects/<projeto>/<sessão>/subagents/`): vale 1754 + caracteres do corpo da definição (4030 na versão atual, ou seja, 5784).
 - **Limite:** teste de comportamento com uma única execução. Novas correções do agente partem de problemas concretos vistos no desenvolvimento real, não de hipóteses. Os seis achados visuais do Impeccable seguem abertos e as demos, intocadas. Registros brutos da validação ficam fora do repositório, na pasta local de notas das sessões.
 
-## 7. Medida como o usuário fala (RF-06)
+## 7b. Medida como o usuário fala (RF-06)
 
 - **Decisão:** os campos de medida aceitam `2,40`, `2.40`, `2,4 m`, `240 cm`, `2m40` e `2 m 40`. Quando a forma digitada não é um número simples, a tela confirma "Lido como 2,4 m." antes de salvar.
 - **Como:** `parseMeasure` (em `project.ts`, pura e testada); `previewMeasurement` passou a usá-la e mantém os limites (acima de 0, até 1000 m; deslocamento pode ser 0). Todos os campos já passavam por `previewMeasurement`, então nenhum outro código mudou.
@@ -107,7 +107,7 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Feito por:** o `frontend-specialist`; verificação minha no navegador.
 - **Validação:** 11 testes novos: `stepStatus` (vazio, medido sem corredor, posicionado, posição nula, a revisar, parcial, AP, capacidade, exemplo) e `nav.test.js`, que lê o `index.html` e garante a ordem dos botões, a ausência de `show-field` e de `<section id="field">` e os ids do Checklist dentro do Início. No navegador: a 375 px a barra vira grade 2×2 e a 1280 px, 4 colunas, sem rolagem horizontal; contraste do estado 6,9:1 (ativo) e 11,2:1; lista, tolerância (45 cm recusado, 5 cm salvo), CSV (3 linhas "Revisar") e revisão de cota por diálogo funcionando; a navegação mostra só a área escolhida.
 - **Fora do escopo:** o RF-03 (oferecer "Medir o próximo ambiente" ao concluir um ambiente).
-- **Atenção:** este documento tem dois itens "7" (infraestrutura de agentes, de outra sessão, e RF-06). Não foram renumerados para não quebrar as referências cruzadas; o RF-06 é o "7" de medida.
+- **Numeração:** a decisão sobre medida (RF-06) é a **7b**, para não colidir com a **7** (infraestrutura de agentes), que o `CLAUDE.md` cita.
 
 ## Como proteger uma funcionalidade validada
 
