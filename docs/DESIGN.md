@@ -146,6 +146,7 @@ src/draw-colors.js         espelho dos tokens --draw-* e --heat-* para SVG gerad
 Estrutura única, a mesma em todas as áreas (`src/styles/shell.css`, `tests/`: `e2e/shell.spec.js`).
 
 - **Barra superior** (48 px, fixa a partir de 1000 px): identificação do projeto, abas das 4 áreas (Medir, Pavimento, Wi-Fi, Capacidade) com o estado em texto ("Pendente · 3 de 4 ambientes"; a parte do detalhe só aparece a partir de 1360 px, mas fica sempre no nome acessível), e ações do projeto discretas (Importar projeto, Exportar JSON, Novo projeto). Não muda de altura, cor nem comportamento ao trocar de área. Aba atual: filete de acento e peso, não preenchimento.
+- **Aba ativa (etapa 04):** fundo `--accent-tint`, peso forte e filete inferior de acento, em todas as áreas e na barra do diálogo guiado.
 - **Ações do projeto:** em linha a partir de 1280 px; abaixo disso ficam atrás de "Projeto" (disclosure com `aria-expanded`, Esc, clique fora, foco devolvido). "Novo projeto" mantém a confirmação.
 - **Faixa de Início** (`#home`): progresso, descrição, a próxima ação como **único** botão primário da página, e o checklist de campo (revisão de cotas, tolerância, exportação CSV) numa divulgação. Igual em todas as áreas.
 - **Ambiente ativo** (`#room-toolbar`): faixa de contexto abaixo do Início, na mesma posição em Medir e Wi-Fi.
@@ -191,6 +192,8 @@ Cada ferramenta só acrescenta o que é específico dela; botões, campos, aviso
 
 ### Medir: prancheta (croqui em escala)
 
+**Etapa 04.** No desktop a coluna do croqui é a larga (a lista Revisão tem ~22 rem); o croqui é recortado (`viewBox` 28 14 364 244, sem mudar a escala) e chega a `clamp(280px, 46vh, 420px)`; cotas em 14 px (600 nas do croqui). Estado de relance: parede medida 3 px, pendente tracejada 2 px com rótulo "A–B", em edição 4 px azul, a revisar âmbar; legenda só com o que existe; na lista, "· revisar" em texto e linhas de 44 px. Barra de ambiente: Novo/Editar/Retomar à esquerda, Excluir e Abrir exemplo à direita (≥ 900 px). Celular guiado: cabeçalho curto ("grade de 1 m").
+
 - Desenha os dados reais do ambiente com `geometry()` e `fieldRows()`; nada de geometria própria. Com a diagonal e cotas compatíveis, usa o contorno calculado do app; sem a diagonal, retângulo presumido com a legenda "Contorno provisório (esquadro presumido)"; com cotas que não fecham, "Cotas incompatíveis".
 - Cotas só onde há medida salva. Parede sem medida: linha-guia tracejada com "—". Parede atual: faixa azul, traço tracejado azul e cota azul "em edição". Para revisar: cota âmbar com a palavra "revisar". Sem norte. Legenda só com o que existe no desenho.
 - **Escala sempre verdadeira:** `viewBox` igual ao tamanho renderizado (1 unidade = 1 px), refeito por `ResizeObserver`; grade, barra e desenho saem do mesmo px/m. Grade de 1 m (2 m ou 5 m acima de 12 m e 30 m). Texto de cota 13 a 14 px, nunca abaixo de 12 px.
@@ -199,6 +202,8 @@ Cada ferramenta só acrescenta o que é específico dela; botões, campos, aviso
 - Uma ação primária por contexto: Início tem a da página; o lançamento "Iniciar medições" é secundário; cada etapa da janela (entrada, revisão, passagem) tem um primário.
 
 ### Pavimento e Ligações
+
+**Etapa 04.** Coluna direita de 336 a 440 px; prévia 3D de 280 a 440 px de altura (407×360 em 1440×900), mesma renderização. Linhas do corredor em duas linhas: ambiente + Remover; lado + posição da porta + botão ±. **Posição da porta:** texto decimal lido por `coordinateInRange` (reaproveita `parseMeasure`; aceita sinal, de −200 a 200 m; "1," vale 1 durante a digitação); dimensões físicas continuam sem negativos; o ± existe porque o teclado decimal de celulares pode não ter o "−" (não testado em aparelho). Nomes na planta quebram por palavra, depois só a parte antes de " · ", depois abreviação. Propriedades listam as pendências do ambiente com a ação que leva ao campo (RF-13). Arraste: contorno tracejado azul e cursor `grabbing`.
 
 - **Desktop (1000 px ou mais):** esquerda corredor (seletor, nome, largura, altura) e ambientes no corredor; centro vista de cima; direita avisos, ambiente selecionado, prévia 3D (aberta), ajustes da vista e teste de sinal Wi-Fi (fechados), em uma só coluna rolável. **Celular:** vista de cima fixa no topo e avisos logo abaixo dela.
 - **Vista de cima:** SVG 1:1 em px, grade de 1, 2 ou 5 m, barra de escala, cotas estilo CAD em mono. Selecionar por clique ou foco atualiza desenho, lista e propriedades sem refazer o SVG (não interrompe o arrasto). Arrasto só por ponteiro; o teclado edita lado e posição pelos campos.
@@ -210,11 +215,17 @@ Cada ferramenta só acrescenta o que é específico dela; botões, campos, aviso
 
 ### Wi-Fi
 
+**Etapa 04.** Planta recortada no ambiente (~650 px de altura no desktop), AP com nome e "frequência · EIRP", rótulos de dBm sobre os anéis em tamanho constante de tela (13 px; omitidos se não couberem), legenda com dBm e escala. Painel em três blocos: **Configuração** (definido pelo usuário), **Informações técnicas** (da ficha do fabricante) e **Resultados** (calculados, "estimativa teórica, não é medição de campo"). Os formulários de ambiente do Medir não ficam mais abertos nas outras áreas (`openArea`).
+
+**Cobertura, contorno (etapa 04):** cada anel tem contorno `--heat-edge` (= `--ink`, espelhado em `DRAW.heatEdge` e no literal de `heatLayer`) com contraste 10,1 / 7,2 / 3,0:1 contra limiar / +6 / +12 dB; o limiar é tracejado, a legenda repete o traço. Uma rampa de três níveis sobre piso claro não chega a 3:1 em todos os pares (a conta fecha em luminância negativa), por isso o contorno, não a cor, separa os anéis; preenchimentos inalterados.
+
 Planta no centro e painel do AP à direita (`ds-split`); "Salvar AP" é o único primário e "Remover AP" é destrutivo, com a confirmação que já existia. Campos numéricos mantêm `type=number` (só estilo). Estado vazio da planta com `ds-empty`.
 
 **Cobertura (`--heat-0/6/12`, espelhados em `DRAW.heat0/6/12` e nos literais de `heatLayer`):** limiar `#e9bd5b` (âmbar), +6 dB `#7ea7e0`, +12 dB `#2a62bd`; luminância relativa 0,545 / 0,375 / 0,129 (decrescente, lê-se em tons de cinza). Contraste contra o piso `#f6f7f9`: 1,65 / 2,31 / 5,47; entre anéis vizinhos 1,40 e 2,37. **Os anéis vizinhos não chegam a 3:1** (WCAG 1.4.11 não é atendido só pelo preenchimento): a distinção também vem da legenda em texto (planta e resumo) e do raio em metros. Visão de cores: não simulada. Só as três cores de apresentação de `heatLayer` mudaram; nenhum cálculo.
 
 ### Capacidade
+
+**Etapa 04.** "Internet com margem" é o indicador principal (28 px, mono, acento); os outros três em grade menor. Grupos em linhas compactas (colunas Internet e Intranet com barra de 6 px na escala comum; no celular, nome + Remover e os dois valores lado a lado), ordenadas **só na tela** por demanda de internet; `project.capacity` mantém a ordem salva. Formulário em duas colunas.
 
 Indicadores em `ds-stats` (valores em mono), barras em `ds-meter` (a reserva é uma barra vazada, não hachura nem só cor), grupos em `ds-rows` (linhas com filete, sem cartões), aviso de duplicata em `ds-alert--warn`, lista vazia em `ds-empty`. Cálculos e textos preservados.
 

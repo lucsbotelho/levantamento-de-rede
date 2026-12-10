@@ -7,12 +7,24 @@ Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 | 01 | Estabilização funcional do Pavimento | Concluída (PR #20) |
 | 02 | Fundação do Design System v2 | Concluída (PR #21) |
 | 03 | App Shell e unificação visual global | Concluída (PR #21) |
-| 04 | A definir (refinamentos específicos por área, após aprovação da identidade global) | Não iniciada |
+| 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Implementada, PR aberto, **aguardando aprovação do usuário** |
 | 05 | A definir | Não iniciada |
-| 06 | Evolução do 3D | Não iniciada |
+| 06 | Evolução do 3D | Não iniciada. Backlog: enquadramento automático (a 3D usa ~70% da caixa); chamadas (leaders) nos rótulos dos ambientes; destacar na 3D o ambiente selecionado; expandir a prévia; mostrar o ângulo nos sliders; presets de vista |
 | 07 | Homologação | Não iniciada |
 
-## Pendências registradas
+## Pendências
+
+**Resolvidas na etapa 04 (com evidência, aguardando aprovação):** (1) posição da porta decimal com negativos: `coordinateInRange`, 7 testes unitários + 14 e2e; (2) contraste dos anéis Wi-Fi: contornos com 3,0 a 10,1:1, testados em `draw-colors.test.js` (os preenchimentos vizinhos continuam < 3:1; limitação documentada); (3) matriz de viewports: 60 combinações, 0 erros, 0 rolagens horizontais, 0 alvos < 44 px.
+
+**Novas (achadas na etapa 04, fora do escopo):**
+- Wi-Fi: "Remover AP" continua desabilitado após "Salvar AP" até reselecionar o ambiente (`renderAP()` não é chamado no envio).
+- Wi-Fi: marcar a posição do AP só por clique/toque, sem teclado.
+- Wi-Fi: campos numéricos ainda `type=number` (mesmo defeito da vírgula).
+- Capacidade: ordem visual por demanda difere da ordem salva em projetos antigos; "Remover grupo" sem confirmação.
+- Pavimento: a coluna esquerda ainda rola no desktop com muitos ambientes.
+- Nenhum teste com teclado virtual real, toque físico, Safari, Firefox ou leitor de tela.
+
+## Pendências anteriores (registro)
 
 1. **Posição da porta (Pavimento):** campo ainda `type=number`; migrar para entrada decimal (`type=text inputmode=decimal`, vírgula aceita) **preservando valores negativos**, reaproveitando `parseMeasure`; com teste.
 2. **Contraste dos anéis de cobertura Wi-Fi:** vizinhos com 1,40:1 e 2,37:1 (< 3:1). Revisar a paleta de `--heat-*`/`draw-colors.js` e simular daltonismo.
