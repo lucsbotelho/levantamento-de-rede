@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tela piloto: antes e depois</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;color:#14181f;background:#f4f5f7}
+main{max-width:1500px;margin:auto;padding:24px}
+h1{font-size:1.4rem;margin:0 0 4px}h2{font-size:1.1rem;margin:32px 0 8px;border-top:1px solid #d5d9df;padding-top:16px}
+p,li{max-width:75ch}.sub{color:#454d5a;margin:0 0 16px}
+figure{margin:0}figcaption{font-size:13px;color:#454d5a;margin:6px 0 0}
+img{display:block;max-width:100%;border:1px solid #d5d9df;background:#fff}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.mob{display:grid;grid-template-columns:repeat(2,375px);gap:24px;align-items:start}
+.mob img{width:375px}
+table{border-collapse:collapse;width:100%;background:#fff;font-size:14px}
+td,th{border:1px solid #d5d9df;padding:8px 10px;text-align:left;vertical-align:top}th{background:#eef0f3}
+code{font:13px ui-monospace,Consolas,monospace}
+@media(max-width:900px){.par,.mob{grid-template-columns:1fr}.mob img{width:100%}}
+</style>
+<main>
+<h1>Tela piloto: Medição guiada, antes e depois</h1>
+<p class="sub">Etapa 4 de 9 do Quarto 01 · demo. "Antes" é o app atual renderizado; "depois" é proposta estática (<code>mockup-*.html</code>), sem código de produção.</p>
+
+<h2>Desktop, 1440 px</h2>
+<div class="par">
+<figure><img src="img/antes-desktop-guiada.png" alt="Medição guiada atual em 1440 px: diálogo modal sobre o app"><figcaption>Antes: diálogo modal de 576 px sobre o app escurecido. O croqui esquemático não tem cotas nem escala; a planta com cotas fica fora do diálogo.</figcaption></figure>
+<figure><img src="img/depois-desktop.png" alt="Proposta em 1440 px: três zonas com a prancheta no centro"><figcaption>Depois: lista de cotas, prancheta com cotas ao vivo e painel da etapa. A planta usa cerca de 60% da largura.</figcaption></figure>
+</div>
+
+<h2>Mobile, 375 px</h2>
+<div class="mob">
+<figure><img src="img/antes-mobile-guiada.png" alt="Medição guiada atual em 375 px"><figcaption>Antes: o diálogo ocupa a tela; croqui esquemático, "Repetir animação" e três botões em duas linhas.</figcaption></figure>
+<figure><img src="img/depois-mobile.png" alt="Proposta em 375 px: prancheta no topo e painel de ação ancorado embaixo"><figcaption>Depois: prancheta no topo, progresso em segmentos, campo e ação principal ao alcance do polegar, navegação inferior.</figcaption></figure>
+</div>
+
+<h2>Contexto: tela inicial atual</h2>
+<div class="par">
+<figure><img src="img/antes-desktop-inicio.png" alt="Tela inicial atual em 1440 px"><figcaption>Cabeçalho escuro, Início, navegação e formulário empilhados em cartões.</figcaption></figure>
+<figure><img src="img/antes-mobile-inicio.png" alt="Tela inicial atual em 375 px" style="max-width:375px"><figcaption>Em 375 px a navegação vira 2×2 e consome quase uma tela antes do primeiro campo.</figcaption></figure>
+</div>
+
+<h2>Principais decisões</h2>
+<table>
+<tr><th>Decisão</th><th>Justificativa funcional</th></tr>
+<tr><td>Prancheta central, grade de 1 m</td><td>O técnico confere a planta enquanto mede. A grade permite ler dimensões e foi ancorada no canto A.</td></tr>
+<tr><td>Escala gráfica real</td><td>Desktop: 100 px = 1 m; mobile: 44 px = 1 m. A barra de 2 m tem exatamente esse comprimento.</td></tr>
+<tr><td>Sem norte</td><td>O app não tem orientação geográfica. A orientação é por parede A–B e cantos A–D.</td></tr>
+<tr><td>Contorno "provisório (esquadro presumido)"</td><td>Sem a diagonal medida, o retângulo é uma suposição; o desenho diz isso em vez de parecer medição.</td></tr>
+<tr><td>Parede atual azul; âmbar só para revisar</td><td>Cada cor carrega um estado, e o estado também vem em texto e ícone.</td></tr>
+<tr><td>Fonte monoespaçada com algarismos tabulares</td><td>Cotas e unidades alinham e se comparam em coluna; é a identidade técnica, sem fonte externa.</td></tr>
+<tr><td>Lista de cotas como camadas</td><td>Mostra as nove etapas, o estado e o valor de uma vez, e substitui o "Revisão" e o "Checklist" soltos.</td></tr>
+<tr><td>Mobile: ação ancorada embaixo</td><td>Campo numérico de 16 px+, Salvar com 52 px de altura e alvos de 44 px, para uso com uma mão e a trena na outra.</td></tr>
+</table>
+
+<h2>Mudanças que exigem sua decisão</h2>
+<ul>
+<li>Hoje a medição guiada é um <b>diálogo modal</b>; o mockup a transforma em <b>área de trabalho</b> (a planta com cotas ao vivo). Muda o fluxo de interface, não as regras nem o JSON.</li>
+<li>Os controles do desktop têm 36 a 40 px de altura (não são touch); em telas touch ficam em 44 px.</li>
+<li>A animação da fita ("Repetir animação") foi mantida como botão e anotada na legenda, mas o mockup não a anima.</li>
+</ul>
+
+<h2>Avaliação crítica de AI Slop</h2>
+<table>
+<tr><th>Padrão</th><th>Situação</th></tr>
+<tr><td>Gradientes, glassmorphism, sombras, raios grandes</td><td>Ausentes: raios de 0 a 2 px, filetes de 1 px, sem sombra.</td></tr>
+<tr><td>Cartões aninhados</td><td>Ausentes. Os painéis se separam por filete.</td></tr>
+<tr><td>Ícones e badges decorativos</td><td>Só os de estado (salva, revisar, em edição, pendente), sempre com texto.</td></tr>
+<tr><td>Texto promocional</td><td>Nenhum.</td></tr>
+<tr><td>Risco remanescente: lista lateral</td><td>Lista com cabeçalhos cinza de seção e ponto de estado é um padrão comum em painéis genéricos. Aqui tem função (nove etapas, estados), mas a execução ainda é a parte mais "de catálogo".</td></tr>
+<tr><td>Risco remanescente: azul e cinza</td><td>Azul sobre cinza neutro é a combinação mais frequente em interfaces geradas. A identidade depende mais da planta, da fonte monoespaçada e das cotas do que da paleta.</td></tr>
+<tr><td>Risco remanescente: mockup estático</td><td>Foi avaliado em um estado só (etapa 4). Falta ver pendências, erro de validação e o 3D antes de dizer que a linguagem se sustenta.</td></tr>
+</table>
+</main>
