@@ -148,7 +148,7 @@ for (const [w, h] of VIEWPORTS) {
     test('arrastar um ambiente na vista de cima muda a posição; a seleção aparece nas propriedades', async ({page}) => {
       await abrirPavimento(page, 'Rede-Demo-Corredor.json');
       const posicoes = page.getByLabel('Posição da porta (m desde o início do corredor)');
-      const antes = Number(await posicoes.nth(1).inputValue());
+      const antes = Number((await posicoes.nth(1).inputValue()).replace(',', '.'));
       await expect.poll(async () => (await medirPlanta(page))?.k ?? 0).toBeGreaterThan(5);
       const {k} = await medirPlanta(page);
       const caixa = await page.locator('#floor-plan-2d [data-n="1"]').boundingBox();
@@ -159,7 +159,7 @@ for (const [w, h] of VIEWPORTS) {
       await page.mouse.move(x + k * 1.5, y, {steps: 4});
       await page.mouse.up();
       await expect(page.locator('#status')).toContainText('Posição:');
-      expect(Number(await posicoes.nth(1).inputValue()), 'posição da porta mudou').not.toBe(antes);
+      expect(Number((await posicoes.nth(1).inputValue()).replace(',', '.')), 'posição da porta mudou').not.toBe(antes);
       await expect(page.locator('#floor-props')).toContainText('Quarto 02 · demo');
       expect(await rolagemHorizontal(page), 'rolagem horizontal depois de selecionar').toBe(0);
     });

@@ -208,6 +208,20 @@ export function measureInRange(raw: string, min: number, max: number): number | 
  return value !== null && value >= min && value <= max ? value : null;
 }
 
+/**
+ * Coordenada digitada (posição ao longo do corredor), em metros, com sinal opcional (`-`, `−` ou `+`).
+ * A grandeza vem de `parseMeasure` (vírgula, ponto, "cm", "2m70"), a mesma regra das cotas; só o sinal é novo.
+ * Separador decimal no fim ("1,", durante a digitação) vale como o inteiro. Vale apenas para coordenadas: dimensões físicas continuam sem aceitar negativos. `-0` vira `0`.
+ */
+export function coordinateInRange(raw: string, min: number, max: number): number | null {
+ const text = raw.trim().replace(/^([-\u2212+])\s*/, '').replace(/(\d)[,.]$/, '$1');
+ const negative = /^[-\u2212]/.test(raw.trim());
+ const magnitude = parseMeasure(text);
+ if (magnitude === null) return null;
+ const value = negative && magnitude !== 0 ? -magnitude : magnitude;
+ return value >= min && value <= max ? value : null;
+}
+
 export function previewMeasurement(raw: string, key: string) {
  const value = parseMeasure(raw);
  return value !== null && value <= 1000 && (key === 'offset' ? value >= 0 : value > 0) ? value : null;

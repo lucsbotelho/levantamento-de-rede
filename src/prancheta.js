@@ -108,7 +108,7 @@ export function legendItems(walls, {diagonal, door}) {
 }
 
 const SWATCH = {
- ok: ['M0 5H28', C.ink, 2, ''], cur: ['M0 5H28', C.accent, 3, '7 4'], rev: ['M0 5H28', C.warnInk, 1.5, ''],
+ ok: ['M0 5H28', C.ink, 3, ''], cur: ['M0 5H28', C.accent, 3, '7 4'], rev: ['M0 5H28', C.warnInk, 3, ''],
  pen: ['M0 5H28', C.guide, 2, '6 5'], diag: ['M0 5H28', C.guide, 1.5, '5 5'], door: ['M0 5H28', C.ok, 6, '']
 };
 export function legendHtml(items) {
@@ -151,7 +151,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
  const f = v => num(v);
  const pt = p => f(p[0]) + ' ' + f(p[1]);
  const off = compact ? 28 : 36;
- const stroke = {ok: C.ink, rev: C.ink, cur: C.accent, pen: C.guide};
+ const stroke = {ok: C.ink, rev: C.warnInk, cur: C.accent, pen: C.guide};
  const cotaColor = {ok: C.ink2, rev: C.warnInk, cur: C.accent};
  const textColor = {ok: C.ink, rev: C.warn, cur: C.accent, pen: C.ink3};
  const marker = {ok: 'ink', rev: 'warn', cur: 'acc'};
@@ -183,7 +183,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
    body += '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="' + C.canvas + '" stroke-width="5"/>' +
     '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="' + C.accent + '" stroke-width="3" stroke-dasharray="10 6"/>';
   } else {
-   body += '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="' + stroke[w.state] + '" stroke-width="2"' + dash + '/>';
+   body += '<line x1="' + f(p[0]) + '" y1="' + f(p[1]) + '" x2="' + f(q[0]) + '" y2="' + f(q[1]) + '" stroke="' + stroke[w.state] + '" stroke-width="' + (w.state === 'pen' ? 2 : 3) + '"' + dash + '/>';
   }
   const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
   const mid = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -207,7 +207,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
   } else {
    const anchor = n[0] > 0 ? 'start' : 'end', x = mid[0] + n[0] * (off + 8), y = mid[1] + n[1] * (off + 8);
    labels += text(x, y - (w.sub ? 9 : 0), value, {fill: textColor[w.state], anchor});
-   if (w.sub) labels += text(x, y + 9, w.sub, {fill: textColor[w.state], size: 12, anchor, ui: true});
+   if (w.sub) labels += text(x, y + 9, w.sub, {fill: textColor[w.state], size: 13, anchor, ui: true});
   }
  }
 
@@ -218,7 +218,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
   body += '<line x1="' + f(P[0][0]) + '" y1="' + f(P[0][1]) + '" x2="' + f(P[2][0]) + '" y2="' + f(P[2][1]) + '" stroke="' + (hot ? C.accent : C.guide) +
    '" stroke-width="' + (hot ? 2 : 1.5) + '" stroke-dasharray="5 5"/>';
   if (!tiny) labels += text(P[0][0] + (P[2][0] - P[0][0]) * .8, P[0][1] + (P[2][1] - P[0][1]) * .8 - 11,
-   m.ac ? formatMetres(m.ac.metres) : '— m', {fill: hot ? C.accent : C.ink2, size: 13});
+   m.ac ? formatMetres(m.ac.metres) : '— m', {fill: hot ? C.accent : C.ink2, size: 14});
  }
  const wall = m.ab?.metres, offset = m.offset?.metres, doorW = m.door?.metres;
  let doorOn = false;
@@ -242,7 +242,7 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
   const d = Math.hypot(centre[0] - p[0], centre[1] - p[1]) || 1, r = compact ? 10 : 11;
   const cx = p[0] + (centre[0] - p[0]) / d * 26, cy = p[1] + (centre[1] - p[1]) / d * 26;
   corners += '<circle cx="' + f(cx) + '" cy="' + f(cy) + '" r="' + r + '" fill="' + C.canvas + '" stroke="' + (hot ? C.accent : C.ink) + '" stroke-width="1.5"/>' +
-   '<text x="' + f(cx) + '" y="' + f(cy) + '" font-size="13" text-anchor="middle" dominant-baseline="central" fill="' + (hot ? C.accent : C.ink) + '">' + CORNERS[i] + '</text>';
+   '<text x="' + f(cx) + '" y="' + f(cy) + '" font-size="14" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="' + (hot ? C.accent : C.ink) + '">' + CORNERS[i] + '</text>';
  });
 
  // Legenda do contorno dentro do croqui quando cabe; senão vai para o rodapé da prancheta.

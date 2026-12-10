@@ -5,18 +5,39 @@
   .wf-sheet { display: flex; flex-direction: column; }
   .wf-plan { flex: 1 1 auto; }
   .wf-sheet-f { margin-top: auto; }
-  .wf-plan { display: grid; place-items: center; padding: var(--sp-4); min-height: 240px; }
-  .wf-plan svg { display: block; width: 100%; max-width: 880px; height: auto; max-height: min(64dvh, 560px); cursor: crosshair; touch-action: manipulation; }
+  .wf-plan { display: grid; place-items: center; padding: var(--sp-2); min-height: 240px; }
+  /* O script dimensiona o desenho em px (width/height) para texto legível; sem medida (área oculta), ocupa a largura. */
+  .wf-plan svg { display: block; max-width: 100%; height: auto; cursor: crosshair; touch-action: manipulation; }
+  .wf-plan svg:not([width]) { width: 100%; }
+
+  /* Rótulos do desenho: halo na cor da tela separa o texto dos anéis; nome do AP em ênfase, valores em mono. */
+  .wf-lab { fill: var(--ink); stroke: var(--bg-canvas); stroke-linejoin: round; paint-order: stroke; font-family: var(--ui); pointer-events: none; }
+  .wf-lab--name { font-weight: var(--fw-strong); }
+  .wf-lab--sub { fill: var(--ink-2); }
+  .wf-lab--num { font-family: var(--mono); font-weight: var(--fw-medium); }
   .wf-plan .ds-empty { width: 100%; }
 
   /* Legenda da cobertura: do contorno ao centro; o texto do resumo repete a mesma informação por extenso. */
   .wf-sheet-f { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-1) var(--sp-4); min-height: var(--control-h); padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--ink-2); }
+  .wf-key-t { font-weight: var(--fw-strong); color: var(--ink); }
   .wf-key { display: inline-flex; align-items: center; gap: var(--sp-2); }
-  .wf-sw { display: inline-block; width: 14px; height: 14px; border-radius: var(--r-1); }
-  .wf-sw--0 { background: var(--heat-0); }
+  .wf-sw { display: inline-block; box-sizing: border-box; width: 14px; height: 14px; border-radius: var(--r-1); border: 1px solid var(--heat-edge); }
+  .wf-sw--0 { background: var(--heat-0); border-style: dashed; }
   .wf-sw--6 { background: var(--heat-6); }
   .wf-sw--12 { background: var(--heat-12); }
   .wf-ap { display: inline-block; box-sizing: border-box; width: 12px; height: 12px; border: 2.5px solid var(--draw-wall); border-radius: 50%; background: var(--bg-canvas); } /* marca circular, igual ao AP desenhado */
+
+  .wf-scale { margin-left: auto; font-family: var(--mono); }
+  .wf-bar { display: inline-block; height: 6px; border: 1px solid var(--ink); border-top: 0; } /* barra de escala: 1 unidade = a largura em px */
+
+  /* Painel: o formulário reúne duas seções (Configuração, Informações técnicas); rótulos em peso regular, pares lado a lado. */
+  .wf-form > .ds-panel__head { border-top: 1px solid var(--line); padding-top: var(--sp-3); padding-bottom: var(--sp-1); }
+  .wf-form > .ds-panel__head:first-child { border-top: 0; }
+  .wf-form > .ds-panel__sec { border-top: 0; padding-top: var(--sp-2); }
+  .wf-form .ds-label { font-weight: var(--fw-medium); color: var(--ink-2); }
+  .wf-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+  .wf-pair .ds-field { align-content: end; }
+  #ap-summary:empty { display: none; }
 
   .wf-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
 }

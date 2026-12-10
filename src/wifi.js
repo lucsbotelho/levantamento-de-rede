@@ -17,7 +17,7 @@ export function heatLayer(id,points,apPoint,ap,screen){
  const floor=p=>screen([...p,.005]);
  const [x,y]=floor(apPoint),[xx,xy]=floor([apPoint[0]+1,apPoint[1]]);
  const [yx,yy]=floor([apPoint[0],apPoint[1]+1]);
- const ring=(margin,color)=>'<circle cx="0" cy="0" r="'+radiusFor(ap,margin)+'" fill="'+color+'"/>';
+ const ring=(margin,color)=>'<circle cx="0" cy="0" r="'+radiusFor(ap,margin)+'" fill="'+color+'" stroke="#14181f" stroke-width="'+(margin?'1':'1.25')+'" vector-effect="non-scaling-stroke"'+(margin?'':' stroke-dasharray="5 3"')+'/>';
  return '<defs><clipPath id="'+id+'" clipPathUnits="userSpaceOnUse"><polygon points="'+
   points.map(p=>floor(p).join(',')).join(' ')+'"/></clipPath></defs>'+
   '<g clip-path="url(#'+id+')"><g transform="matrix('+

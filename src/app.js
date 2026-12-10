@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
 import {roomFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -25,7 +25,7 @@ const storageKey = 'rede-levantamento-v1';
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
 try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgradeProject(saved); } catch {}
 let corridorIndex = 0;
-let flSelected = null, flView = {frames: [], corridor: null, pending: 0}, floorBoxes = '';
+let flSelected = null, flView = {frames: [], corridor: null, pending: 0, blockers: []}, floorBoxes = '';
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
@@ -399,7 +399,7 @@ function render() {
    const name=document.createElement('span');
    name.append(label,Object.assign(document.createElement('span'),{className:'ds-sr-only',textContent:' — '}));
    const value=document.createElement('span');
-   value.className='ds-list__val';value.textContent=m[key] ? m[key].metres.toLocaleString('pt-BR')+' m' : 'Pendente';
+   value.className='ds-list__val';value.textContent=m[key] ? m[key].metres.toLocaleString('pt-BR')+' m'+(state==='rev'?' · revisar':'') : 'Pendente';
    button.className='ds-list__item';
    if(state==='rev')button.title='Cota para revisar';
    button.append(mark,name,value);
@@ -502,7 +502,7 @@ function doorParams(m){
 }
 const plan=createPrancheta(byId('wk-plan'),result=>{
  byId('wk-legend').innerHTML=legendHtml(result.legend)+(result.noteInside?'':'<span class="wk-key">'+result.note+'</span>');
- byId('wk-sheet-sub').textContent='Planta do ambiente · grade de '+result.grid+' m';
+ byId('wk-sheet-sub').innerHTML='<span class="wk-sub-lead">Planta do ambiente · </span>grade de '+result.grid+' m';
 });
 /** Preenche as três zonas da medição guiada com os dados reais do ambiente; `draft` é a cota que está sendo digitada. */
 function drawWorkspace(draft){
@@ -679,6 +679,7 @@ function openArea(area) {
  byId('guided-launch').hidden=area!=='rooms';
  byId('room-toolbar').hidden=!['rooms','wifi'].includes(area);
  byId('room-actions').hidden=area!=='rooms';
+ if(area!=='rooms'){byId('add-room').hidden=true;byId('room-details').hidden=true;} // os formulários de ambiente só existem em Medir
  for(const [name,panel] of [['rooms','room-views'],['distances','distances'],['wifi','wifi'],['floor','floor-plan'],['capacity','capacity']]){
   byId(panel).hidden=!(name===area||name==='distances'&&area==='floor');
   const tab=byId('show-'+name);
@@ -768,11 +769,27 @@ function readAP() {
  return {name:byId('ap-name').value.trim(),frequency:numeric('frequency'),eirp:numeric('eirp'),
   target:numeric('target'),loss:numeric('loss'),x:apPosition?.[0],y:apPosition?.[1]};
 }
+const wfEsc=text=>text.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+const wfNum=(value,digits=1)=>value.toLocaleString('pt-BR',{maximumFractionDigits:digits});
+/** Ponto dentro do polígono da planta (mesmo teste do clique que marca o AP). */
+function insidePlot(plot,px,py){
+ let inside=false;
+ for(let i=0,j=plot.length-1;i<plot.length;j=i++){
+  const [xi,yi]=plot[i],[xj,yj]=plot[j];
+  if((yi>py)!==(yj>py) && px<(xj-xi)*(py-yi)/(yj-yi)+xi) inside=!inside;
+ }
+ return inside;
+}
+/** Wi-Fi (apresentação): a planta é recortada no ambiente e dimensionada em px (1 unidade do desenho = 1/k px) para que
+    texto, contorno e marca tenham tamanho legível; as coordenadas salvas do AP (x/420, y/260) não mudam. */
 function renderAP() {
- const map=byId('ap-map'),summary=byId('ap-summary'),points=geometry(current().measurements);
+ const map=byId('ap-map'),summary=byId('ap-summary'),scaleBox=byId('ap-scale'),points=geometry(current().measurements);
  byId('ap-save').disabled=!points;
  byId('ap-remove').disabled=!current().ap;
- if(!points){map.innerHTML='<div class="ds-empty"><p>Conclua as quatro paredes e a diagonal para posicionar o AP.</p></div>';summary.textContent='';return;}
+ byId('ap-pos').textContent=apPosition?'Marcada na planta':'Não marcada: toque na planta';
+ for(const [margin,text] of [[0,'Limiar'],[6,'+6 dB'],[12,'+12 dB']])byId('ap-key-'+margin).textContent=text;
+ scaleBox.textContent='';
+ if(!points){map.innerHTML='<div class="ds-empty"><p>Conclua as quatro paredes e a diagonal para posicionar o AP.</p></div>';summary.innerHTML='';return;}
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
  const minX=Math.min(...xs),minY=Math.min(...ys);
  const scale=Math.min(350/(Math.max(...xs)-minX),208/(Math.max(...ys)-minY));
@@ -781,15 +798,68 @@ function renderAP() {
  const ap=readAP();
  const configured=validAP(ap);
  const x=420*ap.x,y=260*ap.y;
- const circle=(r,fill)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+fill+'"/>';
- const heat=configured ? [0,6,12].map((margin,i)=>circle(radiusFor(ap,margin)*scale,[DRAW.heat0,DRAW.heat6,DRAW.heat12][i])).join('') : '';
- map.innerHTML='<svg viewBox="0 0 420 260" role="img" aria-label="Planta com posição do AP e estimativa de cobertura">'+
+ const plotX=plot.map(p=>p[0]),plotY=plot.map(p=>p[1]);
+ const x0=Math.min(...plotX),x1=Math.max(...plotX),y0=Math.min(...plotY),y1=Math.max(...plotY);
+ const style=getComputedStyle(map),edge=12;
+ const availW=Math.min(960,map.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
+ const availH=Math.max(260,Math.min(innerHeight*0.72,680));
+ const sized=availW>2*edge+40;
+ const k=sized?Math.min((availW-2*edge)/(x1-x0),(availH-2*edge)/(y1-y0)):1.5; // px por unidade do desenho
+ const u=px=>px/k,pad=u(edge);
+ const view=[x0-pad,y0-pad,x1-x0+2*pad,y1-y0+2*pad];
+ const taken=[];
+ const free=rect=>rect.every(([px,py])=>insidePlot(plot,px,py))&&rect[0][0]>=view[0]&&rect[2][0]<=view[0]+view[2]&&rect[0][1]>=view[1]&&rect[2][1]<=view[1]+view[3]
+  &&taken.every(t=>rect[2][0]<t[0]||rect[0][0]>t[2]||rect[2][1]<t[1]||rect[0][1]>t[3]);
+ const corners=(cx,cy,w,h)=>[[cx-w/2,cy-h/2],[cx+w/2,cy-h/2],[cx+w/2,cy+h/2],[cx-w/2,cy+h/2]];
+ const box=r=>[r[0][0],r[0][1],r[2][0],r[2][1]];
+ const text=(cx,cy,content,cls,size=13)=>'<text class="wf-lab '+cls+'" x="'+cx+'" y="'+cy+'" style="font-size:'+u(size)+'px" stroke-width="'+u(2.5)+'" text-anchor="middle" dominant-baseline="central">'+wfEsc(content)+'</text>';
+ let labels='',below=true;
+ if(apPosition){
+  taken.push([x-u(10),y-u(10),x+u(10),y+u(10)]);
+  const name=ap.name.length>26?ap.name.slice(0,25)+'…':ap.name;
+  const lines=[name,configured?wfNum(ap.frequency,3)+' GHz · EIRP '+wfNum(ap.eirp)+' dBm':''].filter(Boolean);
+  if(lines.length){
+   const w=u(Math.max(...lines.map(l=>l.length))*6.8+6),h=u(lines.length*16);
+   const cx=Math.min(Math.max(x,view[0]+w/2+u(4)),view[0]+view[2]-w/2-u(4));
+   below=y+u(12)+h<view[1]+view[3]-u(4);
+   const cy=below?y+u(12)+h/2:y-u(12)-h/2;
+   taken.push([cx-w/2,cy-h/2,cx+w/2,cy+h/2]);
+   labels+=lines.map((l,i)=>text(cx,cy-h/2+u(8+16*i),l,i?'wf-lab--sub':'wf-lab--name',i?12:13)).join('');
+  }
+ }
+ const radii=configured?[0,6,12].map(m=>radiusFor(ap,m)*scale):[];
+ const heat=configured ? radii.map((r,i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+[DRAW.heat0,DRAW.heat6,DRAW.heat12][i]+'" stroke="'+DRAW.heatEdge+'" stroke-width="'+(i?1:1.25)+'" vector-effect="non-scaling-stroke"'+(i?'':' stroke-dasharray="5 3"')+'/>').join('') : '';
+ if(configured){
+  const angles=(below?[-90,-60,-120,-30,-150,0,180]:[90,60,120,30,150,0,180]).map(a=>a*Math.PI/180);
+  [12,6,0].forEach(margin=>{
+   const r=radii[[0,6,12].indexOf(margin)],label=wfNum(ap.target+margin)+' dBm',w=u(label.length*7.4+6),h=u(16);
+   if(r*k<18)return;
+   for(const a of angles){
+    const cx=x+r*Math.cos(a),cy=y+r*Math.sin(a),rect=corners(cx,cy,w,h);
+    if(!free(rect))continue;
+    taken.push(box(rect));
+    labels+=text(cx,cy,label,'wf-lab--num ds-num',12);
+    break;
+   }
+  });
+ }
+ map.innerHTML='<svg viewBox="'+view.join(' ')+'"'+(sized?' width="'+Math.round(view[2]*k)+'" height="'+Math.round(view[3]*k)+'"':'')+' role="img" aria-label="Planta com posição do AP e estimativa de cobertura">'+
   '<defs><clipPath id="coverage-room"><polygon points="'+polygon+'"/></clipPath></defs>'+
-  '<polygon points="'+polygon+'" fill="'+DRAW.floor+'" stroke="'+DRAW.wall+'" stroke-width="2"/>'+
+  '<polygon points="'+polygon+'" fill="'+DRAW.floor+'"/>'+
   '<g clip-path="url(#coverage-room)">'+heat+'</g>'+
-  (apPosition?'<circle cx="'+x+'" cy="'+y+'" r="6" fill="'+DRAW.canvas+'" stroke="'+DRAW.wall+'" stroke-width="2.5"/>':'')+'</svg>';
- summary.textContent=configured ? 'Raio teórico até '+ap.target+' dBm: '+radiusFor(ap).toLocaleString('pt-BR',{maximumFractionDigits:1})+
-  ' m. Âmbar: limiar; azul claro e azul: margens de +6 e +12 dB.' : 'Marque a posição e preencha os dados do AP para ver a cobertura.';
+  '<polygon points="'+polygon+'" fill="none" stroke="'+DRAW.wall+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
+  (apPosition?'<circle cx="'+x+'" cy="'+y+'" r="'+u(7)+'" fill="'+DRAW.canvas+'" stroke="'+DRAW.wall+'" stroke-width="2.5" vector-effect="non-scaling-stroke"/>':'')+labels+'</svg>';
+ if(sized){
+  const metres=[0.5,1,2,5,10,20,50].find(m=>m*scale*k>=48)??50;
+  scaleBox.innerHTML='<i class="wf-bar" style="width:'+Math.round(metres*scale*k)+'px"></i>'+wfNum(metres)+' m';
+ }
+ if(configured){
+  byId('ap-key-0').textContent=wfNum(ap.target)+' dBm (limiar)';
+  byId('ap-key-6').textContent=wfNum(ap.target+6)+' dBm (+6 dB)';
+  byId('ap-key-12').textContent=wfNum(ap.target+12)+' dBm (+12 dB)';
+  summary.innerHTML='<dl class="ds-props">'+[[0,' (limiar)'],[6,' (+6 dB)'],[12,' (+12 dB)']].map(([margin,tag])=>
+   '<dt>Sinal ≥ '+wfNum(ap.target+margin)+' dBm'+tag+'</dt><dd class="ds-num">até '+wfNum(radiusFor(ap,margin))+' m</dd>').join('')+'</dl>';
+ } else summary.innerHTML='<p class="ds-hint">Marque a posição e preencha os dados do AP para ver a cobertura.</p>';
  const svg=map.querySelector('svg');
  svg.onclick=event=>{
   const matrix=svg.getScreenCTM();
@@ -797,16 +867,22 @@ function renderAP() {
   const point=svg.createSVGPoint();
   point.x=event.clientX;point.y=event.clientY;
   const local=point.matrixTransform(matrix.inverse());
-  let inside=false;
-  for(let i=0,j=plot.length-1;i<plot.length;j=i++){
-   const [xi,yi]=plot[i],[xj,yj]=plot[j];
-   if((yi>local.y)!==(yj>local.y) && local.x<(xj-xi)*(local.y-yi)/(yj-yi)+xi) inside=!inside;
-  }
-  if(!inside){setStatus('Marque o AP dentro do ambiente.');return;}
+  if(!insidePlot(plot,local.x,local.y)){setStatus('Marque o AP dentro do ambiente.');return;}
   apPosition=[local.x/420,local.y/260];
   setStatus('');
   renderAP();
  };
+}
+/** A planta refaz quando a largura disponível muda (girar o celular, redimensionar); limiar de 24 px evita laço com a barra de rolagem. */
+if(typeof ResizeObserver==='function'){
+ let width=0,frame=0;
+ new ResizeObserver(entries=>{
+  const next=entries[0].contentRect.width;
+  if(Math.abs(next-width)<24)return;
+  width=next;
+  cancelAnimationFrame(frame);
+  frame=requestAnimationFrame(()=>{if(!byId('wifi').hidden)renderAP();});
+ }).observe(byId('ap-map'));
 }
 for(const id of ['name','frequency','eirp','target','loss']) byId('ap-'+id).oninput=renderAP;
 byId('ap-form').onsubmit=event=>{
@@ -929,7 +1005,6 @@ function ensureCorridor(){
 /** Um ambiente pertence a no máximo um corredor. `except` ignora a própria linha ao conferir duplicatas. */
 const inCorridor=(index,except=null)=>(project.corridors??[]).some(c=>c.rooms.some(e=>e!==except&&e.room===index));
 /** Lê um campo numérico; vazio ou fora da faixa vira `null` (o projeto nunca guarda valor inválido). */
-const inRange=(raw,min,max)=>{const n=raw===''?NaN:Number(raw);return n>=min&&n<=max?n:null;};
 /** Sugere lado e posição de um ambiente a partir de uma ligação medida com um ambiente já posicionado. */
 function suggestPlacement(index,corridor){
  for(const d of project.distances??[]){
@@ -991,9 +1066,15 @@ function loadLayout(){
 }
 function renderCorridorRooms(){
  const rooms=currentCorridor()?.rooms??[];
+ // `text` é um texto ou uma lista de trechos; trecho `[texto,true]` só é lido por leitor de tela (nome completo sem ocupar a linha).
  const field=(text,control)=>{
   const label=document.createElement('label'),caption=document.createElement('span');
-  label.className='ds-field';caption.className='ds-label';caption.textContent=text;
+  label.className='ds-field';caption.className='ds-label';
+  for(const part of [].concat(text)){
+   const [value,hidden,aria]=[].concat(part);
+   if(hidden||aria){const mark=document.createElement('span');mark.textContent=value;if(hidden)mark.className='ds-sr-only';else mark.setAttribute('aria-hidden','true');caption.append(mark);}
+   else caption.append(value);
+  }
   if(control.tagName==='SELECT'){const wrap=document.createElement('span');wrap.className='ds-select-wrap';wrap.append(control);label.append(caption,wrap);}
   else label.append(caption,control);
   return label;
@@ -1005,22 +1086,28 @@ function renderCorridorRooms(){
   const pick=document.createElement('select'),side=document.createElement('select'),at=document.createElement('input'),remove=document.createElement('button');
   pick.append(...project.rooms.map((_,i)=>new Option(roomLabel(i),String(i))));
   pick.value=String(entry.room);
-  side.append(new Option('Lado de cima',-1),new Option('Lado de baixo',1));
+  side.append(new Option('Cima',-1),new Option('Baixo',1));
   side.value=String(entry.side);
   pick.className=side.className='ds-select';
-  Object.assign(at,{type:'number',className:'ds-input ds-input--num',min:-200,max:200,step:.01,placeholder:'Ex. 3,50',value:entry.at??''});
+  Object.assign(at,{type:'text',inputMode:'decimal',autocomplete:'off',className:'ds-input ds-input--num',placeholder:'Ex. 3,50 ou -1,2',value:entry.at===null?'':String(entry.at).replace('.',',')});
+  const sign=document.createElement('button');
+  sign.type='button';sign.className='ds-btn fl-sign';sign.textContent='±';sign.title='Inverter o sinal (o teclado numérico do celular pode não ter o “−”)';sign.setAttribute('aria-label','Inverter o sinal da posição da porta');
+  sign.onclick=()=>{const t=at.value.trim();if(t==='')return;at.value=/^[-\u2212]/.test(t)?t.replace(/^[-\u2212]\s*/,''):'-'+t.replace(/^\+\s*/,'');at.oninput();at.focus();};
+  const atBox=document.createElement('div');atBox.className='fl-at';atBox.append(field([['Porta (m)',false,true],['Posição da porta (m desde o início do corredor)',true]],at),sign);
   remove.type='button';
   remove.className='ds-btn ds-btn--quiet fl-remove';
-  remove.textContent='Remover do corredor';
+  remove.append('Remover');{const sr=document.createElement('span');sr.className='ds-sr-only';sr.textContent=' do corredor';remove.append(sr);}
   pick.onchange=()=>{
    const index=Number(pick.value);
    if(inCorridor(index,entry)){pick.value=String(entry.room);setStatus('Esse ambiente já está em um corredor.');return;}
    entry.room=index;corridorChanged();
   };
   side.onchange=()=>{entry.side=Number(side.value);corridorChanged();};
-  at.oninput=()=>{entry.at=inRange(at.value,-200,200);corridorChanged();};
+  at.oninput=()=>{entry.at=coordinateInRange(at.value,-200,200);corridorChanged();};
   remove.onclick=()=>{if(flSelected===entry)flSelected=null;rooms.splice(n,1);renderCorridorRooms();corridorChanged();};
-  row.append(field('Ambiente',pick),field('Em que lado do corredor?',side),field('Posição da porta (m desde o início do corredor)',at),remove);
+  const head=document.createElement('div');head.className='fl-room__head';
+  head.append(field([['Ambiente',true]],pick),remove);
+  row.append(head,field([['Em que ',true],'Lado',[' do corredor?',true]],side),atBox);
   if(entry===flSelected){row.dataset.sel='';row.setAttribute('aria-current','true');}
   return row;
  }));
@@ -1136,7 +1223,7 @@ function drawFloor(scene){
   return shape+(room&&byId('floor-heat').checked?heatLayer(face.heatId,room.points,room.apPoint,room.ap,screen):'');
  }).join('')+
   scene.outlines.map(points=>'<polyline points="'+coords(points)+'" fill="none" stroke="'+DRAW.door+'" stroke-width="3"/>').join('');
- const fontSize=12,labels=placeMarks(scene.marks,screen,W,H,fontSize);
+ const fontSize=13,labels=placeMarks(scene.marks,screen,W,H,fontSize);
  for(const item of labels.filter(i=>i.mark.ap)){
   const shown=item.chosen;
   if(shown&&Math.abs(shown.y-(item.v-9))>1){
@@ -1187,23 +1274,31 @@ function drawFloor(scene){
  };
  return view;
 }
-/** Quebra o nome do ambiente em até `maxLines` linhas de `maxChars` caracteres, com reticências no que sobrar. */
+/**
+ * Quebra o nome do ambiente por palavra em até `maxLines` linhas de `maxChars` caracteres (nunca no meio da palavra).
+ * Se o nome inteiro não couber, tenta só a parte antes de " · " ("Quarto 103 · isolamento" vira "Quarto 103"), depois a primeira
+ * palavra abreviada ("Q. 103"); o que ainda sobrar é cortado com reticências. O nome completo fica no `<title>` do ambiente e nas propriedades.
+ */
 function wrapName(name,maxChars,maxLines){
  if(maxChars<3)return [];
- const lines=[];
- let rest=name.trim();
- while(rest&&lines.length<maxLines){
-  if(rest.length<=maxChars){lines.push(rest);rest='';break;}
-  let cut=rest.lastIndexOf(' ',maxChars);
-  if(cut<Math.ceil(maxChars/2))cut=maxChars;
-  lines.push(rest.slice(0,cut).trim());
-  rest=rest.slice(cut).trim();
- }
- if(rest){
-  const last=lines.length-1;
-  lines[last]=lines[last].slice(0,Math.max(1,maxChars-1)).trimEnd()+'…';
- }
- return lines;
+ const fit=text=>{
+  const lines=[];
+  let line='';
+  for(const word of text.trim().replace(/ · /g,'\u00a0· ').split(/\s+/)){
+   if(word.length>maxChars)return null;
+   if(!line)line=word;
+   else if((line+' '+word).length<=maxChars)line+=' '+word;
+   else{lines.push(line);line=word;}
+  }
+  if(line)lines.push(line);
+  return lines.length<=maxLines?lines:null;
+ };
+ const short=name.split(' · ')[0];
+ const full=fit(name),brief=fit(short);
+ const done=(full&&(full.length<=2||!brief||brief.length>=full.length)?full:null)??brief??fit(short.replace(/^(\S)\S+/,'$1.'));
+ if(done)return done;
+ const first=short.trim().split(/\s+/)[0]??'';
+ return [first.length>maxChars?first.slice(0,Math.max(1,maxChars-1)).trimEnd()+'…':first];
 }
 /**
  * Vista de cima do corredor, em escala real: o SVG tem viewBox igual ao tamanho do contêiner (1 unidade = 1 px),
@@ -1229,7 +1324,7 @@ function planView(frames,corridor,box,selected){
  const fs=compact?12:13,grid=[1,2,5,10,20,50].find(g=>g*k>=14)??50,cell=grid*k,[ax,ay]=P([0,0]);
  const bar=[.5,1,2,5,10,20,50,100].reduce((best,n)=>n*k<=150&&n*k>=36?n:best,0)||[.5,1,2,5,10,20,50,100].find(n=>n*k>=36)||100;
  const barPx=bar*k,barX=Math.max(16,mg.l),barY=H-24,fmtBar=n=>n.toLocaleString('pt-BR')+' m';
- const text=(x,y,content,{size=12,fill=C.ink2,anchor='middle',mono=true,weight=400,extra=''}={})=>
+ const text=(x,y,content,{size=13,fill=C.ink2,anchor='middle',mono=true,weight=400,extra=''}={})=>
   '<text x="'+f1(x)+'" y="'+f1(y)+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+fill+'"'+(mono?' class="fl-mono"':'')+extra+'>'+esc(content)+'</text>';
  const tick=(x,y)=>'<path d="M'+f1(x-3)+' '+f1(y+3)+'L'+f1(x+3)+' '+f1(y-3)+'" stroke="'+C.ink2+'" stroke-width="1.5"/>';
  const lineS=(x1,y1,x2,y2,extra='')=>'<path d="M'+f1(x1)+' '+f1(y1)+'L'+f1(x2)+' '+f1(y2)+'" stroke="'+C.guide+'" stroke-width="1" fill="none"'+extra+'/>';
@@ -1239,7 +1334,7 @@ function planView(frames,corridor,box,selected){
  if(width>0){
   back+='<rect x="'+f1(cx0)+'" y="'+f1(cy0)+'" width="'+f1(cx1-cx0)+'" height="'+f1(cy1-cy0)+'" fill="'+C.ink+'" fill-opacity=".05"/>'+
    lineS(cx0,cy0,cx1,cy0,' stroke="'+C.ink+'" stroke-width="1.5"')+lineS(cx0,cy1,cx1,cy1,' stroke="'+C.ink+'" stroke-width="1.5"');
-  if(cy1-cy0>=18)back+=text(cx1-8,(cy0+cy1)/2+4,(corridor.name??'Corredor'),{fill:C.ink3,anchor:'end',mono:false,extra:' data-label="corredor"'});
+  if(cy1-cy0>=18)back+=text(cx1-8,(cy0+cy1)/2+4,(corridor.name??'Corredor'),{fill:C.ink2,weight:600,anchor:'end',mono:false,extra:' data-label="corredor"'});
   // Largura do corredor, à esquerda.
   const dx=cx0-(compact?18:22);
   back+=lineS(dx,cy0,dx,cy1,' stroke="'+C.ink2+'"')+tick(dx,cy0)+tick(dx,cy1)+lineS(dx-4,cy0,cx0,cy0,' stroke-dasharray="2 3"')+lineS(dx-4,cy1,cx0,cy1,' stroke-dasharray="2 3"')+
@@ -1257,7 +1352,7 @@ function planView(frames,corridor,box,selected){
   const lo=Math.min(...all.map(i=>i.x)),hi=Math.max(...all.map(i=>i.x));
   out+=lineS(lo,yb,hi,yb,' stroke="'+C.ink2+'"');
   for(const item of all){
-   const half=item.label.length*3.6+3;
+   const half=item.label.length*3.9+3;
    let row=rowEnd.findIndex(end=>item.x-half>end+4);
    const shown=row>=0;
    if(shown)rowEnd[row]=item.x+half;
@@ -1335,33 +1430,55 @@ function selectRoom(entry){
   if(corridor?.rooms[Number(g.dataset.n)]===entry)g.setAttribute('data-sel','');else g.removeAttribute('data-sel');
  });
  [...byId('corridor-rooms').children].forEach((row,i)=>{
-  if(corridor?.rooms[i]===entry){row.dataset.sel='';row.setAttribute('aria-current','true');}
+  if(corridor?.rooms[i]===entry){
+   row.dataset.sel='';row.setAttribute('aria-current','true');
+   // Desktop: a lista rola sozinha até a linha do ambiente escolhido no desenho (só a coluna, sem mover a página).
+   const rail=byId('corridor-form');
+   if(rail.scrollHeight>rail.clientHeight&&!row.contains(document.activeElement)){
+    const a=row.getBoundingClientRect(),b=rail.getBoundingClientRect();
+    if(a.top<b.top)rail.scrollTop-=b.top-a.top;else if(a.bottom>b.bottom)rail.scrollTop+=a.bottom-b.bottom;
+   }
+  }
   else{delete row.dataset.sel;row.removeAttribute('aria-current');}
  });
  renderFloorMeta();
 }
 /** Propriedades do ambiente selecionado e resumo no cabeçalho da prancheta. */
 function renderFloorMeta(){
- const {frames,corridor,pending}=flView,fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
+ const {frames,corridor,pending,blockers}=flView,fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
  const sideName=side=>side<0?'lado de cima':'lado de baixo';
  const frame=frames.find(f=>f.entry===flSelected);
  const box=byId('floor-props');
- if(!frame){
-  box.replaceChildren(Object.assign(document.createElement('p'),{className:'ds-hint',textContent:frames.length?'Toque ou clique em um ambiente na vista de cima ou escolha um na lista.':'Nenhum ambiente desenhado ainda.'}));
- }else{
-  const m=project.rooms[frame.entry.room]?.measurements??{};
-  const rows=[['Nome',frame.name],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1)],['Porta desde o início',fmt(frame.entry.at)]];
-  if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m']);
-  rows.push(['AP',frame.apName??'Nenhum']);
-  const dl=document.createElement('dl');
-  dl.className='ds-props';
-  for(const [term,value] of rows){
+ const dl=rows=>{
+  const list=document.createElement('dl');
+  list.className='ds-props';
+  for(const [term,value,mono] of rows){
    const dt=document.createElement('dt'),dd=document.createElement('dd');
    dt.textContent=term;dd.textContent=value;
-   if(term!=='Nome'&&term!=='AP'&&term!=='Lado')dd.className='ds-num';
-   dl.append(dt,dd);
+   if(mono)dd.className='ds-num';
+   list.append(dt,dd);
   }
-  box.replaceChildren(dl);
+  return list;
+ };
+ const corridorRows=corridor?[['Corredor',corridor.name??'Corredor',false],['Largura × altura',[corridor.width,corridor.height].map(v=>v===null?'—':v.toLocaleString('pt-BR')).join(' × ')+' m',true]]:[];
+ if(!frame){
+  box.replaceChildren(Object.assign(document.createElement('p'),{className:'ds-hint',textContent:frames.length?'Toque ou clique em um ambiente na vista de cima ou escolha um na lista.':'Nenhum ambiente desenhado ainda.'}),...(corridorRows.length?[dl(corridorRows)]:[]));
+ }else{
+  const m=project.rooms[frame.entry.room]?.measurements??{};
+  const rows=[['Nome',frame.name,false],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1),false],['Porta desde o início',fmt(frame.entry.at),true]];
+  if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m',true]);
+  rows.push(['AP',frame.apName??'Nenhum',false]);
+  const own=blockers.filter(item=>item.entry!==undefined&&corridor?.rooms[item.entry]===frame.entry);
+  const todo=document.createElement('ul');
+  todo.className='pending-list fl-own';
+  for(const item of own){
+   const li=document.createElement('li'),button=document.createElement('button');
+   button.type='button';button.className='ds-btn ds-btn--quiet';button.textContent=item.action;button.onclick=()=>fixBlocker(item);
+   li.append(Object.assign(document.createElement('span'),{textContent:item.text.replace(/^[^:]+: /,'')}),button);
+   todo.append(li);
+  }
+  box.replaceChildren(dl(rows),...(own.length?[todo]:[]),dl(corridorRows));
+  box.lastChild.classList.add('fl-props-corridor');
  }
  const sub=[corridor?.name??(corridor?'Corredor':'Sem corredor')];
  if(corridor)sub.push(frames.length+' ambiente(s)');
@@ -1398,7 +1515,7 @@ function renderFloor(){
   if(!ok){
    note.setAttribute('data-pending','true');
    renderBlockers(note,blockers,overlaps,fixBlocker);
-   note.querySelectorAll('.pending-list button').forEach(button=>button.classList.add('ds-btn'));
+   note.querySelectorAll('.pending-list button').forEach(button=>button.classList.add('ds-btn','ds-btn--quiet'));
   }
   if(!frames.length){
    const empty=document.createElement('div');
@@ -1409,7 +1526,7 @@ function renderFloor(){
   byId('fl-grid-key').textContent='';
   const plan=planBox.querySelector('svg');
   if(plan)byId('fl-grid-key').textContent='Grade de '+Number(plan.dataset.grid).toLocaleString('pt-BR')+' m';
-  flView={frames,corridor,pending:blockers.length+overlaps.length};
+  flView={frames,corridor,pending:blockers.length+overlaps.length,blockers};
   renderFloorMeta();
   return ok;
  };
@@ -1515,14 +1632,14 @@ function renderCapacity(){
   if(content!==undefined)element.textContent=content;
   return element;
  };
- const stats=node('dl',undefined,'ds-stats');
- for(const [label,value,detail] of [
-  ['Dispositivos no pico',fmt(active),fmt(rows.reduce((n,i)=>n+i.count,0))+' cadastrados'],
+ const stats=node('dl',undefined,'ds-stats cp-stats');
+ for(const [label,value,detail,main] of [
+  ['Internet com margem',marginValid?fmt(total)+' Mb/s':'—',marginValid?'Margem de '+fmt(margin)+'%':'Informe de 0 a 300%',true],
   ['Internet no pico',fmt(wan)+' Mb/s','Tráfego externo'],
   ['Intranet no pico',fmt(lan)+' Mb/s','Tráfego interno'],
-  ['Internet com margem',marginValid?fmt(total)+' Mb/s':'—',marginValid?'Margem de '+fmt(margin)+'%':'Informe de 0 a 300%']
+  ['Dispositivos no pico',fmt(active),fmt(rows.reduce((n,i)=>n+i.count,0))+' cadastrados']
  ]){
-  const stat=node('div',undefined,'ds-stat');
+  const stat=node('div',undefined,'ds-stat'+(main?' cp-stat--main':''));
   stat.append(node('dt',label),node('dd',value,'ds-stat__v ds-num'),node('dd',detail,'ds-stat__d'));stats.append(stat);
  }
  out.append(stats);
@@ -1565,19 +1682,25 @@ function renderCapacity(){
  const max=Math.max(...calc.flatMap(row=>[row.wan,row.lan]));
  const groups=node('div',undefined,'cp-block');
  groups.append(node('h3','Demanda por grupo'));
- groups.append(node('p','Escala comum das barras: 0 a '+fmt(max)+' Mb/s. Cenário com picos simultâneos entre grupos.','ds-hint'));
- const list=node('ul',undefined,'ds-rows');
- calc.forEach(({item,active,wan,lan},index)=>{
-  const card=node('li',undefined,'ds-row'),heading=node('div',undefined,'ds-row__head');
+ groups.append(node('p','Escala comum das barras: 0 a '+fmt(max)+' Mb/s. Cenário com picos simultâneos entre grupos. Ordem visual: maior demanda de internet primeiro.','ds-hint'));
+ const list=node('ul',undefined,'ds-rows cp-groups');
+ const heads=node('li',undefined,'cp-group cp-group--head');heads.setAttribute('aria-hidden','true');
+ heads.append(node('span','Grupo'),node('span','Internet'),node('span','Intranet'),node('span'));list.append(heads);
+ /** Célula de demanda: rótulo (visível só no celular, onde não há cabeçalho de coluna), valor em mono e barra fina. */
+ const cell=(label,value,css)=>{
+  const box=node('div',undefined,'cp-cell'),text=node('span',undefined,'cp-cell__t');
+  text.append(node('span',label+' · ','cp-cell__k'),node('span',fmt(value)+' Mb/s','ds-num'));
+  const track=node('div',undefined,'ds-meter cp-cell__bar'),seg=node('span',undefined,'ds-meter__seg '+css);
+  track.setAttribute('aria-hidden','true');seg.style.width=(max>0?value/max*100:0)+'%';track.append(seg);
+  box.append(text,track);return box;
+ };
+ calc.map((row,index)=>({...row,index})).sort((x,y)=>y.wan-x.wan||y.lan-x.lan||x.index-y.index).forEach(({item,active,wan,lan,index})=>{
+  const card=node('li',undefined,'cp-group'),name=node('div',undefined,'cp-group__name');
   const remove=node('button','Remover','ds-btn ds-btn--quiet');remove.type='button';
   remove.setAttribute('aria-label','Remover '+item.name);
   remove.onclick=()=>{rows.splice(index,1);renderCapacity();persist();};
-  heading.append(node('h4',item.name,'ds-row__title'),remove);
-  card.append(heading,node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
-  const lines=node('div',undefined,'cp-lines');
-  bar(lines,[['Internet · '],[fmt(wan)+' Mb/s',1]],[[wan,'']],max);
-  bar(lines,[['Intranet · '],[fmt(lan)+' Mb/s',1]],[[lan,'is-neutral']],max);
-  card.append(lines);list.append(card);
+  name.append(node('h4',item.name,'ds-row__title'),node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
+  card.append(name,cell('Internet',wan,''),cell('Intranet',lan,'is-neutral'),remove);list.append(card);
  });
  groups.append(list);out.append(groups);
 }

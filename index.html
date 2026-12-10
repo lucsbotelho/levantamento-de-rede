@@ -79,15 +79,15 @@
 <div class="fl-btns"><button id="corridor-new" class="ds-btn" type="button">Novo corredor</button><button id="corridor-delete" class="ds-btn ds-btn--danger" type="button">Excluir corredor</button></div>
 <label class="ds-field"><span class="ds-label">Nome do corredor</span><input id="corridor-name" class="ds-input" maxlength="120" placeholder="Ex. Ala norte"></label>
 <div class="fl-pair">
-<label class="ds-field"><span class="ds-label">Largura entre as paredes (m)</span><input id="corridor-width" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
-<label class="ds-field"><span class="ds-label">Altura do piso ao teto (m)</span><input id="corridor-height" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,70"></label>
+<label class="ds-field"><span class="ds-label">Largura<span class="ds-sr-only"> entre as paredes</span> (m)</span><input id="corridor-width" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
+<label class="ds-field"><span class="ds-label">Altura<span class="ds-sr-only"> do piso ao teto</span> (m)</span><input id="corridor-height" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,70"></label>
 </div>
-<p id="corridor-width-help" class="ds-hint">Meça de uma parede à outra, atravessando o corredor. Os ambientes ficam nos dois lados dele.</p>
+<p id="corridor-width-help" class="ds-hint">Largura: de parede a parede, atravessando o corredor.</p>
 </div>
 </fieldset>
 <fieldset class="fl-group fl-rooms"><legend class="ds-panel__head">2. Ambientes no corredor</legend>
 <div class="ds-panel__sec">
-<p class="ds-hint">Escolha o lado de cada ambiente e a posição da porta dele: a distância, em metros, do início do corredor até o centro da porta.</p>
+<p class="ds-hint">Lado de cada ambiente e posição da porta: distância, em metros, do início do corredor até o centro da porta.</p>
 <div id="corridor-rooms"></div>
 <button id="corridor-add" class="ds-btn ds-btn--primary" type="button">Adicionar ambiente ao corredor</button>
 </div>
@@ -95,7 +95,7 @@
 <div class="ds-panel__sec fl-notes">
 <p class="ds-hint">As alterações são salvas automaticamente.</p>
 <p class="ds-hint fl-drag">Arraste um ambiente na vista de cima para mudar a posição ou o lado do corredor. Ele encaixa nos vizinhos e nas portas em frente.</p>
-<p class="ds-hint fl-intro">Monte o corredor e encaixe os ambientes nele. Cada ambiente fica de um lado, com a porta da parede A–B voltada para o corredor. Ambientes do mesmo lado ficam lado a lado.</p>
+<p class="ds-hint fl-intro">Cada ambiente fica de um lado do corredor, com a porta da parede A–B voltada para ele.</p>
 </div>
 </form>
 <div class="fl-sheet" role="group" aria-label="Prancheta do pavimento">
@@ -141,10 +141,13 @@
 <div class="ds-panel__head"><h3>Novo grupo</h3></div>
 <div class="ds-panel__sec">
 <label class="ds-field"><span class="ds-label">Setor ou perfil de uso</span><input id="capacity-name" class="ds-input" required maxlength="120" placeholder="Ex. Internação · pacientes"></label>
+<div class="cp-form__grid">
 <label class="ds-field"><span class="ds-label">Dispositivos</span><input id="capacity-count" class="ds-input ds-input--num" type="number" min="1" max="100000" required></label>
 <label class="ds-field"><span class="ds-label">Simultâneos no pico (%)</span><input id="capacity-peak" class="ds-input ds-input--num" type="number" min="0" max="100" step="0.1" required></label>
-<label class="ds-field"><span class="ds-label">Internet por dispositivo ativo (Mb/s)</span><input id="capacity-internet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
-<label class="ds-field"><span class="ds-label">Intranet por dispositivo ativo (Mb/s)</span><input id="capacity-intranet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
+<label class="ds-field"><span class="ds-label">Internet (Mb/s)</span><input id="capacity-internet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
+<label class="ds-field"><span class="ds-label">Intranet (Mb/s)</span><input id="capacity-intranet" class="ds-input ds-input--num" type="number" min="0" max="10000" step="0.01" required></label>
+</div>
+<p class="ds-hint">Internet e Intranet: demanda média por dispositivo ativo.</p>
 <button class="ds-btn ds-btn--primary">Adicionar grupo</button>
 </div>
 </form>
@@ -161,24 +164,35 @@
 <div class="ds-split">
 <div class="ds-split__main wf-sheet" role="group" aria-label="Planta do ambiente">
 <div id="ap-map" class="wf-plan"></div>
-<div class="wf-sheet-f"><span class="wf-key"><i class="wf-sw wf-sw--0" aria-hidden="true"></i>Limiar</span><span class="wf-key"><i class="wf-sw wf-sw--6" aria-hidden="true"></i>+6 dB</span><span class="wf-key"><i class="wf-sw wf-sw--12" aria-hidden="true"></i>+12 dB</span><span class="wf-key"><i class="wf-ap" aria-hidden="true"></i>AP</span></div>
+<div class="wf-sheet-f"><span class="wf-key-t">Sinal estimado</span><span class="wf-key"><i class="wf-sw wf-sw--0" aria-hidden="true"></i><span id="ap-key-0">Limiar</span></span><span class="wf-key"><i class="wf-sw wf-sw--6" aria-hidden="true"></i><span id="ap-key-6">+6 dB</span></span><span class="wf-key"><i class="wf-sw wf-sw--12" aria-hidden="true"></i><span id="ap-key-12">+12 dB</span></span><span class="wf-key"><i class="wf-ap" aria-hidden="true"></i>AP</span><span id="ap-scale" class="wf-key wf-scale ds-num"></span></div>
 </div>
 <div class="ds-split__side ds-panel ds-panel--groups">
 <form id="ap-form" class="wf-form">
-<div class="ds-panel__head"><h3>Access point</h3></div>
+<div class="ds-panel__head"><h3>Configuração</h3></div>
 <div class="ds-panel__sec">
+<p class="ds-hint">Definido por você para este ambiente.</p>
 <label class="ds-field"><span class="ds-label">Identificação e modelo do AP</span><input id="ap-name" class="ds-input" required maxlength="120" placeholder="Ex. AP-01 · modelo do fabricante"></label>
-<label class="ds-field"><span class="ds-label">Frequência central em GHz</span><input id="ap-frequency" class="ds-input ds-input--num" type="number" min="2.4" max="7.125" step="0.001" value="5.18" required></label>
-<label class="ds-field"><span class="ds-label">EIRP em dBm</span><input id="ap-eirp" class="ds-input ds-input--num" type="number" min="-30" max="60" step="0.1" placeholder="Consulte a ficha técnica" required></label>
-<label class="ds-field"><span class="ds-label">Sinal mínimo em dBm</span><input id="ap-target" class="ds-input ds-input--num" type="number" min="-110" max="-20" step="0.1" value="-67" required></label>
-<label class="ds-field"><span class="ds-label">Perda adicional estimada em dB</span><input id="ap-loss" class="ds-input ds-input--num" type="number" min="0" max="80" step="0.1" value="0" required></label>
+<dl class="ds-props"><dt>Posição do AP</dt><dd id="ap-pos"></dd></dl>
+<div class="wf-pair">
+<label class="ds-field"><span class="ds-label">Sinal mínimo (dBm)</span><input id="ap-target" class="ds-input ds-input--num" type="number" min="-110" max="-20" step="0.1" value="-67" required></label>
+<label class="ds-field"><span class="ds-label">Perda adicional estimada (dB)</span><input id="ap-loss" class="ds-input ds-input--num" type="number" min="0" max="80" step="0.1" value="0" required></label>
+</div>
+</div>
+<div class="ds-panel__head"><h3>Informações técnicas</h3></div>
+<div class="ds-panel__sec">
+<p class="ds-hint">Dados do equipamento: confira na ficha técnica do fabricante.</p>
+<div class="wf-pair">
+<label class="ds-field"><span class="ds-label">Frequência central (GHz)</span><input id="ap-frequency" class="ds-input ds-input--num" type="number" min="2.4" max="7.125" step="0.001" value="5.18" required></label>
+<label class="ds-field"><span class="ds-label">EIRP (dBm)</span><input id="ap-eirp" class="ds-input ds-input--num" type="number" min="-30" max="60" step="0.1" placeholder="Ficha técnica" required></label>
+</div>
 <div class="wf-actions"><button id="ap-save" class="ds-btn ds-btn--primary">Salvar AP</button><button id="ap-remove" type="button" class="ds-btn ds-btn--danger">Remover AP</button></div>
 </div>
 </form>
-<div class="ds-panel__head"><h3>Cobertura estimada</h3></div>
+<div class="ds-panel__head"><h3>Resultados</h3></div>
 <div class="ds-panel__sec">
-<p id="ap-summary" class="ds-alert"></p>
-<p class="ds-hint">Estimativa em espaço livre com margem fixa. Considere separadamente paredes, antena, cliente e medição no setor.</p>
+<p class="ds-hint">Calculados a partir dos valores acima. Estimativa teórica, não é medição de campo.</p>
+<div id="ap-summary"></div>
+<p class="ds-hint">Espaço livre com margem fixa: paredes, antena, cliente e medição no setor devem ser avaliados à parte.</p>
 </div>
 </div>
 </div>
