@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Levantamento de Rede</title>
 <style>
 * { box-sizing: border-box; }
@@ -98,10 +98,6 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 .guided-launch { margin: 0 0 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .guided-launch label { margin: 0; flex: 1 1 14rem; }
 .guided-launch .primary { padding-inline: 1.3rem; }
-.measure-dialog { width: min(94vw,36rem); max-height: 92dvh; overflow: auto; border: 1px solid var(--line); border-radius: 18px; padding: 16px; color: var(--ink); background: var(--paper); }
-.measure-dialog::backdrop { background: #0a263bd0; }
-.dialog-actions { justify-content: flex-end; }
-.measure-dialog #wizard { border: 0; padding: 10px 0 0; }
 .tape-guide svg { display: block; width: 100%; height: clamp(120px,25vh,190px); border-radius: 10px; background: #edf6f5; }
 .tape-stroke { stroke-dasharray: 1; stroke-dashoffset: 0; animation: extend-tape 1s ease-out both; }
 @keyframes extend-tape { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
@@ -125,6 +121,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 .pending-list button { flex: 1 1 14rem; min-height: 44px; margin: 0; }
 #floor-note[data-pending="true"] { padding: 10px 12px; border-radius: 9px; border: 1px solid #e4be8e; color: #713a15; background: #fff4e5; }
 </style>
+<link rel="stylesheet" href="/src/medir.css">
 <main>
 <header class="site-header">
 <div><h1>Levantamento de Rede</h1><p>Medição guiada com trena</p></div>
@@ -158,21 +155,52 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <label id="guided-name-label">Nome do primeiro ambiente<input id="guided-name" maxlength="120" placeholder="Ex. Quarto 01"></label>
 <button id="guided-start" class="primary" type="button">Iniciar medições</button>
 </section>
-<dialog id="measurement-dialog" class="measure-dialog" aria-labelledby="dialog-room">
-<div class="row dialog-actions"><strong id="dialog-room"></strong><button id="guided-pause" type="button">Pausar</button></div>
+<dialog id="measurement-dialog" class="wk" aria-labelledby="dialog-room">
+<svg style="position:absolute;width:0;height:0" aria-hidden="true" focusable="false">
+<symbol id="wk-i-ok" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+<symbol id="wk-i-cur" viewBox="0 0 16 16"><path d="M4 2.5l9 5.5-9 5.5z" fill="currentColor"/></symbol>
+<symbol id="wk-i-pen" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="wk-i-rev" viewBox="0 0 16 16"><path d="M8 2l7 12H1z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 6.5v4M8 11.5v1.5" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+<header class="wk-top">
+<div class="wk-id"><span class="wk-proj">Levantamento de Rede</span><span class="wk-amb"><span class="wk-amb-l">Ambiente </span><b id="dialog-room"></b></span></div>
+<nav class="wk-areas wk-areas-top" aria-label="Áreas do projeto">
+<button type="button" data-area="rooms" aria-current="page"><span class="wk-dot"></span>Medir</button>
+<button type="button" data-area="floor"><span class="wk-dot"></span>Pavimento</button>
+<button type="button" data-area="wifi"><span class="wk-dot"></span>Wi-Fi</button>
+<button type="button" data-area="capacity"><span class="wk-dot"></span>Capacidade</button>
+</nav>
+<span class="wk-spacer"></span>
+<button id="wk-cotas-toggle" class="wk-cotas-toggle wk-quiet" type="button" aria-expanded="false" aria-controls="wk-cotas">Cotas <span id="wk-cotas-count" class="wk-num"></span></button>
+<button id="guided-pause" type="button">Pausar</button>
+<button id="wk-import" class="wk-quiet wk-file" type="button">Importar</button>
+<button id="wk-export" class="wk-quiet wk-file" type="button">Exportar</button>
+</header>
+<div class="wk-work">
+<aside id="wk-cotas" class="wk-left" aria-label="Cotas do ambiente">
+<div class="wk-sec-h"><b>Cotas</b><span id="wk-cotas-sum"></span></div>
+<div id="wk-cotas-list"></div>
+</aside>
+<div class="wk-sheet" role="group" aria-label="Prancheta">
+<div class="wk-sheet-h"><b id="wk-sheet-name"></b><span id="wk-sheet-sub"></span><span class="wk-spacer"></span><button id="replay-guide" type="button">Repetir animação</button></div>
+<div id="wk-plan" class="wk-plan"></div>
+<div id="wk-legend" class="wk-sheet-f"></div>
+</div>
+<div class="wk-right" role="region" aria-label="Painel da etapa">
 <p id="guided-storage-error" role="status"></p>
+<p id="wk-status" role="status"></p>
 <div id="guided-content"></div>
 <form id="guided-passage" hidden>
 <h2>Medir a passagem</h2>
-<p>Registre a distância entre dois pontos que você consiga identificar depois, como os centros das portas. Se seguir o corredor com curvas, some os trechos.</p>
+<p class="wk-ins">Registre a distância entre dois pontos que você consiga identificar depois, como os centros das portas. Se seguir o corredor com curvas, some os trechos.</p>
 <div class="tape-guide">
 <svg viewBox="0 0 320 130" role="img" aria-label="Trajeto ilustrativo da trena entre dois ambientes">
-<g fill="none" stroke="#8199a4" stroke-width="2">
+<g fill="none" stroke="#8c95a1" stroke-width="2">
 <path d="M118 50V22H26V91H118V69M202 50V22H294V91H202V69"/>
 </g>
-<line class="tape-stroke" pathLength="1" x1="111" y1="59" x2="209" y2="59" stroke="#00665b" stroke-width="5" stroke-linecap="round"/>
-<circle cx="111" cy="59" r="5" fill="#133344"/><circle cx="209" cy="59" r="5" fill="#00665b"/>
-<g text-anchor="middle" fill="#173145" font-size="12" font-family="system-ui"><text x="75" y="113">Origem</text><text x="245" y="113">Próximo ambiente</text></g>
+<line class="tape-stroke" pathLength="1" x1="111" y1="59" x2="209" y2="59" stroke="#1f5fbf" stroke-width="5" stroke-linecap="round"/>
+<circle cx="111" cy="59" r="5" fill="#14181f"/><circle cx="209" cy="59" r="5" fill="#1f5fbf"/>
+<g text-anchor="middle" fill="#14181f" font-size="12" font-family="system-ui"><text x="75" y="113">Origem</text><text x="245" y="113">Próximo ambiente</text></g>
 </svg>
 </div>
 <label>Nome do próximo ambiente<input id="passage-name" required maxlength="120" placeholder="Ex. Quarto 02"></label>
@@ -183,6 +211,14 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <p id="passage-error" role="status"></p>
 <div class="row"><button class="primary">Salvar passagem e medir ambiente</button><button id="passage-back" type="button">Voltar à revisão</button></div>
 </form>
+</div>
+</div>
+<nav class="wk-areas wk-areas-bottom" aria-label="Áreas do projeto">
+<button type="button" data-area="rooms" aria-current="page"><span class="wk-dot"></span>Medir</button>
+<button type="button" data-area="floor"><span class="wk-dot"></span>Pavimento</button>
+<button type="button" data-area="wifi"><span class="wk-dot"></span>Wi-Fi</button>
+<button type="button" data-area="capacity"><span class="wk-dot"></span>Capacidade</button>
+</nav>
 </dialog>
 <section id="room-toolbar" class="room-toolbar" aria-label="Ambiente ativo">
 <label>Ambiente ativo<select id="room"></select></label>

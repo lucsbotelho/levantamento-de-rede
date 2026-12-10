@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Medição guiada · Quarto 01 · demo (mockup desktop 1440×900)</title>
+<style>
+:root{
+  --paper:#ffffff; --surface:#f4f5f7; --line:#d5d9df; --line-ui:#8c95a1; --grid:#e3e6ea;
+  --ink:#14181f; --ink-2:#454d5a; --ink-3:#5a6472; --guide:#6b7480;
+  --accent:#1f5fbf; --accent-tint:#eaf1fb; --accent-band:#dce8f8;
+  --ok:#17703a; --warn:#8a5300; --warn-ink:#b86e00; --err:#b42318;
+  --ui:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font:13px/1.4 var(--ui);color:var(--ink);background:var(--paper);min-width:1280px;overflow:hidden}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;border-radius:2px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.app{display:grid;grid-template-rows:44px minmax(0,1fr);height:100vh;min-height:600px}
+
+/* barra superior */
+.top{display:flex;align-items:center;gap:16px;padding:0 12px 0 16px;border-bottom:1px solid var(--line);background:var(--paper)}
+.top .proj{font-weight:600;font-size:14px;white-space:nowrap}
+.top .amb{color:var(--ink-2);white-space:nowrap;padding-left:16px;border-left:1px solid var(--line)}
+.top .amb b{color:var(--ink);font-weight:600}
+.areas{display:flex;height:44px;margin-left:16px;list-style:none;padding:0}
+.areas a{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;color:var(--ink-2);text-decoration:none;border-bottom:2px solid transparent}
+.areas a:hover{color:var(--ink);background:var(--surface)}
+.areas .dot{width:8px;height:8px;border:1.5px solid var(--ink-3);border-radius:50%}
+.areas [aria-current]{color:var(--ink);font-weight:600;border-bottom-color:var(--accent)}
+.areas [aria-current] .dot{background:var(--accent);border-color:var(--accent)}
+.spacer{flex:1}
+.btn{min-height:36px;padding:0 14px;background:var(--paper);border:1px solid var(--line-ui);color:var(--ink)}
+.btn:hover{background:var(--surface)}
+.btn.quiet{border-color:transparent;color:var(--ink-2)}
+.btn.quiet:hover{border-color:var(--line);color:var(--ink)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600;width:100%;min-height:40px}
+.btn.primary:hover{background:#1a52a6;border-color:#1a52a6}
+
+/* três zonas */
+.work{display:grid;grid-template-columns:260px minmax(0,1fr) 320px;min-height:0}
+.left,.right{background:var(--surface);min-height:0;overflow:auto}
+.left{border-right:1px solid var(--line)}
+.right{border-left:1px solid var(--line)}
+.sec-h{display:flex;justify-content:space-between;align-items:baseline;padding:10px 16px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-3)}
+.sec-h b{color:var(--ink);font-weight:600;font-size:13px}
+.grp{padding:10px 16px 4px;font-size:12px;color:var(--ink-3);border-bottom:1px solid var(--line)}
+ol.steps{list-style:none;padding:0}
+.steps li{display:grid;grid-template-columns:18px 20px 1fr auto;column-gap:8px;align-items:center;min-height:48px;padding:6px 16px 6px 14px;border-bottom:1px solid var(--line);border-left:2px solid transparent}
+.steps .n{font-size:12px;color:var(--ink-3)}
+.steps .t{font-size:13px;line-height:1.25}
+.steps .s{display:block;font-size:12px;color:var(--ink-3)}
+.steps .v{font-size:14px;text-align:right}
+.steps .v small{font-size:12px;color:var(--ink-3)}
+.steps svg{width:16px;height:16px;display:block}
+.steps .ok svg{color:var(--ok)} .steps .ok .s{color:var(--ok)}
+.steps .rev{border-left-color:var(--warn-ink)} .steps .rev svg{color:var(--warn-ink)} .steps .rev .s{color:var(--warn);font-weight:600}
+.steps .cur{background:var(--accent-tint);border-left-color:var(--accent)} .steps .cur svg{color:var(--accent)} .steps .cur .s{color:var(--accent);font-weight:600}
+.steps .pen svg{color:var(--guide)} .steps .pen .v{color:var(--ink-3)}
+
+/* prancheta */
+.sheet{display:grid;grid-template-rows:36px minmax(0,1fr) 36px;background:var(--paper);min-width:0;min-height:0}
+.sheet-h,.sheet-f{display:flex;align-items:center;gap:16px;padding:0 16px;font-size:12px;color:var(--ink-3)}
+.sheet-h{border-bottom:1px solid var(--line)} .sheet-f{border-top:1px solid var(--line)}
+.sheet-h b{color:var(--ink);font-weight:600;font-size:13px}
+.sheet svg.plan{width:100%;height:100%;display:block;min-height:0}
+.key{display:inline-flex;align-items:center;gap:6px;color:var(--ink-2)}
+.key svg{width:28px;height:10px}
+.plan text{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* propriedades */
+.right .body{padding:16px}
+.right h2{font-size:20px;line-height:1.2;font-weight:600}
+.right .ins{margin:6px 0 16px;font-size:14px;color:var(--ink-2)}
+.lab{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.field{display:flex;border:1px solid var(--line-ui);background:var(--paper);border-radius:2px}
+.field:focus-within{outline:2px solid var(--accent);outline-offset:1px;border-color:var(--accent)}
+.field input{flex:1;min-width:0;height:40px;padding:0 10px;border:0;background:transparent;font:20px var(--mono);font-variant-numeric:tabular-nums;outline:0}
+.field input::placeholder{color:var(--ink-3)}
+.field .unit{display:flex;align-items:center;padding:0 12px;border-left:1px solid var(--line);color:var(--ink-2);font:14px var(--mono)}
+.hint{margin:6px 0 16px;font-size:12px;color:var(--ink-3)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.row2 .btn{width:100%;padding:0 8px}
+.btn.full{width:100%;margin-top:8px}
+.params{margin-top:24px;border-top:1px solid var(--line)}
+.params h3{padding:10px 0 6px;font-size:12px;font-weight:400;color:var(--ink-3)}
+.params dl{display:grid;grid-template-columns:1fr auto}
+.params dt,.params dd{padding:8px 0;border-top:1px solid var(--line);font-size:13px}
+.params dd{text-align:right;font-size:14px;color:var(--ink-3)}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-ok" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
+  <symbol id="i-cur" viewBox="0 0 16 16"><path d="M4 2.5l9 5.5-9 5.5z" fill="currentColor"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+  <symbol id="i-rev" viewBox="0 0 16 16"><path d="M8 2l7 12H1z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="miter"/><path d="M8 6.5v4M8 11.5v1.5" stroke="currentColor" stroke-width="1.6"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <span class="proj">Rede-Demo-Corredor</span>
+    <span class="amb">Ambiente <b>Quarto 01 · demo</b></span>
+    <nav aria-label="Áreas do projeto">
+      <ul class="areas">
+        <li><a href="#" aria-current="page"><span class="dot"></span>Medir</a></li>
+        <li><a href="#"><span class="dot"></span>Pavimento</a></li>
+        <li><a href="#"><span class="dot"></span>Wi-Fi</a></li>
+        <li><a href="#"><span class="dot"></span>Capacidade</a></li>
+      </ul>
+    </nav>
+    <span class="spacer"></span>
+    <button class="btn">Pausar</button>
+    <button class="btn quiet">Importar</button>
+    <button class="btn quiet">Exportar JSON</button>
+  </header>
+
+  <div class="work">
+    <!-- Esquerda: cotas como camadas -->
+    <aside class="left" aria-label="Cotas do ambiente">
+      <div class="sec-h"><b>Cotas</b><span><span class="num">3 de 9</span> medidas salvas</span></div>
+      <div class="grp">Paredes</div>
+      <ol class="steps">
+        <li class="ok"><span class="n num">1</span><svg role="img" aria-label="Salva"><use href="#i-ok"/></svg><span class="t">Parede A → B<span class="s">Salva</span></span><span class="v num">5,00 <small>m</small></span></li>
+        <li class="ok"><span class="n num">2</span><svg role="img" aria-label="Salva"><use href="#i-ok"/></svg><span class="t">Parede B → C<span class="s">Salva</span></span><span class="v num">4,00 <small>m</small></span></li>
+        <li class="rev"><span class="n num">3</span><svg role="img" aria-label="Para revisar"><use href="#i-rev"/></svg><span class="t">Parede C → D<span class="s">Salva · revisar</span></span><span class="v num">5,00 <small>m</small></span></li>
+        <li class="cur" aria-current="step"><span class="n num">4</span><svg role="img" aria-label="Em edição"><use href="#i-cur"/></svg><span class="t">Parede D → A<span class="s">Em edição</span></span><span class="v num">—</span></li>
+      </ol>
+      <div class="grp">Conferência</div>
+      <ol class="steps" start="5">
+        <li class="pen"><span class="n num">5</span><svg role="img" aria-label="Pendente"><use href="#i-pen"/></svg><span class="t">Diagonal A → C<span class="s">Pendente</span></span><span class="v num">—</span></li>
+      </ol>
+      <div class="grp">Porta e forro</div>
+      <ol class="steps" start="6">
+        <li class="pen"><span class="n num">6</span><svg role="img" aria-label="Pendente"><use href="#i-pen"/></svg><span class="t">Posição da porta<span class="s">Pendente</span></span><span class="v num">—</span></li>
+        <li class="pen"><span class="n num">7</span><svg role="img" aria-label="Pendente"><use href="#i-pen"/></svg><span class="t">Largura da porta<span class="s">Pendente</span></span><span class="v num">—</span></li>
+        <li class="pen"><span class="n num">8</span><svg role="img" aria-label="Pendente"><use href="#i-pen"/></svg><span class="t">Altura do forro<span class="s">Pendente</span></span><span class="v num">—</span></li>
+        <li class="pen"><span class="n num">9</span><svg role="img" aria-label="Pendente"><use href="#i-pen"/></svg><span class="t">Altura da abertura<span class="s">Pendente</span></span><span class="v num">—</span></li>
+      </ol>
+    </aside>
+
+    <!-- Centro: prancheta. Escala: 100 px = 1 m (viewBox 860x780 exibido a 1:1 em 1440x900) -->
+    <main class="sheet">
+      <div class="sheet-h"><b>Quarto 01 · demo</b><span>Planta do ambiente · grade de 1 m</span><span class="spacer"></span><button class="btn">Repetir animação</button></div>
+      <svg class="plan" viewBox="0 0 860 780" role="img" aria-label="Croqui do Quarto 01: paredes A–B 5,00 m, B–C 4,00 m e C–D 5,00 m (para revisar) medidas; parede D–A em edição">
+        <defs>
+          <pattern id="g" x="80" y="90" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="#e3e6ea" stroke-width="1"/></pattern>
+          <marker id="a-ink" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8z" fill="#454d5a"/></marker>
+          <marker id="a-warn" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8z" fill="#b86e00"/></marker>
+          <marker id="a-acc" markerWidth="9" markerHeight="8" refX="9" refY="4" orient="auto-start-reverse" markerUnits="userSpaceOnUse"><path d="M0 0L9 4L0 8z" fill="#1f5fbf"/></marker>
+        </defs>
+        <rect width="860" height="780" fill="#fff"/>
+        <rect width="860" height="780" fill="url(#g)"/>
+
+        <!-- parede atual D–A: faixa de destaque + traço -->
+        <rect x="170" y="190" width="20" height="400" fill="#dce8f8"/>
+        <!-- paredes medidas -->
+        <path d="M180 590V190H680V590H180" fill="none" stroke="#14181f" stroke-width="2"/>
+        <!-- sobrepõe D–A com o estilo de parede atual -->
+        <path d="M180 590V190" stroke="#fff" stroke-width="4"/>
+        <path d="M180 590V190" stroke="#1f5fbf" stroke-width="3" stroke-dasharray="10 6" fill="none"/>
+        <!-- cantos -->
+        <g fill="#14181f"><rect x="676" y="186" width="8" height="8"/><rect x="676" y="586" width="8" height="8"/></g>
+        <g fill="#1f5fbf"><rect x="176" y="186" width="8" height="8"/><rect x="176" y="586" width="8" height="8"/></g>
+        <g font-size="13" text-anchor="middle" fill="#14181f">
+          <circle cx="206" cy="216" r="11" fill="#fff" stroke="#1f5fbf" stroke-width="1.5"/><text x="206" y="220.5" fill="#1f5fbf">A</text>
+          <circle cx="654" cy="216" r="11" fill="#fff" stroke="#14181f" stroke-width="1.5"/><text x="654" y="220.5">B</text>
+          <circle cx="654" cy="564" r="11" fill="#fff" stroke="#14181f" stroke-width="1.5"/><text x="654" y="568.5">C</text>
+          <circle cx="206" cy="564" r="11" fill="#fff" stroke="#1f5fbf" stroke-width="1.5"/><text x="206" y="568.5" fill="#1f5fbf">D</text>
+        </g>
+        <text x="430" y="384" font-size="14" text-anchor="middle" fill="#14181f" style="font-family:system-ui,sans-serif">Quarto 01 · demo</text>
+        <text x="430" y="406" font-size="12" text-anchor="middle" fill="#5a6472" style="font-family:system-ui,sans-serif">Contorno provisório: esquadro presumido</text>
+
+        <!-- cota A–B (topo) -->
+        <g stroke="#454d5a" stroke-width="1" fill="none">
+          <path d="M180 182V136M680 182V136"/>
+          <path d="M180 146H680" marker-start="url(#a-ink)" marker-end="url(#a-ink)"/>
+        </g>
+        <text x="430" y="136" font-size="14" text-anchor="middle" fill="#14181f" stroke="#fff" stroke-width="5" paint-order="stroke">5,00 m</text>
+
+        <!-- cota B–C (direita) -->
+        <g stroke="#454d5a" stroke-width="1" fill="none">
+          <path d="M688 190H738M688 590H738"/>
+          <path d="M730 190V590" marker-start="url(#a-ink)" marker-end="url(#a-ink)"/>
+        </g>
+        <text x="744" y="395" font-size="14" fill="#14181f">4,00 m</text>
+
+        <!-- cota C–D (base) para revisar -->
+        <g stroke="#b86e00" stroke-width="1" fill="none">
+          <path d="M180 598V654M680 598V654"/>
+          <path d="M180 646H680" marker-start="url(#a-warn)" marker-end="url(#a-warn)"/>
+        </g>
+        <text x="430" y="634" font-size="14" text-anchor="middle" fill="#8a5300" stroke="#fff" stroke-width="5" paint-order="stroke">5,00 m · revisar</text>
+
+        <!-- cota D–A (esquerda) em edição -->
+        <g stroke="#1f5fbf" stroke-width="1" fill="none">
+          <path d="M172 190H122M172 590H122"/>
+          <path d="M130 190V590" marker-start="url(#a-acc)" marker-end="url(#a-acc)"/>
+        </g>
+        <text x="118" y="389" font-size="14" text-anchor="end" fill="#1f5fbf">— m</text>
+        <text x="118" y="407" font-size="12" text-anchor="end" fill="#1f5fbf" style="font-family:system-ui,sans-serif">em edição</text>
+
+        <!-- escala gráfica: 2 m = 200 px (mesma escala do desenho: 100 px = 1 m) -->
+        <g>
+          <rect x="180" y="722" width="100" height="6" fill="#14181f"/>
+          <rect x="280" y="722" width="100" height="6" fill="#fff" stroke="#14181f" stroke-width="1"/>
+          <rect x="180" y="722" width="200" height="6" fill="none" stroke="#14181f" stroke-width="1"/>
+          <g font-size="12" fill="#14181f" text-anchor="middle"><text x="180" y="746">0</text><text x="280" y="746">1 m</text><text x="380" y="746">2 m</text></g>
+          <text x="404" y="732" font-size="12" fill="#5a6472">Escala 100 px = 1 m</text>
+        </g>
+      </svg>
+      <div class="sheet-f">
+        <span class="key"><svg><path d="M0 5H28" stroke="#14181f" stroke-width="2"/></svg>Parede medida</span>
+        <span class="key"><svg><path d="M0 5H28" stroke="#1f5fbf" stroke-width="3" stroke-dasharray="7 4"/></svg>Parede atual (em edição; a fita é animada no app)</span>
+        <span class="key"><svg><path d="M0 5H28" stroke="#b86e00" stroke-width="1.5"/></svg>Cota para revisar</span>
+      </div>
+    </main>
+
+    <!-- Direita: propriedades da etapa -->
+    <aside class="right" aria-label="Propriedades da etapa">
+      <div class="sec-h"><b>Etapa <span class="num">4</span> de <span class="num">9</span></b><span>Medir</span></div>
+      <div class="body">
+        <h2>Parede D → A</h2>
+        <p class="ins">Meça a última parede até voltar ao ponto inicial.</p>
+        <label class="lab" for="m">Medida em metros</label>
+        <div class="field"><input id="m" inputmode="decimal" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></div>
+        <p class="hint">Metros ou cm. Método: trena</p>
+        <button class="btn primary">Salvar e avançar</button>
+        <div class="row2"><button class="btn">Voltar</button><button class="btn">Deixar pendente</button></div>
+        <button class="btn full">Revisar</button>
+
+      </div>
+    </aside>
+  </div>
+</div>
+</body>
+</html>

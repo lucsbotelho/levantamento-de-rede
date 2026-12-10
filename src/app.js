@@ -11,6 +11,7 @@ import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
 import {stepStatus} from "./steps.js";
 import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
+import {createPrancheta, cotaRows, cotaSummary, cotasHtml, progressHtml, legendHtml, formatMetres} from "./prancheta.js";
 'use strict';
 const byId = id => document.getElementById(id);
 
@@ -51,7 +52,8 @@ function roomLabel(index){
  const matches=project.rooms.flatMap((room,i)=>room.name===name?[i]:[]);
  return matches.length===1?name:name+' ('+(matches.indexOf(index)+1)+')';
 }
-function setStatus(message) { byId('status').textContent = message; }
+/** `#status` fica fora do workspace (inerte enquanto a medição está aberta): lá dentro a mesma mensagem vai para `#wk-status`, que o leitor de tela anuncia. */
+function setStatus(message) { byId('status').textContent = message; byId('wk-status').textContent = guidedActive() ? message : ''; }
 function persist() {
  renderSteps();
  try {
@@ -172,18 +174,6 @@ function roomModel(draft = null) {
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 275" role="img" aria-label="Modelo tridimensional do ambiente">'+drawing+'</svg>'+
   '<small>Tracejado · linha do forro. '+(doorReady?'Verde · abertura da porta.':'Complete as cotas da porta para ver a abertura.')+'</small>';
 }
-const guideLines={
- ab:[55,36,225,36],bc:[225,36,225,125],cd:[225,125,55,125],da:[55,125,55,36],ac:[55,36,225,125],
- offset:[55,125,105,125],door:[105,125,155,125],height:[246,125,246,36],doorHeight:[161,125,161,64]
-};
-function tapeGuide(key){
- const [x1,y1,x2,y2]=guideLines[key];
- const front=['offset','door','height','doorHeight'].includes(key);
- const outline=front?
-  '<path d="M55 125V36H225V125H55M105 125V64H155V125"/><text x="55" y="148">Canto A</text><text x="188" y="148">Piso</text><text x="172" y="28">Forro</text>':
-  '<path d="M55 36H225V125H55Z"/><text x="39" y="32">A</text><text x="235" y="32">B</text><text x="235" y="145">C</text><text x="39" y="145">D</text>';
- return '<svg viewBox="0 0 280 160" role="img" aria-label="Trajeto da trena destacado em verde"><g fill="#173145" font-family="system-ui" font-size="12">'+outline.replace('<path ','<path fill="none" stroke="#8199a4" stroke-width="2" ')+'</g><line class="tape-stroke" pathLength="1" x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#00665b" stroke-width="5" stroke-linecap="round"/><circle cx="'+x1+'" cy="'+y1+'" r="5" fill="#133344"/><circle cx="'+x2+'" cy="'+y2+'" r="5" fill="#00665b"/></svg>';
-}
 function guidedActive(){return byId('measurement-dialog').open;}
 function rememberGuide(){
  if(!guidedActive())return;
@@ -281,9 +271,26 @@ function startGuide(){
  if(guidedCursor?.passage && typeof guidedCursor.passage==='object'){showPassage();return;}
  rememberGuide();focusGuide();
 }
+/** A medição é uma área de trabalho em tela cheia: o diálogo abre não modal e o resto da página fica inerte (foco e leitor de tela). */
+function setWorkspaceInert(on){
+ for(const el of byId('measurement-dialog').parentElement.children)if(el.id!=='measurement-dialog'&&el.tagName!=='SCRIPT')el.inert=on;
+ document.documentElement.classList.toggle('wk-open',on);
+}
+function fitWorkspace(){
+ const dialog=byId('measurement-dialog'),vv=window.visualViewport;
+ const shrunk=Boolean(vv)&&dialog.open&&vv.scale===1&&vv.height<window.innerHeight-1;
+ dialog.style.height=shrunk?vv.height+'px':'';
+ dialog.style.top=shrunk?vv.offsetTop+'px':'';
+}
+window.visualViewport?.addEventListener('resize',fitWorkspace);
+window.visualViewport?.addEventListener('scroll',fitWorkspace);
+let opener=null;
 function openMeasurementDialog(){
+ opener=document.activeElement;
  byId('guided-content').append(byId('wizard'));
- byId('measurement-dialog').showModal();
+ setWorkspaceInert(true);
+ byId('measurement-dialog').show();
+ fitWorkspace();
 }
 function editReviewedMeasure(index){
  reviewEdit={index,inGuide:guidedActive()};
@@ -305,20 +312,45 @@ byId('guided-pause').onclick=()=>{
  if(reviewEdit)finishReviewEdit();
  else byId('measurement-dialog').close();
 };
-byId('measurement-dialog').oncancel=event=>{
- if(!reviewEdit)return;
+/** Sem showModal() o Esc não é automático: fecha (pausa) ou sai da edição de cota, como o antigo `oncancel`. */
+document.addEventListener('keydown',event=>{
+ if(event.key!=='Escape'||event.defaultPrevented||!guidedActive())return;
  event.preventDefault();
- finishReviewEdit();
+ if(reviewEdit)finishReviewEdit();
+ else byId('measurement-dialog').close();
+});
+/** Navegar para outra área pela barra da área de trabalho equivale a pausar e trocar de área; o cursor persiste. */
+let leaveTo=null,importAfterClose=false;
+for(const button of byId('measurement-dialog').querySelectorAll('.wk-areas button'))button.onclick=()=>{
+ if(button.dataset.area==='rooms')return;
+ leaveTo=button.dataset.area;
+ byId('measurement-dialog').close();
 };
+byId('wk-cotas-toggle').onclick=()=>{
+ const open=byId('wk-cotas').classList.toggle('open');
+ byId('wk-cotas-toggle').setAttribute('aria-expanded',String(open));
+};
+byId('wk-export').onclick=()=>byId('save').click();
+byId('wk-import').onclick=()=>{importAfterClose=true;byId('measurement-dialog').close();};
 byId('measurement-dialog').onclose=()=>{
+ setWorkspaceInert(false);
+ byId('wk-status').textContent='';
+ fitWorkspace();
+ plan.reset();
+ byId('wk-cotas').classList.remove('open');
+ byId('wk-cotas-toggle').setAttribute('aria-expanded','false');
  hidePassage();
  const edit=reviewEdit;
  reviewEdit=null;
  if(edit)step=steps.length;
  byId('wizard-home').append(byId('wizard'));
  render();
- byId(edit?'review-measure-'+edit.index:'guided-start').focus();
+ const returnTo=!edit&&opener?.isConnected&&opener.offsetParent!==null?opener:byId(edit?'review-measure-'+edit.index:'guided-start');
+ returnTo.focus();
+ opener=null;
  if(backTo){byId(backTo).querySelector('button')?.focus();backTo=null;}
+ if(leaveTo){const area=leaveTo;leaveTo=null;goToArea(area);byId('show-'+area).focus();}
+ if(importAfterClose){importAfterClose=false;byId('open').click();}
 };
 function render() {
  setStatus('');
@@ -335,7 +367,7 @@ function render() {
  const m = current().measurements;
  const panel = byId('wizard');
  if (step === steps.length) {
-  panel.innerHTML='<h2>Revisão</h2><div id="review" tabindex="-1"></div>';
+  panel.innerHTML=(guidedActive()?'<small class="step-indicator">'+progressHtml(cotaRows(current(),toleranceOf(project),-1),steps.length)+'</small>':'')+'<div class="wk-body"><h2>Revisão</h2><div id="review" tabindex="-1"></div></div>';
   steps.forEach(([key,label],index)=>{
    const line=document.createElement('div');
    const button=document.createElement('button');
@@ -359,13 +391,14 @@ function render() {
   }
  } else {
   const [key,label,prompt] = steps[step];
+  const progress=guidedActive()?progressHtml(cotaRows(current(),toleranceOf(project),step),step):'Etapa '+(step+1)+' de '+steps.length;
   const heading=reviewEdit
    ? '<small class="step-indicator edit-indicator">Editando cota</small>'
-   : '<small class="step-indicator">Etapa '+(step+1)+' de '+steps.length+'</small>';
+   : '<small class="step-indicator">'+progress+'</small>';
   const savedValue=reviewEdit
    ? '<p class="plan-state">'+(m[key]?'Medida salva: <strong>'+m[key].metres.toLocaleString('pt-BR')+' m</strong>':'Cota pendente')+'</p>'
    : '';
-  panel.innerHTML=heading+'<h2>'+label+'</h2>' +savedValue+'<p>'+prompt+'</p>'+(guidedActive()?'<div id="tape-guide" class="tape-guide">'+tapeGuide(key)+'</div><button id="replay-guide" type="button">Repetir animação</button>':'')+'<form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="save-anyway" hidden>Salvar mesmo assim</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
+  panel.innerHTML=heading+'<div class="wk-body"><h2>'+label+'</h2>' +savedValue+'<p class="wk-ins">'+prompt+'</p><form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p class="wk-hint">Metros ou cm. Método: trena</p><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="save-anyway" hidden>Salvar mesmo assim</button><button type="button" id="back">Voltar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="reviewNow">Revisar</button></div></form>'+(guidedActive()&&step>=5?doorParams(m):'')+'</div>';
   const showError=error=>{byId('measurement-feedback').textContent=error;byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
@@ -375,10 +408,11 @@ function render() {
    byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value);
    byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
    byId('model').innerHTML=roomModel(value);
+   drawWorkspace(value);
    showError(error);
    if(!error&&value!==null&&!/^\d+(?:[,.]\d+)?$/.test(raw))byId('measurement-feedback').textContent='Lido como '+value.toLocaleString('pt-BR')+' m.';
   }
-  if(guidedActive())byId('replay-guide').onclick=()=>{byId('tape-guide').innerHTML=tapeGuide(key);};
+  byId('value').onfocus=()=>setTimeout(()=>byId('value')?.scrollIntoView({block:'nearest'}),250);
   byId('value').oninput=feedback;
   byId('back').disabled = step === 0;
   if(reviewEdit){
@@ -423,12 +457,36 @@ function render() {
  byId('elevation').innerHTML = elevation(current().measurements,steps[step]?.[0]);
  byId('model').innerHTML = roomModel();
  byId('svg').disabled = !geometry(m);
+ drawWorkspace(null);
  renderDistances();
  renderField();
  renderCapacity();
  loadAP();
  loadLayout();
 }
+/** Porta e forro já medidos (só dados salvos), para conferir ao medir as cotas de encaixe. */
+function doorParams(m){
+ const rows=[['offset','Distância até a porta'],['door','Largura da porta'],['height','Altura do forro'],['doorHeight','Altura da abertura']];
+ return '<div class="wk-params"><h3>Porta e forro já medidos</h3><dl>'+rows.map(([key,label])=>'<dt>'+label+'</dt><dd class="wk-num">'+(m[key]?formatMetres(m[key].metres):'—')+'</dd>').join('')+'</dl></div>';
+}
+const plan=createPrancheta(byId('wk-plan'),result=>{
+ byId('wk-legend').innerHTML=legendHtml(result.legend)+(result.noteInside?'':'<span class="wk-key">'+result.note+'</span>');
+ byId('wk-sheet-sub').textContent='Planta do ambiente · grade de '+result.grid+' m';
+});
+/** Preenche as três zonas da medição guiada com os dados reais do ambiente; `draft` é a cota que está sendo digitada. */
+function drawWorkspace(draft){
+ if(!guidedActive())return;
+ const room=current(),tolerance=toleranceOf(project),rows=cotaRows(room,tolerance,step),{saved,review,total}=cotaSummary(rows);
+ byId('wk-cotas-list').innerHTML=cotasHtml(rows);
+ byId('wk-cotas-sum').innerHTML='<span class="wk-num">'+saved+' de '+total+'</span> salvas'+(review?' · '+review+' revisar':'');
+ byId('wk-cotas-count').textContent=saved+'/'+total;
+ byId('wk-cotas-toggle').setAttribute('aria-label','Lista de cotas, '+saved+' de '+total+' salvas');
+ byId('wk-sheet-name').textContent=room.name;
+ const inStep=step<steps.length;
+ byId('replay-guide').hidden=!inStep;
+ plan.update({measurements:room.measurements,tolerance,active:inStep?steps[step][0]:null,draft:inStep?draft:null,name:room.name});
+}
+byId('replay-guide').onclick=()=>plan.replay();
 function advance(){
  step++;
  if(guidedActive())guidedCursor={room:selected,step};
