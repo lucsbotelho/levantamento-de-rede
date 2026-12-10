@@ -12,7 +12,7 @@ export function apInRoom(corners,ap){
  const scale=Math.min(350/(Math.max(...xs)-minX),208/(Math.max(...ys)-minY));
  return [minX+(420*ap.x-35)/scale,minY+(260*ap.y-25)/scale];
 }
-export function heatLayer(id,points,apPoint,ap,screen){
+export function heatLayer(id,points,apPoint,ap,screen,options={}){
  if(!apPoint || !ap || !validAP(ap))return '';
  const floor=p=>screen([...p,.005]);
  const [x,y]=floor(apPoint),[xx,xy]=floor([apPoint[0]+1,apPoint[1]]);
@@ -22,7 +22,16 @@ export function heatLayer(id,points,apPoint,ap,screen){
   points.map(p=>floor(p).join(',')).join(' ')+'"/></clipPath></defs>'+
   '<g clip-path="url(#'+id+')"><g transform="matrix('+
   [xx-x,xy-y,yx-x,yy-y,x,y].join(' ')+')">'+
-  ring(0,'#e9bd5b')+ring(6,'#7ea7e0')+ring(12,'#2a62bd')+'</g></g>';
+  ring(0,'#e9bd5b')+ring(6,'#7ea7e0')+ring(12,'#2a62bd')+(options.waves?waveRings(radiusFor(ap,0)):'')+'</g></g>';
+}
+/**
+ * Ondas ilustrativas a partir do AP: três círculos concêntricos que crescem até o raio do limiar e se apagam.
+ * Animação SMIL (sem JavaScript por quadro). Não é simulação de propagação: só a expansão visual do alcance já calculado.
+ */
+export function waveRings(radius,seconds=4){
+ return [0,1,2].map(k=>'<circle cx="0" cy="0" r="0" fill="none" stroke="#ffffff" stroke-width="2" vector-effect="non-scaling-stroke" opacity="0" data-wave="1" pointer-events="none">'+
+  '<animate attributeName="r" values="0;'+radius+'" dur="'+seconds+'s" begin="'+(-k*seconds/3)+'s" repeatCount="indefinite"/>'+
+  '<animate attributeName="opacity" values=".55;0" dur="'+seconds+'s" begin="'+(-k*seconds/3)+'s" repeatCount="indefinite"/></circle>').join('');
 }
 export function linkBudget(start,end,barriers,ap,settings){
  const direction=end.map((n,i)=>n-start[i]);

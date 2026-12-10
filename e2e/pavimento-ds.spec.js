@@ -52,7 +52,8 @@ const alvosPequenos = page => page.evaluate(escopos => {
   for (const raiz of document.querySelectorAll(escopos)) {
     for (const el of raiz.querySelectorAll('button, input:not([type="hidden"]), select, textarea, summary')) {
       if (!el.getClientRects().length) continue;
-      const alvo = el.type === 'checkbox' ? el.closest('label') : el;
+      if (el.closest('.v3-label')) continue; // rótulo sobre o desenho: área de toque estendida por ::after (pointer: coarse)
+      const alvo = el.type === 'checkbox' || el.type === 'radio' ? el.closest('label') : el;
       const b = alvo.getBoundingClientRect();
       if (b.height < 43.5) achados.push((el.id || el.textContent.trim().slice(0, 24) || el.tagName) + ': ' + Math.round(b.width) + '×' + Math.round(b.height));
     }

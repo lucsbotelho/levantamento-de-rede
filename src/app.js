@@ -1,8 +1,11 @@
 import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, parseDecimal, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
-import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
-import {roomFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
+import {radiusFor, apInRoom, heatLayer, linkBudget, waveRings} from "./wifi.js";
+import {roomFrame, roomPreviewFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
+import {buildSceneModel} from "./scene/model.js";
 import {corridorDimensions} from "./corridor-dims.js";
+import {createView3D, wantedRenderer} from "./view3d.js";
+import {bindView3DControls, bindRoomControls} from "./view3d-controls.js";
 import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
@@ -102,7 +105,6 @@ function persist() {
 
 
 const roomCamera={zoom:1,x:0,y:0};
-const floorCamera={zoom:1,x:0,y:0};
 function setupViewport(id,camera,axes,refresh,width,height){
  const pane=byId(id);
  let drag=null;
@@ -199,6 +201,43 @@ function roomModel(draft = null) {
  }
  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 275" role="img" aria-label="Modelo tridimensional do ambiente">'+drawing+'</svg>'+
   '<small>Tracejado · linha do forro. '+(doorReady?'Verde · abertura da porta.':'Complete as cotas da porta para ver a abertura.')+'</small>';
+}
+/**
+ * 3D do ambiente no Medir: o mesmo renderizador (Three.js) do Pavimento sobre um modelo de um só ambiente.
+ * Sem WebGL, com `?renderer=svg` ou depois de perder o contexto, volta ao desenho SVG de `roomModel`, que também mostra os avisos de dados faltantes.
+ */
+let roomView=null,roomViewFailed=false,roomHost=null;
+function ensureRoomView(){
+ if(roomView||roomViewFailed||wantedRenderer()==='svg')return roomView;
+ roomHost=document.createElement('div');
+ roomHost.id='model-3d';roomHost.className='ds-viewport med-3d__view';roomHost.hidden=true;
+ byId('model').before(roomHost);
+ const failed=()=>{roomViewFailed=true;roomView?.destroy();roomView=null;roomHost.remove();byId('model').closest('.med-3d')?.classList.remove('is-webgl');drawRoomModel();};
+ try{
+  roomView=createView3D({host:roomHost,reducedMotion:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,onNotice:failed,onSelect:()=>{}});
+ }catch{failed();return null;}
+ if(roomView.kind!=='three'){failed();return null;}
+ roomView.setLayers({names:false,dims:true,ceiling:true,coverage:byId('room-heat').checked});
+ bindRoomControls({view:roomView,root:document});
+ return roomView;
+}
+function drawRoomModel(draft=null){
+ const active=steps[step]?.[0];
+ const m=active&&draft!==null?{...current().measurements,[active]:{metres:draft}}:current().measurements;
+ const view=ensureRoomView();
+ const frame=view?roomPreviewFrame(m,current().name,m.ap??current().ap):null;
+ const wrapper=byId('model').closest('.med-3d');
+ if(!view||!frame){
+  if(roomHost)roomHost.hidden=true;
+  wrapper?.classList.remove('is-webgl');
+  byId('model').innerHTML=roomModel(draft);
+  return;
+ }
+ roomHost.hidden=false;
+ wrapper?.classList.add('is-webgl');
+ view.setLayers({coverage:byId('room-heat').checked});
+ view.update({model:buildSceneModel([frame],null),selected:0});
+ byId('model').innerHTML='<small>Cotas: valores medidos. Forro em plano translúcido e paredes sem espessura: convenções gráficas.'+(frame.door?' Verde · abertura da porta.':' Complete as cotas da porta para ver a abertura.')+'</small>';
 }
 function guidedActive(){return byId('measurement-dialog').open;}
 function rememberGuide(){
@@ -457,7 +496,7 @@ function render() {
    byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value);
    byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
    fitSvgText(byId('drawing'),byId('elevation'));
-   byId('model').innerHTML=roomModel(value);
+   drawRoomModel(value);
    drawWorkspace(value);
    showError(error);
    if(!error&&value!==null&&!/^\d+(?:[,.]\d+)?$/.test(raw))byId('measurement-feedback').textContent='Lido como '+value.toLocaleString('pt-BR')+' m.';
@@ -506,7 +545,7 @@ function render() {
  byId('drawing').innerHTML = croqui(current().measurements,steps[step]?.[0]);
  byId('elevation').innerHTML = elevation(current().measurements,steps[step]?.[0]);
  fitSvgText(byId('drawing'),byId('elevation'));
- byId('model').innerHTML = roomModel();
+ drawRoomModel();
  byId('svg').disabled = !geometry(m);
  drawWorkspace(null);
  renderDistances();
@@ -555,7 +594,7 @@ byId('model').onclick=event=>{
 function refreshModel(){
  const input=byId('wizard').querySelector('#value');
  const draft=input ? previewMeasurement(input.value.trim(),steps[step][0]) : null;
- byId('model').innerHTML=roomModel(draft);
+ drawRoomModel(draft);
 }
 for(const id of ['angle-x','angle-y','angle']) byId(id).oninput=refreshModel;
 byId('reset-angles').onclick=()=>{
@@ -816,6 +855,17 @@ function insidePlot(plot,px,py){
 }
 /** Wi-Fi (apresentação): a planta é recortada no ambiente e dimensionada em px (1 unidade do desenho = 1/k px) para que
     texto, contorno e marca tenham tamanho legível; as coordenadas salvas do AP (x/420, y/260) não mudam. */
+/** Ondas ilustrativas do mapa 2D do Wi-Fi: SMIL no SVG (sem JavaScript por quadro), desligadas com movimento reduzido e pausadas fora de vista. */
+const wfReduced=matchMedia('(prefers-reduced-motion: reduce)');
+const wfWavesOn=()=>byId('wf-waves').checked&&!wfReduced.matches;
+function wfPause(){
+ const svg=byId('ap-map').querySelector('svg');
+ if(svg?.pauseAnimations){if(document.hidden||!wfVisible)svg.pauseAnimations();else svg.unpauseAnimations();}
+}
+let wfVisible=true;
+if(typeof IntersectionObserver==='function')new IntersectionObserver(entries=>{wfVisible=entries.at(-1).isIntersecting;wfPause();}).observe(byId('ap-map'));
+function wfWavesChanged(){byId('wf-waves').disabled=wfReduced.matches;if(!byId('wifi').hidden)renderAP();}
+document.addEventListener('visibilitychange',wfPause);
 function renderAP() {
  const map=byId('ap-map'),summary=byId('ap-summary'),scaleBox=byId('ap-scale'),points=geometry(current().measurements);
  byId('ap-save').disabled=!points;
@@ -862,7 +912,7 @@ function renderAP() {
   }
  }
  const radii=configured?[0,6,12].map(m=>radiusFor(ap,m)*scale):[];
- const heat=configured ? radii.map((r,i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+[DRAW.heat0,DRAW.heat6,DRAW.heat12][i]+'" stroke="'+DRAW.heatEdge+'" stroke-width="'+(i?1:1.25)+'" vector-effect="non-scaling-stroke"'+(i?'':' stroke-dasharray="5 3"')+'/>').join('') : '';
+ const heat=configured ? radii.map((r,i)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+[DRAW.heat0,DRAW.heat6,DRAW.heat12][i]+'" stroke="'+DRAW.heatEdge+'" stroke-width="'+(i?1:1.25)+'" vector-effect="non-scaling-stroke"'+(i?'':' stroke-dasharray="5 3"')+'/>').join('')+(wfWavesOn()?'<g transform="translate('+x+' '+y+')">'+waveRings(radii[0])+'</g>':'') : '';
  if(configured){
   const angles=(below?[-90,-60,-120,-30,-150,0,180]:[90,60,120,30,150,0,180]).map(a=>a*Math.PI/180);
   [12,6,0].forEach(margin=>{
@@ -883,6 +933,7 @@ function renderAP() {
   '<g clip-path="url(#coverage-room)">'+heat+'</g>'+
   '<polygon points="'+polygon+'" fill="none" stroke="'+DRAW.wall+'" stroke-width="2.5" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>'+
   (apPosition?'<circle cx="'+x+'" cy="'+y+'" r="'+u(7)+'" fill="'+DRAW.canvas+'" stroke="'+DRAW.wall+'" stroke-width="2.5" vector-effect="non-scaling-stroke"/>':'')+labels+'</svg>';
+ wfPause();
  if(sized){
   const metres=[0.5,1,2,5,10,20,50].find(m=>m*scale*k>=48)??50;
   scaleBox.innerHTML='<i class="wf-bar" style="width:'+Math.round(metres*scale*k)+'px"></i>'+wfNum(metres)+' m';
@@ -950,6 +1001,9 @@ if(typeof ResizeObserver==='function'){
   frame=requestAnimationFrame(()=>{if(!byId('wifi').hidden)renderAP();});
  }).observe(byId('ap-map'));
 }
+byId('wf-waves').onchange=wfWavesChanged;
+wfReduced.addEventListener('change',wfWavesChanged);
+byId('wf-waves').disabled=wfReduced.matches;
 for(const id of ['name','frequency','eirp','target','loss']) byId('ap-'+id).oninput=renderAP;
 let savedTimer=0;
 byId('ap-form').onsubmit=event=>{
@@ -1244,114 +1298,6 @@ function boxOf(id,fallbackW,fallbackH){
  return {w:node.clientWidth||fallbackW,h:node.clientHeight||fallbackH};
 }
 /**
- * Posiciona os rótulos da prévia 3D sem sobreposição. Ambientes têm prioridade, depois APs e por fim o corredor.
- * Cada rótulo tenta a posição natural e deslocamentos verticais; o AP que não couber perde só o texto (o ponto fica,
- * com o nome em `<title>`), o corredor que não couber some e o nome de ambiente é abreviado antes de ser omitido.
- */
-function placeMarks(marks,screen,W,H,fontSize){
- const charW=fontSize*.6,lineH=fontSize+4;
- const rank=mark=>mark.ap?1:/^Corredor · /.test(mark.text)?2:0;
- const placed=[];
- const hit=box=>placed.some(o=>box[0]<o[2]&&box[2]>o[0]&&box[1]<o[3]&&box[3]>o[1]);
- const inside=box=>box[0]>=0&&box[2]<=W&&box[1]>=0&&box[3]<=H;
- const items=marks.map((mark,index)=>{
-  const [u,v]=screen(mark.point);
-  return {mark,index,u,v,rank:rank(mark),label:mark.text.length>38?mark.text.slice(0,37)+'…':mark.text};
- });
- for(const item of items.filter(i=>i.mark.ap))placed.push([item.u-6,item.v-6,item.u+6,item.v+6]);
- const out=[];
- for(const item of items.sort((a,b)=>a.rank-b.rank||a.index-b.index)){
-  const base=item.v+(item.mark.ap?-9:11),offsets=item.mark.ap?[0,-lineH,lineH+4,-2*lineH]:[0,lineH,-lineH,2*lineH,-2*lineH];
-  let chosen=null;
-  for(const label of [item.label,...(item.rank===0&&item.label.length>12?[item.label.slice(0,10)+'…']:[])]){
-   const half=label.length*charW/2+3,x=Math.max(half,Math.min(W-half,item.u));
-   for(const dy of offsets){
-    const y=base+dy,box=[x-half,y-fontSize,x+half,y+4];
-    if(inside(box)&&!hit(box)){chosen={x,y,label,box};break;}
-   }
-   if(chosen)break;
-  }
-  if(chosen)placed.push(chosen.box);
-  out.push({...item,chosen});
- }
- return out;
-}
-/** Tamanho de `#floor-model` medido por `renderFloor` antes de esvaziá-lo: vazio ele fica oculto e mediria 0. */
-let floorModelBox={w:620,h:310};
-/** Pintura da maquete: floor.js entrega pastéis do sistema anterior; aqui cada tipo de face recebe a cor de desenho do Design System (data-face guarda o tipo). */
-const FLOOR_PAINT={'#d4ede9':['room-top',DRAW.band],'#dce9f8':['room-bottom',DRAW.select],'#f2dfbf':['corridor-floor',DRAW.floor],
- '#9ec4d875':['wall',DRAW.guide,'.3'],'#dfc9a673':['corridor-wall',DRAW.guide,'.3']};
-function drawFloor(scene){
- const radians=id=>Number(byId('floor-'+id).value)*Math.PI/180;
- const angles=['x','y','z'].map(radians);
- const {w:W,h:H}=floorModelBox;
- const vertices=scene.faces.flatMap(face=>face.points);
- const {rotate,screen}=cameraProjector(vertices,angles,floorCamera,W,H);
- const coords=points=>points.map(p=>screen(p).join(',')).join(' ');
- const depth=face=>face.points.reduce((sum,p)=>sum+rotate(p)[2],0)/face.points.length;
- const view=document.createElementNS(svgNS,'svg');
- view.setAttribute('viewBox','0 0 '+W+' '+H);
- view.setAttribute('role','img');
- view.setAttribute('aria-label','Maquete tridimensional dos ambientes e do trecho entre eles');
- view.innerHTML=scene.faces.sort((a,b)=>depth(a)-depth(b)).map(face=>{
-  const [kind,fill,opacity]=FLOOR_PAINT[face.fill]??['other',face.fill];
-  const shape='<polygon points="'+coords(face.points)+'" fill="'+fill+'"'+(opacity?' fill-opacity="'+opacity+'"':'')+' data-face="'+kind+'" stroke="'+DRAW.dim+'" stroke-width="1.2"/>';
-  const room=face.room;
-  return shape+(room&&byId('floor-heat').checked?heatLayer(face.heatId,room.points,room.apPoint,room.ap,screen):'');
- }).join('')+
-  scene.outlines.map(points=>'<polyline points="'+coords(points)+'" fill="none" stroke="'+DRAW.door+'" stroke-width="3"/>').join('');
- const fontSize=13,labels=placeMarks(scene.marks,screen,W,H,fontSize);
- for(const item of labels.filter(i=>i.mark.ap)){
-  const shown=item.chosen;
-  if(shown&&Math.abs(shown.y-(item.v-9))>1){
-   const leader=document.createElementNS(svgNS,'line');
-   for(const [key,value] of Object.entries({x1:item.u,y1:item.v,x2:shown.x,y2:shown.y+(shown.y<item.v?4:-fontSize+2),stroke:DRAW.guide,'stroke-width':1}))leader.setAttribute(key,value);
-   view.append(leader);
-  }
-  const dot=document.createElementNS(svgNS,'circle');
-  for(const [key,value] of Object.entries({cx:item.u,cy:item.v,r:5,fill:DRAW.ap,stroke:DRAW.canvas,'stroke-width':1.5}))dot.setAttribute(key,value);
-  const title=document.createElementNS(svgNS,'title');
-  title.textContent=item.mark.text;
-  dot.append(title);
-  view.append(dot);
- }
- for(const item of labels.sort((a,b)=>a.index-b.index)){
-  if(!item.chosen)continue;
-  const text=document.createElementNS(svgNS,'text'),{x,y,label}=item.chosen;
-  for(const [key,value] of Object.entries({x,y,'text-anchor':'middle','font-family':'system-ui','font-size':fontSize,'font-weight':600,fill:DRAW.wall,stroke:DRAW.canvas,'stroke-width':3,'paint-order':'stroke','data-mark':item.mark.ap?'ap':item.rank===2?'corredor':'ambiente'}))text.setAttribute(key,value);
-  text.textContent=label;
-  view.append(text);
- }
- const pair=renderLink(scene);
- if(pair){
-  const [a,b]=pair.map(screen);
-  const trace=document.createElementNS(svgNS,'line');
-  for(const [key,value] of Object.entries({x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:DRAW.wall,'stroke-width':2,'stroke-dasharray':'5 4'}))trace.setAttribute(key,value);
-  view.append(trace);
-  const point=document.createElementNS(svgNS,'circle');
-  point.setAttribute('cx',b[0]);point.setAttribute('cy',b[1]);point.setAttribute('r',5);point.setAttribute('fill',DRAW.wall);view.append(point);
- }
- view.onclick=event=>{
-  if(!pickLink || event.shiftKey)return;
-  const transform=view.getScreenCTM();
-  if(!transform)return;
-  const p=view.createSVGPoint();p.x=event.clientX;p.y=event.clientY;
-  const click=p.matrixTransform(transform.inverse());
-  const [ox,oy]=screen([0,0,0]),[ax,ay]=screen([1,0,0]),[bx,by]=screen([0,1,0]);
-  const det=cross([ax-ox,ay-oy],[bx-ox,by-oy]);
-  if(Math.abs(det)<.01){setStatus('Incline a vista para marcar um ponto no piso.');return;}
-  const point=[cross([click.x-ox,click.y-oy],[bx-ox,by-oy])/det,cross([ax-ox,ay-oy],[click.x-ox,click.y-oy])/det];
-  if(!scene.faces.some(face=>face.points.every(p=>p[2]===0)&&containsPoint(face.points,point))){
-   setStatus('Selecione um ponto dentro do piso desenhado.');return;
-  }
-  linkPoint=point;
-  setPick(false);
-  setStatus('');
-  renderFloor();
- };
- return view;
-}
-/**
  * Quebra o nome do ambiente por palavra em até `maxLines` linhas de `maxChars` caracteres (nunca no meio da palavra).
  * Se o nome inteiro não couber, tenta só a parte antes de " · " ("Quarto 103 · isolamento" vira "Quarto 103"), depois a primeira
  * palavra abreviada ("Q. 103"); o que ainda sobrar é cortado com reticências. O nome completo fica no `<title>` do ambiente e nas propriedades.
@@ -1543,6 +1489,7 @@ function selectRoom(entry){
   else{delete row.dataset.sel;row.removeAttribute('aria-current');}
  });
  renderFloorMeta();
+ syncView3d(null);
 }
 /** Propriedades do ambiente selecionado e resumo no cabeçalho da prancheta. */
 function renderFloorMeta(){
@@ -1564,10 +1511,13 @@ function renderFloorMeta(){
  const corridorRows=corridor?[['Corredor',corridor.name??'Corredor',false],['Largura × altura',[corridor.width,corridor.height].map(v=>v===null?'—':v.toLocaleString('pt-BR')).join(' × ')+' m',true]]:[];
  if(!frame){
   box.replaceChildren(Object.assign(document.createElement('p'),{className:'ds-hint',textContent:frames.length?'Toque ou clique em um ambiente na vista de cima ou escolha um na lista.':'Nenhum ambiente desenhado ainda.'}),...(corridorRows.length?[dl(corridorRows)]:[]));
+  byId('v3-props').replaceChildren(Object.assign(document.createElement('p'),{className:'ds-hint',textContent:'Selecione um ambiente na vista 3D ou na planta para ver medidas e alturas.'}),...(corridorRows.length?[dl(corridorRows)]:[]));
  }else{
   const m=project.rooms[frame.entry.room]?.measurements??{};
   const rows=[['Nome',frame.name,false],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1),false],['Porta desde o início',fmt(frame.entry.at),true]];
   if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m',true]);
+  if(m.height)rows.push(['Altura do forro',m.height.metres.toLocaleString('pt-BR')+' m',true]);
+  if(m.door&&m.doorHeight)rows.push(['Porta (largura × altura)',m.door.metres.toLocaleString('pt-BR')+' × '+m.doorHeight.metres.toLocaleString('pt-BR')+' m',true]);
   const side=corridor?corridorDimensions(corridor.rooms,project.rooms).sides[frame.side]:null,room=frame.entry.room;
   if(side){
    const chain=side.chain.find(c=>c.to===room),gap=side.gaps.find(g=>g.to===room);
@@ -1578,6 +1528,7 @@ function renderFloorMeta(){
     rows.push(['Sobreposição',fmt(o.metres)+' com '+roomLabel(o.from===room?o.to:o.from),false]);
   }
   rows.push(['AP',frame.apName??'Nenhum',false]);
+  if(frame.ap&&validAP(frame.ap))rows.push(['Frequência · EIRP',frame.ap.frequency.toLocaleString('pt-BR')+' GHz · '+frame.ap.eirp.toLocaleString('pt-BR')+' dBm',true]);
   const own=blockers.filter(item=>item.entry!==undefined&&corridor?.rooms[item.entry]===frame.entry);
   const todo=document.createElement('ul');
   todo.className='pending-list fl-own';
@@ -1589,6 +1540,7 @@ function renderFloorMeta(){
   }
   box.replaceChildren(dl(rows),...(own.length?[todo]:[]),dl(corridorRows));
   box.lastChild.classList.add('fl-props-corridor');
+  byId('v3-props').replaceChildren(Object.assign(document.createElement('h4'),{textContent:frame.name}),dl(rows));
  }
  const sub=[corridor?.name??(corridor?'Corredor':'Sem corredor')];
  if(corridor)sub.push(frames.length+' ambiente(s)');
@@ -1611,11 +1563,8 @@ function noteState(ok){
  state.dataset.state=ok?'ok':'warn';
 }
 function renderFloor(){
- const corridor=currentCorridor(), model=byId('floor-model'), note=byId('floor-note'), planBox=byId('floor-plan-2d');
+ const corridor=currentCorridor(), note=byId('floor-note'), planBox=byId('floor-plan-2d');
  floorBoxes=boxKey();
- floorModelBox=boxOf('floor-model',620,310);
- byId('floor-heat-note').hidden=!byId('floor-heat').checked;
- model.replaceChildren();
  planBox.replaceChildren();
  byId('link-result').textContent='Monte o corredor para selecionar um AP e um ponto.';
  if(flSelected&&!corridor?.rooms.includes(flSelected))flSelected=null;
@@ -1627,6 +1576,7 @@ function renderFloor(){
    renderBlockers(note,blockers,overlaps,fixBlocker);
    note.querySelectorAll('.pending-list button').forEach(button=>button.classList.add('ds-btn','ds-btn--quiet'));
   }
+  byId('fl-3d').hidden=!frames.length;
   if(!frames.length){
    const empty=document.createElement('div');
    empty.className='ds-empty fl-empty';
@@ -1656,7 +1606,9 @@ function renderFloor(){
   });
  }
  if(frames.length){
-  model.append(drawFloor(floorScene(frames,corridor)));
+  const scene=floorScene(frames,corridor);
+  floorSceneModel=scene.model;
+  syncView3d(renderLink(scene));
   const plan=planView(frames,corridor,boxOf('floor-plan-2d',640,360),flSelected,flBetween?corridorDimensions(corridor.rooms,project.rooms):null);
   enablePlanDrag(plan,dropRoom);
   plan.addEventListener('pointerdown',event=>{
@@ -1680,20 +1632,32 @@ if(typeof ResizeObserver==='function'){
    if(!byId('floor-plan').hidden&&boxKey()!==floorBoxes)renderFloor();
   });
  });
- for(const id of ['floor-plan-2d','floor-model'])observer.observe(byId(id));
+ observer.observe(byId('floor-plan-2d'));
 }
-for(const id of ['floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('room-heat').onchange=refreshModel;
-byId('floor-heat').onchange=renderFloor;
 byId('fl-between').onchange=()=>{flBetween=byId('fl-between').checked;byId('fl-between-note').hidden=!flBetween;renderFloor();};
-byId('floor-reset').onclick=()=>{
- Object.assign(floorCamera,{zoom:1,x:0,y:0});
- byId('floor-x').value=55;byId('floor-y').value=0;byId('floor-z').value=-25;
- renderFloor();
-};
 setupViewport('model',roomCamera,['angle-x','angle-y','angle'],refreshModel,420,275);
-setupViewport('floor-model',floorCamera,['floor-x','floor-y','floor-z'],renderFloor,()=>byId('floor-model').clientWidth||620,()=>byId('floor-model').clientHeight||310);
-let pickLink=false,linkPoint=null;
+let pickLink=false,linkPoint=null,view3d=null,floorSceneModel=null;
+/** Seleção: o índice do ambiente no modelo da cena equivale ao ambiente selecionado na planta (`flSelected`). */
+const sceneSelection=()=>{const i=floorSceneModel?.rooms.findIndex(room=>room.entry===flSelected)??-1;return i<0?null:i;};
+function syncView3d(link=null){
+ if(!view3d||!floorSceneModel)return;
+ view3d.update({model:floorSceneModel,selected:sceneSelection(),link,pick:pickLink});
+}
+view3d=createView3D({
+ host:byId('floor-model'),
+ reducedMotion:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,
+ onNotice:message=>{byId('v3-renderer').hidden=false;byId('v3-renderer').textContent=message;},
+ onSelect:index=>{
+  const entry=index===null?null:floorSceneModel?.rooms[index]?.entry;
+  if(entry)selectRoom(entry);else if(flSelected){flSelected=null;byId('floor-plan-2d').querySelectorAll('[data-sel]').forEach(g=>g.removeAttribute('data-sel'));renderFloorMeta();syncView3d(null);}
+ },
+ onFloorPoint:point=>{
+  if(!floorSceneModel?.floors.some(floor=>floor.room!==null&&containsPoint(floor.points,point))){setStatus('Selecione um ponto dentro do piso desenhado.');return;}
+  linkPoint=point;setPick(false);setStatus('');renderFloor();
+ },
+});
+bindView3DControls({view:view3d,root:document,rerender:renderFloor});
 function setPick(on){
  pickLink=on;
  byId('link-pick').setAttribute('aria-pressed',String(on));

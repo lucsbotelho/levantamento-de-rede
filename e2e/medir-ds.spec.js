@@ -106,7 +106,7 @@ for (const [w, h] of VIEWPORTS) {
     test('vistas do ambiente abertas (frontal e 3D com controles): DS, alvos e sem rolagem horizontal', async ({page}) => {
       await carregarDemo(page);
       for (const nome of ['Vista frontal', 'Vista 3D do ambiente']) await page.getByText(nome, {exact: true}).click();
-      await expect(page.locator('#model svg')).toBeVisible();
+      await expect(page.locator('#model-3d .v3-canvas')).toBeVisible();
       expect(await auditar(page, '#room-views')).toEqual([]);
       expect(await semRolagemHorizontal(page)).toEqual({pagina: 0, dialogo: 0});
       if (w < 900) expect(await alvosPequenos(page, '#room-views')).toEqual([]);
@@ -198,31 +198,36 @@ for (const [w, h] of VIEWPORTS) {
       if (botao) expect(botao.fonte).toBe(acaoApp.fonte);
     });
 
-    test('desenhos do ambiente usam só as cores de desenho do DS (sem verde-azulado antigo)', async ({page}) => {
-      await carregarDemo(page);
-      await page.getByText('Vista frontal', {exact: true}).click();
-      await page.getByText('Vista 3D do ambiente', {exact: true}).click();
-      await expect(page.locator('#model svg')).toBeVisible();
-      await page.getByRole('button', {name: 'Iniciar medições'}).click();
-      await expect(page.locator('#wk-plan svg')).toBeVisible();
-      const usadas = await page.evaluate(() => {
-        const lerToken = n => { const el = document.createElement('i'); el.style.color = 'var(' + n + ')'; document.body.append(el); const v = getComputedStyle(el).color; el.remove(); return v; };
-        const perm = ['--draw-wall', '--draw-dim', '--draw-guide', '--draw-grid', '--draw-door', '--ok-tint', '--draw-ap', '--accent-band', '--warn', '--warn-mark', '--ink-3', '--bg-canvas', '--bg-panel', '--ink', '--ink-2', '--heat-0', '--heat-6', '--heat-12'].map(lerToken); // inclui a camada de cobertura Wi-Fi (wifi.js)
-        const fora = [];
-        for (const svg of document.querySelectorAll('#drawing svg, #elevation svg, #model svg, #wk-plan svg')) {
-          for (const el of svg.querySelectorAll('[stroke], [fill]')) {
-            for (const attr of ['stroke', 'fill']) {
-              const v = el.getAttribute(attr);
-              if (!v || v === 'none' || v.startsWith('url(')) continue;
-              const probe = document.createElement('i'); probe.style.color = v; document.body.append(probe);
-              const cor = getComputedStyle(probe).color; probe.remove();
-              if (!perm.includes(cor)) fora.push(attr + '=' + v + ' em ' + svg.parentElement.id + ' <' + el.tagName + '>');
+    // Os desenhos SVG (planta, vista frontal e a contingência do 3D) são auditados com o renderizador SVG forçado.
+    test.describe('contingência SVG', () => {
+      test.use({renderer: 'svg'});
+
+      test('desenhos do ambiente usam só as cores de desenho do DS (sem verde-azulado antigo)', async ({page}) => {
+        await carregarDemo(page);
+        await page.getByText('Vista frontal', {exact: true}).click();
+        await page.getByText('Vista 3D do ambiente', {exact: true}).click();
+        await expect(page.locator('#model svg')).toBeVisible();
+        await page.getByRole('button', {name: 'Iniciar medições'}).click();
+        await expect(page.locator('#wk-plan svg')).toBeVisible();
+        const usadas = await page.evaluate(() => {
+          const lerToken = n => { const el = document.createElement('i'); el.style.color = 'var(' + n + ')'; document.body.append(el); const v = getComputedStyle(el).color; el.remove(); return v; };
+          const perm = ['--draw-wall', '--draw-dim', '--draw-guide', '--draw-grid', '--draw-door', '--ok-tint', '--draw-ap', '--accent-band', '--warn', '--warn-mark', '--ink-3', '--bg-canvas', '--bg-panel', '--ink', '--ink-2', '--heat-0', '--heat-6', '--heat-12'].map(lerToken); // inclui a camada de cobertura Wi-Fi (wifi.js)
+          const fora = [];
+          for (const svg of document.querySelectorAll('#drawing svg, #elevation svg, #model svg, #wk-plan svg')) {
+            for (const el of svg.querySelectorAll('[stroke], [fill]')) {
+              for (const attr of ['stroke', 'fill']) {
+                const v = el.getAttribute(attr);
+                if (!v || v === 'none' || v.startsWith('url(')) continue;
+                const probe = document.createElement('i'); probe.style.color = v; document.body.append(probe);
+                const cor = getComputedStyle(probe).color; probe.remove();
+                if (!perm.includes(cor)) fora.push(attr + '=' + v + ' em ' + svg.parentElement.id + ' <' + el.tagName + '>');
+              }
             }
           }
-        }
-        return fora;
+          return fora;
+        });
+        expect([...new Set(usadas)]).toEqual([]);
       });
-      expect([...new Set(usadas)]).toEqual([]);
     });
   });
 }

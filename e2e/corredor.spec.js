@@ -27,7 +27,7 @@ async function abrirCenario(page, opcoes) {
   await (await chooser).setFiles({name: 'cenario.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(cenario(opcoes)))});
   await expect(page.getByRole('status').filter({hasText: /importado|Nada novo/}).first()).toBeVisible();
   await area(page, 'Pavimento').click();
-  await expect(page.locator('#floor-model svg')).toBeVisible();
+  await expect(page.locator('#floor-model .v3-stage')).toBeVisible();
 }
 
 const altura = page => page.getByLabel('Altura do piso ao teto (m)');
@@ -57,9 +57,10 @@ async function exportado(page) {
  */
 async function extensoes(page, inclinacao = 90) {
   await page.evaluate(x => {
-    for (const [id, v] of [['floor-x', x], ['floor-y', 0], ['floor-z', 0]]) {
+    for (const [id, v] of [['floor-x', x], ['floor-z', 0]]) {
       const e = document.getElementById(id); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true}));
     }
+    document.querySelector('#floor-model').view3d.redraw(); // o desenho é refeito por quadro de animação; força agora
   }, inclinacao);
   return page.evaluate(() => {
     const svg = document.querySelector('#floor-model svg');
@@ -158,6 +159,8 @@ test.describe('altura e largura do corredor: digitação real', () => {
 });
 
 test.describe('geometria vertical do 3D', () => {
+  // Estes testes leem polígonos SVG: rodam na contingência SVG. A geometria do renderizador WebGL é verificada em vista-3d.spec.js.
+  test.use({renderer: 'svg'});
   test('cenário realista: parede 2,70, verga 0,60, porta 2,10 e corredor 2,80 saem nas proporções certas', async ({page}) => {
     await abrirCenario(page);
     const e = await extensoes(page);
@@ -225,7 +228,7 @@ test.describe('geometria vertical do 3D', () => {
     await page.mouse.up();
     expect(Number(await page.locator('#floor-x').inputValue())).not.toBe(55);
     expect(Number(await page.locator('#floor-z').inputValue())).not.toBe(-25);
-    expect(await desenho()).not.toBe(parado);
+    await expect.poll(desenho).not.toBe(parado);
 
     // De lado (90°) a parede do corredor mostra a altura (2,80 m); do alto (0°) mostra a largura (2,40 m), sem depender da altura.
     const lado = await extensoes(page, 90);

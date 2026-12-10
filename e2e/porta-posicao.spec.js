@@ -19,7 +19,7 @@ async function abrir(page) {
   await (await chooser).setFiles({name: 'cenario.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(cenario()))});
   await expect(page.getByRole('status').filter({hasText: /importado|Nada novo/}).first()).toBeVisible();
   await area(page, 'Pavimento').click();
-  await expect(page.locator('#floor-model svg')).toBeVisible();
+  await expect(page.locator('#floor-model .v3-stage')).toBeVisible();
 }
 
 const campo = page => page.getByLabel(/Posição da porta/);

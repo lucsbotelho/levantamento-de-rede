@@ -88,8 +88,8 @@ function auditar(page, {raiz, contextos, legado, vars, monoOk, estreito}) {
         for (const [k, v] of Object.entries(cores)) if (legado.includes(v)) achados.push(['cor legada', k + ' ' + v + ' em ' + nome(el)]);
         for (const variavel of vars) if (cs.getPropertyValue(variavel).trim()) achados.push(['variável legada', variavel + ' em ' + nome(el)]);
       }
-      if (estreito && /^(button|input|select|textarea|summary)$/i.test(el.tagName) && el.type !== 'file' && el.type !== 'hidden') {
-        const alvo = el.type === 'checkbox' ? el.closest('label') ?? el : el;
+      if (estreito && /^(button|input|select|textarea|summary)$/i.test(el.tagName) && el.type !== 'file' && el.type !== 'hidden' && !el.closest('.v3-label')) { // rótulo sobre o desenho: área de toque estendida por ::after (pointer: coarse)
+        const alvo = el.type === 'checkbox' || el.type === 'radio' ? el.closest('label') ?? el : el;
         const b = alvo.getBoundingClientRect();
         if (b.height < 43.5 && !el.closest('.ds-sr-only')) achados.push(['alvo < 44 px', (el.id || el.textContent.trim().slice(0, 24) || nome(el)) + ': ' + Math.round(b.width) + '×' + Math.round(b.height)]);
       }

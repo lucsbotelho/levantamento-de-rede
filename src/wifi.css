@@ -46,4 +46,8 @@
   /* Confirmação junto do botão; altura reservada para a planta e o painel não saltarem. */
   .wf-saved { min-height: 1.4em; margin: calc(var(--sp-1) * -1) 0 0; font-size: var(--fs-sm); font-weight: var(--fw-strong); color: var(--ok); }
   .wf-saved:not(:empty)::before { content: "\2713\00a0"; }
+
+  /* Ondas ilustrativas: opção no rodapé do mapa, com a nota ao lado; no celular a nota desce para linha própria. */
+  .wf-waves { flex: none; min-height: var(--control-h); font-size: var(--fs-xs); }
+  .wf-hint { flex: 1 1 14rem; min-width: 0; font-size: var(--fs-xs); color: var(--ink-3); }
 }

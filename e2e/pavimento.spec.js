@@ -179,47 +179,55 @@ test.describe('avisos', () => {
   });
 });
 
-test.describe('prévia 3D', () => {
-  test('os rótulos de ambientes, APs e corredor não se sobrepõem em nenhuma vista', async ({page}) => {
-    await abrir(page);
-    const rotulos = () => page.evaluate(() => {
-      const svg = document.querySelector('#floor-model svg'), [, , vw, vh] = svg.getAttribute('viewBox').split(' ').map(Number);
-      const caixas = [...svg.querySelectorAll('text[data-mark]')].map(t => { const b = t.getBBox(); return {texto: t.textContent, tipo: t.dataset.mark, x0: b.x, y0: b.y, x1: b.x + b.width, y1: b.y + b.height}; });
-      const pontos = [...svg.querySelectorAll('circle > title')].map(t => t.textContent);
-      return {caixas, pontos, vw, vh};
-    });
-    const vistas = [{x: 55, z: -25}, {x: 55, z: 0}, {x: 0, z: 0}, {x: 80, z: 90}, {x: 30, z: 180}, {x: -40, z: 45}];
-    for (const vista of vistas) {
-      await page.evaluate(({x, z}) => {
-        for (const [id, valor] of [['floor-x', x], ['floor-z', z]]) { const el = document.getElementById(id); el.value = valor; el.dispatchEvent(new Event('input', {bubbles: true})); }
-      }, vista);
-      const {caixas, pontos, vw, vh} = await rotulos();
-      expect(caixas.filter(c => c.tipo === 'ambiente').length, 'ao menos um nome de ambiente visível em ' + JSON.stringify(vista)).toBeGreaterThanOrEqual(1);
-      expect(pontos, 'os três APs seguem marcados (nome no title)').toHaveLength(3);
-      for (const c of caixas) {
-        expect(c.x0, c.texto + ' dentro da vista').toBeGreaterThanOrEqual(-0.5);
-        expect(c.x1).toBeLessThanOrEqual(vw + 0.5);
-        expect(c.y0).toBeGreaterThanOrEqual(-0.5);
-        expect(c.y1).toBeLessThanOrEqual(vh + 0.5);
-      }
-      for (let i = 0; i < caixas.length; i++) for (let j = i + 1; j < caixas.length; j++) {
-        const a = caixas[i], b = caixas[j];
-        const cruza = a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
-        expect(cruza, '"' + a.texto + '" e "' + b.texto + '" se sobrepõem em ' + JSON.stringify(vista)).toBe(false);
-      }
-    }
-  });
-});
+// Rótulos e escala valem nos dois renderizadores: `undefined` é o padrão (WebGL 2); 'svg' é a contingência.
+for (const renderer of [undefined, 'svg']) {
+  test.describe('vista 3D, ' + (renderer ?? 'WebGL'), () => {
+    test.use({renderer});
 
-test.describe('prévia 3D em escala real', () => {
-  test('o desenho 3D usa o tamanho real do contêiner (1 unidade = 1 px), sem cair no tamanho de reserva', async ({page}) => {
-    await abrir(page);
-    // Defeito real: renderFloor esvaziava #floor-model (oculto quando vazio, mede 0) e o 3D saía no viewBox de reserva 620×310, reduzido à metade.
-    await expect.poll(() => page.evaluate(() => {
-      const caixa = document.querySelector('#floor-model'), svg = caixa.querySelector('svg');
-      if (!svg) return null;
-      const [, , vw, vh] = svg.getAttribute('viewBox').split(' ').map(Number);
-      return Math.abs(vw - caixa.clientWidth) < 1.5 && Math.abs(vh - caixa.clientHeight) < 1.5 && caixa.clientWidth > 150;
-    })).toBe(true);
+    test('os rótulos de ambientes, APs e corredor não se sobrepõem em nenhuma vista', async ({page}) => {
+      await abrir(page);
+      const rotulos = () => page.evaluate(() => {
+        const host = document.querySelector('#floor-model'), base = host.getBoundingClientRect();
+        const caixas = [...host.querySelectorAll('.v3-label')].map(el => { const b = el.getBoundingClientRect(); return {texto: el.textContent, tipo: el.dataset.mark, x0: b.left - base.left, y0: b.top - base.top, x1: b.right - base.left, y1: b.bottom - base.top}; });
+        const pontos = [...host.querySelectorAll('.v3-lines circle[data-ap] > title')].map(t => t.textContent);
+        return {caixas, pontos, vw: base.width, vh: base.height};
+      });
+      const vistas = [{x: 55, z: -25}, {x: 55, z: 0}, {x: 0, z: 0}, {x: 80, z: 90}, {x: 30, z: 180}, {x: 20, z: 45}];
+      for (const vista of vistas) {
+        await page.evaluate(({x, z}) => {
+          for (const [id, valor] of [['floor-x', x], ['floor-z', z]]) { const el = document.getElementById(id); el.value = valor; el.dispatchEvent(new Event('input', {bubbles: true})); }
+        }, vista);
+        await expect.poll(async () => (await rotulos()).caixas.length, {message: 'rótulos desenhados em ' + JSON.stringify(vista)}).toBeGreaterThan(0);
+        const {caixas, pontos, vw, vh} = await rotulos();
+        expect(caixas.filter(c => c.tipo === 'ambiente').length, 'ao menos um nome de ambiente visível em ' + JSON.stringify(vista)).toBeGreaterThanOrEqual(1);
+        expect(pontos, 'os três APs seguem marcados (nome no title)').toHaveLength(3);
+        for (const c of caixas) {
+          expect(c.x0, c.texto + ' dentro da vista').toBeGreaterThanOrEqual(-0.5);
+          expect(c.x1).toBeLessThanOrEqual(vw + 0.5);
+          expect(c.y0).toBeGreaterThanOrEqual(-0.5);
+          expect(c.y1).toBeLessThanOrEqual(vh + 0.5);
+        }
+        for (let i = 0; i < caixas.length; i++) for (let j = i + 1; j < caixas.length; j++) {
+          const a = caixas[i], b = caixas[j];
+          const cruza = a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+          expect(cruza, '"' + a.texto + '" e "' + b.texto + '" se sobrepõem em ' + JSON.stringify(vista)).toBe(false);
+        }
+      }
+    });
+
+    test('o desenho usa o tamanho real do contêiner, sem cair em tamanho de reserva', async ({page}) => {
+      await abrir(page);
+      // Defeito real (SVG): renderFloor esvaziava #floor-model (oculto quando vazio, mede 0) e o 3D saía num viewBox de reserva 620×310.
+      await expect.poll(() => page.evaluate(() => {
+        const caixa = document.querySelector('#floor-model'), superficie = caixa.querySelector('.v3-canvas, .v3-svg');
+        if (!superficie) return null;
+        const r = superficie.getBoundingClientRect();
+        const viewBox = superficie.getAttribute?.('viewBox');
+        const dentro = Math.abs(r.width - caixa.clientWidth) < 1.5 && Math.abs(r.height - caixa.clientHeight) < 1.5 && caixa.clientWidth > 150;
+        if (!viewBox) return dentro;
+        const [, , vw, vh] = viewBox.split(' ').map(Number);
+        return dentro && Math.abs(vw - caixa.clientWidth) < 1.5 && Math.abs(vh - caixa.clientHeight) < 1.5;
+      })).toBe(true);
+    });
   });
-});
+}
