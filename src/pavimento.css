@@ -47,7 +47,7 @@ html.fl-on #home .primary { display: block; width: auto; min-height: 44px; margi
   font: inherit; color: var(--ink); width: 100%; min-height: var(--field); margin: 4px 0 0; padding: 0 10px;
   border: 1px solid var(--line-ui); border-radius: 2px; background: var(--paper);
 }
-.fl input[type="number"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.fl input[type="number"], .fl input[inputmode="decimal"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .fl label { display: block; margin: 0 0 10px; font-size: 12px; font-weight: 600; color: var(--ink-2); }
 .fl [aria-invalid="true"] { border-color: var(--err); background: var(--paper); }
 .fl small { display: block; color: var(--ink-3); font-size: 12px; }

@@ -234,8 +234,8 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <div class="fl-btns"><button id="corridor-new" type="button">Novo corredor</button><button id="corridor-delete" type="button">Excluir corredor</button></div>
 <label>Nome do corredor<input id="corridor-name" maxlength="120" placeholder="Ex. Ala norte"></label>
 <div class="fl-pair">
-<label>Largura entre as paredes (m)<input id="corridor-width" type="number" min="0" max="200" step="0.01" inputmode="decimal" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
-<label>Altura do piso ao teto (m)<input id="corridor-height" type="number" min="0.01" max="30" step="0.01" inputmode="decimal" placeholder="Ex. 2,70"></label>
+<label>Largura entre as paredes (m)<input id="corridor-width" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
+<label>Altura do piso ao teto (m)<input id="corridor-height" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,70"></label>
 </div>
 <small id="corridor-width-help">Meça de uma parede à outra, atravessando o corredor. Os ambientes ficam nos dois lados dele.</small>
 </fieldset>

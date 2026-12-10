@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
 import {roomFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -939,8 +939,11 @@ function loadLayout(){
  byId('corridor-pick').value=String(corridorIndex);
  byId('corridor-delete').disabled=!corridor;
  byId('corridor-name').value=corridor?.name??'Corredor 1';
- byId('corridor-width').value=corridor?.width??'';
- byId('corridor-height').value=corridor?.height??'';
+ for(const key of ['width','height']){
+  const field=byId('corridor-'+key);
+  field.value=corridor?.[key]==null?'':corridor[key].toLocaleString('pt-BR');
+  field.removeAttribute('aria-invalid');
+ }
  renderCorridorRooms();
  renderFloor();
 }
@@ -997,10 +1000,22 @@ byId('corridor-name').oninput=()=>{
  byId('corridor-pick').options[corridorIndex].textContent=corridor.name??'Corredor '+(corridorIndex+1);
  persist();
 };
-for(const key of ['width','height'])byId('corridor-'+key).oninput=()=>{
- ensureCorridor()[key]=key==='width'?inRange(byId('corridor-width').value,0,200):inRange(byId('corridor-height').value,.01,30);
- corridorChanged();
-};
+// Largura e altura: texto livre lido por `parseMeasure` (vírgula, ponto, cm), com limites próprios de cada campo.
+for(const [key,min,max] of [['width',0,200],['height',.01,30]]){
+ const field=byId('corridor-'+key);
+ field.oninput=()=>{
+  const value=measureInRange(field.value,min,max);
+  if(value!==null||field.value.trim()==='')field.removeAttribute('aria-invalid');
+  ensureCorridor()[key]=value;
+  corridorChanged();
+ };
+ // Ao sair do campo, mostra como a medida foi lida ("280cm" vira "2,8"); texto inválido fica como está e é marcado.
+ field.onchange=()=>{
+  const value=currentCorridor()?.[key];
+  if(value!=null)field.value=value.toLocaleString('pt-BR');
+  else if(field.value.trim()!=='')field.setAttribute('aria-invalid','true');
+ };
+}
 byId('corridor-add').onclick=()=>{
  ensureCorridor();
  const free=inCorridor(selected)?project.rooms.findIndex((_,i)=>!inCorridor(i)):selected;
