@@ -56,6 +56,9 @@
 #fl-sheet-sub[data-pending="true"] { color: var(--warn); font-weight: var(--fw-strong); }
 .fl-sheet-f { min-height: var(--control-h); padding-block: var(--sp-2); border-top: 1px solid var(--line); }
 .fl-hint { margin-left: auto; text-align: right; }
+.fl-between { margin-left: auto; }
+.fl-between { white-space: nowrap; }
+.fl-hint + .fl-hint { margin-left: var(--sp-4); }
 .fl-key { display: inline-flex; align-items: center; gap: var(--sp-2); color: var(--ink-2); }
 .fl-key svg { width: 28px; height: 10px; }
 .fl-key--door svg { color: var(--draw-door); }

@@ -222,6 +222,19 @@ export function coordinateInRange(raw: string, min: number, max: number): number
  return value >= min && value <= max ? value : null;
 }
 
+/**
+ * Número decimal digitado em campos que NÃO são comprimentos (dBm, dB, GHz, Mb/s, %): vírgula ou ponto, sinal opcional
+ * (`-`, `−`, `+`), sem unidade ("cm" e "m" não existem aqui). Separador no fim ("1,") vale como o inteiro, para a digitação.
+ * Devolve `null` se vazio, inválido ou fora de `[min, max]`; `-0` vira `0`. Limites e sinal permitido são de cada campo.
+ */
+export function parseDecimal(raw: string, min = -Infinity, max = Infinity): number | null {
+ const text = raw.trim().replace(/\u2212/g, '-').replace(/(\d)[,.]$/, '$1');
+ if (!/^[-+]?(?:\d+(?:[,.]\d+)?|[,.]\d+)$/.test(text)) return null;
+ const value = Number(text.replace(',', '.'));
+ const clean = value === 0 ? 0 : value;
+ return Number.isFinite(clean) && clean >= min && clean <= max ? clean : null;
+}
+
 export function previewMeasurement(raw: string, key: string) {
  const value = parseMeasure(raw);
  return value !== null && value <= 1000 && (key === 'offset' ? value >= 0 : value > 0) ? value : null;

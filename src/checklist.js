@@ -1,5 +1,5 @@
 // Checklist de campo dentro do Início: tolerância, cotas a conferir e exportação CSV.
-import {steps, toleranceOf, MAX_TOLERANCE} from "./project.ts";
+import {steps, toleranceOf, MAX_TOLERANCE, parseDecimal} from "./project.ts";
 import {fieldRows, fieldCSV} from "./field.js";
 
 /**
@@ -13,15 +13,15 @@ export function setupChecklist({getProject, stored, roomLabel, render, persist, 
  const byId=id=>document.getElementById(id);
  /** O campo mostra centímetros; o projeto guarda metros. Valor fora de 0–10 cm volta ao anterior. */
  byId('tolerance').onchange=()=>{
-  const project=getProject(),cm=Number(byId('tolerance').value);
-  if(byId('tolerance').value===''||!(cm>=0&&cm<=MAX_TOLERANCE*100)){byId('tolerance').value=toleranceOf(project)*100;return;}
+  const project=getProject(),cm=parseDecimal(byId('tolerance').value)??NaN;
+  if(byId('tolerance').value===''||!(cm>=0&&cm<=MAX_TOLERANCE*100)){byId('tolerance').value=String(Math.round(toleranceOf(project)*1000)/10).replace('.',',');return;}
   project.tolerance=Math.round(cm*10)/1000;
   persist();render();
  };
  byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(stored().rooms,toleranceOf(getProject())),'text/csv;charset=utf-8');
  return function renderField(){
   const project=getProject();
-  byId('tolerance').value=Math.round(toleranceOf(project)*1000)/10;
+  byId('tolerance').value=String(Math.round(toleranceOf(project)*1000)/10).replace('.',',');
   const list=byId('field-list'),completeList=byId('field-complete-list');
   list.replaceChildren();
   completeList.replaceChildren();

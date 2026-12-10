@@ -47,3 +47,27 @@ test('dimensões físicas continuam sem aceitar negativos', () => {
   assert.equal(previewMeasurement('-2,8', 'ab'), null);
   assert.equal(previewMeasurement('-0,5', 'offset'), null);
 });
+
+import {parseDecimal} from '../src/project.ts';
+
+test('parseDecimal: vírgula, ponto, sinal e separador final; sem unidades', () => {
+  assert.equal(parseDecimal('5,18'), 5.18);
+  assert.equal(parseDecimal('5.18'), 5.18);
+  assert.equal(parseDecimal('-67,5'), -67.5);
+  assert.equal(parseDecimal('−3,5'), -3.5);
+  assert.equal(parseDecimal('+2'), 2);
+  assert.equal(parseDecimal(',5'), 0.5);
+  assert.equal(parseDecimal('12,'), 12);
+  assert.ok(Object.is(parseDecimal('-0'), 0));
+  for (const raw of ['', ' ', '-', '+', ',', '1,2,3', 'abc', '1e2', '3 cm', '2 m', '--1', '1 2'])
+    assert.equal(parseDecimal(raw), null, JSON.stringify(raw));
+});
+
+test('parseDecimal: limites inclusivos do campo', () => {
+  assert.equal(parseDecimal('100', 0, 100), 100);
+  assert.equal(parseDecimal('100,01', 0, 100), null);
+  assert.equal(parseDecimal('-1', 0, 100), null);
+  assert.equal(parseDecimal('-110', -110, -20), -110);
+  assert.equal(parseDecimal('-19,9', -110, -20), null);
+  assert.equal(parseDecimal('5.18', 2.4, 7.125), 5.18);
+});

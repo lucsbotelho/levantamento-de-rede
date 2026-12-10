@@ -1,7 +1,8 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, parseDecimal, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
 import {roomFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
+import {corridorDimensions} from "./corridor-dims.js";
 import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
@@ -25,7 +26,7 @@ const storageKey = 'rede-levantamento-v1';
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
 try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgradeProject(saved); } catch {}
 let corridorIndex = 0;
-let flSelected = null, flView = {frames: [], corridor: null, pending: 0, blockers: []}, floorBoxes = '';
+let flBetween = false, flSelected = null, flView = {frames: [], corridor: null, pending: 0, blockers: []}, floorBoxes = '';
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
@@ -760,12 +761,12 @@ function loadAP() {
  const ap=current().ap;
  apPosition=ap ? [ap.x,ap.y] : null;
  for(const [id,key,fallback] of [['name','name',''],['frequency','frequency',5.18],['eirp','eirp',''],['target','target',-67],['loss','loss',0]]) {
-  byId('ap-'+id).value=ap?.[key]??fallback;
+  byId('ap-'+id).value=String(ap?.[key]??fallback).replace('.',',');
  }
  renderAP();
 }
 function readAP() {
- const numeric=id=>byId('ap-'+id).value==='' ? NaN : Number(byId('ap-'+id).value);
+ const numeric=id=>parseDecimal(byId('ap-'+id).value)??NaN;
  return {name:byId('ap-name').value.trim(),frequency:numeric('frequency'),eirp:numeric('eirp'),
   target:numeric('target'),loss:numeric('loss'),x:apPosition?.[0],y:apPosition?.[1]};
 }
@@ -786,7 +787,7 @@ function renderAP() {
  const map=byId('ap-map'),summary=byId('ap-summary'),scaleBox=byId('ap-scale'),points=geometry(current().measurements);
  byId('ap-save').disabled=!points;
  byId('ap-remove').disabled=!current().ap;
- byId('ap-pos').textContent=apPosition?'Marcada na planta':'Não marcada: toque na planta';
+ byId('ap-pos').textContent=apPosition?'Marcada na planta':'Não marcada: clique ou toque na planta, ou use as setas';
  for(const [margin,text] of [[0,'Limiar'],[6,'+6 dB'],[12,'+12 dB']])byId('ap-key-'+margin).textContent=text;
  scaleBox.textContent='';
  if(!points){map.innerHTML='<div class="ds-empty"><p>Conclua as quatro paredes e a diagonal para posicionar o AP.</p></div>';summary.innerHTML='';return;}
@@ -861,6 +862,23 @@ function renderAP() {
    '<dt>Sinal ≥ '+wfNum(ap.target+margin)+' dBm'+tag+'</dt><dd class="ds-num">até '+wfNum(radiusFor(ap,margin))+' m</dd>').join('')+'</dl>';
  } else summary.innerHTML='<p class="ds-hint">Marque a posição e preencha os dados do AP para ver a cobertura.</p>';
  const svg=map.querySelector('svg');
+ // Teclado: setas movem o AP (0,1 m; Shift 0,5 m); sem AP ainda, a primeira seta o coloca no centro do ambiente.
+ svg.tabIndex=0;
+ svg.setAttribute('role','application');
+ svg.setAttribute('aria-label','Planta do ambiente. Use as setas para mover o ponto de acesso em passos de 0,1 m; Shift move 0,5 m.');
+ svg.onkeydown=event=>{
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if(!dir||event.altKey||event.ctrlKey||event.metaKey)return;
+  event.preventDefault();
+  const step=(event.shiftKey?0.5:0.1)*scale;
+  const from=apPosition?[420*apPosition[0],260*apPosition[1]]:[plot.reduce((n,p)=>n+p[0],0)/plot.length,plot.reduce((n,p)=>n+p[1],0)/plot.length];
+  const to=apPosition?[from[0]+dir[0]*step,from[1]+dir[1]*step]:from;
+  if(!insidePlot(plot,to[0],to[1])){setStatus('Limite do ambiente: o AP não pode sair dele.');return;}
+  apPosition=[to[0]/420,to[1]/260];
+  setStatus('');
+  renderAP();
+  byId('ap-map').querySelector('svg')?.focus();
+ };
  svg.onclick=event=>{
   const matrix=svg.getScreenCTM();
   if(!matrix)return;
@@ -890,8 +908,8 @@ byId('ap-form').onsubmit=event=>{
  const ap=readAP();
  if(!geometry(current().measurements)||!validAP(ap)){setStatus('Marque o AP dentro da planta e confira os dados informados.');return;}
  current().ap=ap;
+ render();persist();
  setStatus('AP salvo no ambiente.');
- persist();
 };
 function renderDistances() {
  for(const [id,fallback] of [['distance-from',0],['distance-to',1]]) {
@@ -1305,7 +1323,7 @@ function wrapName(name,maxChars,maxLines){
  * e grade, barra de escala, cotas e ambientes saem do mesmo px/m (`k`). Cotas à moda de CAD: largura do corredor à esquerda
  * e, em cada lado, a posição de cada porta a partir do início do corredor (x = 0).
  */
-function planView(frames,corridor,box,selected){
+function planView(frames,corridor,box,selected,between){
  const esc=text=>String(text).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
  const f1=n=>n.toFixed(1),metres=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
  const C={ink:DRAW.wall,ink2:DRAW.dim,ink3:DRAW.ink3,guide:DRAW.guide,grid:DRAW.grid,ok:DRAW.door};
@@ -1313,7 +1331,8 @@ function planView(frames,corridor,box,selected){
  const W=box.w,H=box.h,tight=H<300,compact=W<520;
  const hasTop=frames.some(f=>f.side<0),hasBottom=frames.some(f=>f.side>0);
  const rows=tight?1:2,ordinateH=rows===1?24:44;
- const mg={l:width>0?(compact?44:60):16,r:compact?16:28,t:12+(hasTop?ordinateH:0),b:34+(hasBottom?ordinateH:0)};
+ const rowB=between?22:0; // faixa extra das cotas entre portas
+ const mg={l:width>0?(compact?44:60):16,r:compact?16:28,t:12+(hasTop?ordinateH+rowB:0),b:34+(hasBottom?ordinateH+rowB:0)};
  const xs=[0,...frames.flatMap(f=>f.points.map(p=>p[0]))],ys=[0,width,...frames.flatMap(f=>f.points.map(p=>p[1]))];
  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
  const availW=Math.max(40,W-mg.l-mg.r),availH=Math.max(40,H-mg.t-mg.b);
@@ -1363,9 +1382,33 @@ function planView(frames,corridor,box,selected){
     out+=text(item.x,ty,item.label,{extra:' data-label="porta"'});
    }
   }
+  // Cotas encadeadas: distância LONGITUDINAL entre portas consecutivas do mesmo lado (não é percurso).
+  if(between){
+   const yc=top?yb-5-(rows-1)*14-20:yb+14+(rows-1)*14+20;
+   for(const c of between.sides[side].chain){
+    const a=frames.find(f=>f.entry.room===c.from),b=frames.find(f=>f.entry.room===c.to);
+    if(!a||!b)continue;
+    const xa=P([a.entry.at,0])[0],xb=P([b.entry.at,0])[0],label=metres(Math.abs(c.metres));
+    out+=lineS(xa,yc,xb,yc,' stroke="'+C.ink3+'"')+tick(xa,yc)+tick(xb,yc);
+    if(Math.abs(xb-xa)>label.length*6.4+8)out+=text((xa+xb)/2,yc-4,label,{fill:C.ink3,extra:' data-label="entre-portas"'});
+   }
+  }
   return out;
  };
  back+=ordinate(-1)+ordinate(1);
+ // Intervalos geométricos entre ambientes consecutivos do mesmo lado: espaço não caracterizado (sem presumir parede, pilar ou outro ambiente).
+ if(between)for(const side of [-1,1]){
+  const own=frames.filter(f=>f.side===side);
+  if(!own.length)continue;
+  const all=own.flatMap(f=>f.points.map(p=>p[1])),ym=P([0,(Math.min(...all)+Math.max(...all))/2])[1];
+  between.sides[side].gaps.forEach((g,i)=>{
+   if(g.kind==='adjacent')return;
+   const it=between.sides[side].items,[a,b]=[it[i],it[i+1]],xa=P([g.kind==='overlap'?b.x0:a.x1,0])[0],xb=P([g.kind==='overlap'?a.x1:b.x0,0])[0];
+   const label=(g.kind==='overlap'?'sobrep. ':'')+metres(g.metres),hot=g.kind==='overlap';
+   back+=lineS(xa,ym,xb,ym,' stroke="'+(hot?DRAW.warnMark:C.ink3)+'" stroke-width="1.5"')+tick(xa,ym)+tick(xb,ym);
+   if(Math.abs(xb-xa)>label.length*6.4+6)back+=text((xa+xb)/2,ym-5,label,{fill:hot?DRAW.warn:C.ink3,extra:' data-label="intervalo"'});
+  });
+ }
  // Origem do corredor (x = 0)
  back+=lineS(originX,(hasTop?P([0,y0])[1]-12:cy0),originX,(hasBottom?P([0,y1])[1]+12:cy1),' stroke-dasharray="4 3" opacity=".8"');
  // Ambientes
@@ -1467,6 +1510,14 @@ function renderFloorMeta(){
   const m=project.rooms[frame.entry.room]?.measurements??{};
   const rows=[['Nome',frame.name,false],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1),false],['Porta desde o início',fmt(frame.entry.at),true]];
   if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m',true]);
+  const side=corridor?corridorDimensions(corridor.rooms,project.rooms).sides[frame.side]:null,at=side?.items.findIndex(item=>item.room===frame.entry.room)??-1;
+  if(at>0){
+   const chain=side.chain[at-1],gap=side.gaps[at-1],prev=roomLabel(chain.from);
+   rows.push(['Entre portas (longitudinal)',fmt(Math.abs(chain.metres))+' desde '+prev,true]);
+   rows.push(gap.kind==='adjacent'?['Intervalo até o anterior','Encostado em '+prev,false]:
+    gap.kind==='overlap'?['Intervalo até o anterior','Sobreposição de '+fmt(gap.metres)+' com '+prev,false]:
+    ['Intervalo até o anterior',fmt(gap.metres)+' (espaço não caracterizado)',true]);
+  }
   rows.push(['AP',frame.apName??'Nenhum',false]);
   const own=blockers.filter(item=>item.entry!==undefined&&corridor?.rooms[item.entry]===frame.entry);
   const todo=document.createElement('ul');
@@ -1547,7 +1598,7 @@ function renderFloor(){
  }
  if(frames.length){
   model.append(drawFloor(floorScene(frames,corridor)));
-  const plan=planView(frames,corridor,boxOf('floor-plan-2d',640,360),flSelected);
+  const plan=planView(frames,corridor,boxOf('floor-plan-2d',640,360),flSelected,flBetween?corridorDimensions(corridor.rooms,project.rooms):null);
   enablePlanDrag(plan,dropRoom);
   plan.addEventListener('pointerdown',event=>{
    const group=event.target.closest('[data-n]');
@@ -1575,6 +1626,7 @@ if(typeof ResizeObserver==='function'){
 for(const id of ['floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('room-heat').onchange=refreshModel;
 byId('floor-heat').onchange=renderFloor;
+byId('fl-between').onchange=()=>{flBetween=byId('fl-between').checked;byId('fl-between-note').hidden=!flBetween;renderFloor();};
 byId('floor-reset').onclick=()=>{
  Object.assign(floorCamera,{zoom:1,x:0,y:0});
  byId('floor-x').value=55;byId('floor-y').value=0;byId('floor-z').value=-25;
@@ -1598,8 +1650,7 @@ function renderLink(scene){
  if(!linkPoint){output.textContent='Marque um ponto no piso para calcular o sinal.';return null;}
  const room=options[Number(select.value)];
  const read=(id,min,max)=>{
-  const raw=byId('link-'+id).value,n=Number(raw);
-  return raw!==''&&Number.isFinite(n)&&n>=min&&n<=max?n:NaN;
+  return parseDecimal(byId('link-'+id).value,min,max)??NaN;
  };
  const height=read('height',0,10),gain=read('gain',-30,30),wall=read('wall',0,80),door=read('door',0,80);
  if([height,gain,wall,door].some(n=>!Number.isFinite(n))){output.textContent='Confira os valores do receptor e das perdas.';return null;}
@@ -1623,7 +1674,7 @@ function renderCapacity(){
  });
  const sum=key=>calc.reduce((total,row)=>total+row[key],0);
  const wan=sum('wan'),lan=sum('lan'),active=sum('active');
- const pct=byId('capacity-margin').value,margin=Number(pct);
+ const pct=byId('capacity-margin').value,margin=parseDecimal(pct)??NaN;
  const marginValid=pct!==''&&Number.isFinite(margin)&&margin>=0&&margin<=300;
  const reserve=marginValid?wan*margin/100:0;
  const total=wan+reserve;
@@ -1710,7 +1761,7 @@ byId('capacity-form').onsubmit=event=>{
  event.preventDefault();
  const item={name:byId('capacity-name').value.trim()};
  for(const key of ['count','peak','internet','intranet']){
-  const raw=byId('capacity-'+key).value;item[key]=raw===''?NaN:Number(raw);
+  item[key]=(key==='count'?Number(byId('capacity-count').value||NaN):parseDecimal(byId('capacity-'+key).value))??NaN;
  }
  if(!validCapacity(item)){setStatus('Confira os dados do grupo.');return;}
  (project.capacity??=[]).push(item);
