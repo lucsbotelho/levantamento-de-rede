@@ -70,6 +70,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Armadilha descoberta:** o subagente carrega a definição do **checkout principal**, não a da worktree; uma mudança no agente só vale depois do merge e de atualizar o checkout. Confirme pelo `systemCharCount` do `prefix.json` do subagente (em `~/.claude/projects/<projeto>/<sessão>/subagents/`): vale 1754 + caracteres do corpo da definição (4030 na versão atual, ou seja, 5784).
 - **Limite:** teste de comportamento com uma única execução. Novas correções do agente partem de problemas concretos vistos no desenvolvimento real, não de hipóteses. Os seis achados visuais do Impeccable seguem abertos e as demos, intocadas. Registros brutos da validação ficam fora do repositório, na pasta local de notas das sessões.
 
+## 7. Medida como o usuário fala (RF-06)
+
+- **Decisão:** os campos de medida aceitam `2,40`, `2.40`, `2,4 m`, `240 cm`, `2m40` e `2 m 40`. Quando a forma digitada não é um número simples, a tela confirma "Lido como 2,4 m." antes de salvar.
+- **Como:** `parseMeasure` (em `project.ts`, pura e testada); `previewMeasurement` passou a usá-la e mantém os limites (acima de 0, até 1000 m; deslocamento pode ser 0). Todos os campos já passavam por `previewMeasurement`, então nenhum outro código mudou.
+- **Regra de segurança:** número sem unidade é **metro**; a unidade nunca é adivinhada (`240` continua sendo 240 m e acusa o limite). Depois do "m", só dois dígitos valem como centímetros: `2m4` é recusado, por ser ambíguo.
+- **Troca consciente:** os campos de medida passaram de `inputmode="decimal"` para `text`, porque o teclado numérico do celular não tem letras para "cm". Em troca, o teclado completo abre; os números continuam na linha de cima.
+- **Validação:** 2 testes novos (formas aceitas, recusadas e limites); no navegador, `240 cm` e `2m40` mostram "Lido como 2,4 m." e salvam 2,4; `abc` mostra o erro.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

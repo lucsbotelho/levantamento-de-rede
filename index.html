@@ -147,7 +147,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <label>Ponto de partida<input id="passage-start" required maxlength="120" placeholder="Ex. Centro da porta do posto"></label>
 <label>Ponto de chegada<input id="passage-end" required maxlength="120" placeholder="Ex. Borda esquerda da porta do quarto"></label>
 <label>Tipo de medida<select id="passage-kind"><option value="reta">Linha reta</option><option value="percurso">Percurso medido</option></select></label>
-<label>Distância em metros<input id="passage-metres" inputmode="decimal" required placeholder="Ex. 2,40" aria-describedby="passage-error"></label>
+<label>Distância em metros<input id="passage-metres" inputmode="text" required placeholder="Ex. 2,40 ou 240 cm" aria-describedby="passage-error"></label>
 <p id="passage-error" role="status"></p>
 <div class="row"><button class="primary">Salvar passagem e medir ambiente</button><button id="passage-back" type="button">Voltar à revisão</button></div>
 </form>
@@ -258,7 +258,7 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <label>A qual ambiente chegou?<select id="distance-to" required></select></label>
 <label>Até onde mediu?<input id="point-to" required maxlength="120" placeholder="Ex. canto A da sala"></label>
 <label>Tipo de medida<select id="distance-kind"><option value="reta">Direto entre os dois pontos</option><option value="percurso">Seguindo o caminho</option></select></label>
-<label>Distância em metros<input id="distance-value" inputmode="decimal" required placeholder="Ex. 12,40"></label>
+<label>Distância em metros<input id="distance-value" inputmode="text" required placeholder="Ex. 12,40 ou 1240 cm"></label>
 <button id="distance-save" class="primary">Salvar ligação</button> <button id="distance-cancel" type="button">Cancelar</button>
 </form>
 </section>

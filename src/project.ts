@@ -136,10 +136,27 @@ export function geometry(m: Measurements): [number, number][] | false | null {
  return [[0,0],[bx,Math.sqrt(Math.max(0,ab*ab-bx*bx))],[ac,0],[dx,-Math.sqrt(Math.max(0,da*da-dx*dx))]];
 }
 
+/**
+ * Lê a medida como o usuário fala, devolvendo metros ou `null` se não der para entender.
+ * Aceita `2,40`, `2.40`, `2,4 m`, `240 cm`, `2m40` e `2 m 40` (após o "m", dois dígitos são centímetros).
+ * Número sem unidade é metro: nunca se adivinha a unidade.
+ */
+export function parseMeasure(raw: string): number | null {
+ const text = raw.trim().toLowerCase().replace(/\s+/g, '');
+ const number = '(\\d+(?:[,.]\\d+)?)';
+ const decimal = (s: string) => Number(s.replace(',', '.'));
+ let match: RegExpMatchArray | null;
+ let metres: number;
+ if ((match = text.match(new RegExp('^' + number + '(?:m|metros?)?$')))) metres = decimal(match[1]);
+ else if ((match = text.match(new RegExp('^' + number + 'cm$')))) metres = decimal(match[1]) / 100;
+ else if ((match = text.match(/^(\d+)m(\d{2})(?:cm)?$/))) metres = Number(match[1]) + Number(match[2]) / 100;
+ else return null;
+ return Math.round(metres * 10000) / 10000;
+}
+
 export function previewMeasurement(raw: string, key: string) {
- const value = Number(raw.replace(',', '.'));
- return /^\d+(?:[,.]\d+)?$/.test(raw) && value <= 1000 &&
-  (key === 'offset' ? value >= 0 : value > 0) ? value : null;
+ const value = parseMeasure(raw);
+ return value !== null && value <= 1000 && (key === 'offset' ? value >= 0 : value > 0) ? value : null;
 }
 
 export function validLayout(item: any,count: number) {
