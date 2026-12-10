@@ -81,6 +81,24 @@ test.describe('AP no Wi-Fi', () => {
     expect(quarto(await exportado(page)).ap?.name).toBe('AP-X');
   });
 
+  test('o nome do AP é preservado exatamente, inclusive com ponto, ao recarregar e reexportar', async ({page}) => {
+    const nome = 'AP-U6.Pro · modelo 5.0 (Ala 2.1)';
+    await page.locator('#ap-map svg polygon:visible').first().click();
+    await digitar(page, 'ap-name', nome);
+    await digitar(page, 'ap-frequency', '5.18');
+    await digitar(page, 'ap-eirp', '17,5');
+    await digitar(page, 'ap-target', '-67');
+    await digitar(page, 'ap-loss', '0');
+    await page.locator('#ap-save').click();
+    await expect(page.getByRole('status').filter({hasText: 'AP salvo'})).toBeVisible();
+    expect(quarto(await exportado(page)).ap.name).toBe(nome);
+    await page.reload();
+    await area(page, 'Wi-Fi').click();
+    await escolherAmbiente(page, 'Quarto 101');
+    await expect(page.locator('#ap-name')).toHaveValue(nome); // defeito: virava 'AP-U6,Pro · modelo 5.0 (Ala 2.1)'
+    await expect(page.locator('#ap-frequency')).toHaveValue('5,18'); // numéricos seguem em vírgula
+    expect(quarto(await exportado(page)).ap.name).toBe(nome);
+  });
   test('campos do AP aceitam vírgula e ponto; dBm negativo; inválidos não salvam', async ({page}) => {
     const campos = {frequency: page.locator('#ap-frequency'), eirp: page.locator('#ap-eirp'), target: page.locator('#ap-target'), loss: page.locator('#ap-loss')};
     for (const c of Object.values(campos)) await expect(c).toHaveAttribute('type', 'text');

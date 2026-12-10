@@ -792,7 +792,8 @@ function distanceDrawing(item) {
 function loadAP() {
  const ap=current().ap;
  apPosition=ap ? [ap.x,ap.y] : null;
- for(const [id,key,fallback] of [['name','name',''],['frequency','frequency',5.18],['eirp','eirp',''],['target','target',-67],['loss','loss',0]]) {
+ byId('ap-name').value=String(ap?.name??''); // identificação: texto livre, nunca reformatada
+ for(const [id,key,fallback] of [['frequency','frequency',5.18],['eirp','eirp',''],['target','target',-67],['loss','loss',0]]) {
   byId('ap-'+id).value=String(ap?.[key]??fallback).replace('.',',');
  }
  renderAP();
@@ -1459,10 +1460,9 @@ function planView(frames,corridor,box,selected,between){
   const own=frames.filter(f=>f.side===side);
   if(!own.length)continue;
   const all=own.flatMap(f=>f.points.map(p=>p[1])),ym=P([0,(Math.min(...all)+Math.max(...all))/2])[1];
-  between.sides[side].gaps.forEach((g,i)=>{
-   if(g.kind==='adjacent')return;
-   const it=between.sides[side].items,[a,b]=[it[i],it[i+1]],xa=P([g.kind==='overlap'?b.x0:a.x1,0])[0],xb=P([g.kind==='overlap'?a.x1:b.x0,0])[0];
-   const label=(g.kind==='overlap'?'sobrep. ':'')+metres(g.metres),hot=g.kind==='overlap';
+  const drawn=[...between.sides[side].gaps.filter(g=>g.kind==='interval').map(g=>({...g,hot:false})),...between.sides[side].overlaps.map(o=>({...o,hot:true}))];
+  drawn.forEach((g,i)=>{
+   const xa=P([g.xa,0])[0],xb=P([g.xb,0])[0],hot=g.hot,label=(hot?'sobrep. ':'')+metres(g.metres);
    back+=lineS(xa,ym,xb,ym,' stroke="'+(hot?DRAW.warnMark:C.ink3)+'" stroke-width="1.5"')+tick(xa,ym)+tick(xb,ym);
    if(Math.abs(xb-xa)>label.length*6.4+6)back+=text((xa+xb)/2,ym-5,label,{fill:hot?DRAW.warn:C.ink3,extra:' data-label="intervalo"'});
   });
@@ -1568,13 +1568,14 @@ function renderFloorMeta(){
   const m=project.rooms[frame.entry.room]?.measurements??{};
   const rows=[['Nome',frame.name,false],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1),false],['Porta desde o início',fmt(frame.entry.at),true]];
   if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m',true]);
-  const side=corridor?corridorDimensions(corridor.rooms,project.rooms).sides[frame.side]:null,at=side?.items.findIndex(item=>item.room===frame.entry.room)??-1;
-  if(at>0){
-   const chain=side.chain[at-1],gap=side.gaps[at-1],prev=roomLabel(chain.from);
-   rows.push(['Entre portas (longitudinal)',fmt(Math.abs(chain.metres))+' desde '+prev,true]);
-   rows.push(gap.kind==='adjacent'?['Intervalo até o anterior','Encostado em '+prev,false]:
-    gap.kind==='overlap'?['Intervalo até o anterior','Sobreposição de '+fmt(gap.metres)+' com '+prev,false]:
+  const side=corridor?corridorDimensions(corridor.rooms,project.rooms).sides[frame.side]:null,room=frame.entry.room;
+  if(side){
+   const chain=side.chain.find(c=>c.to===room),gap=side.gaps.find(g=>g.to===room);
+   if(chain)rows.push(['Entre portas (longitudinal)',fmt(chain.metres)+' desde a porta de '+roomLabel(chain.from),true]);
+   if(gap)rows.push(gap.kind==='adjacent'?['Intervalo até o anterior','Encostado em '+roomLabel(gap.from),false]:
     ['Intervalo até o anterior',fmt(gap.metres)+' (espaço não caracterizado)',true]);
+   for(const o of side.overlaps.filter(o=>o.from===room||o.to===room))
+    rows.push(['Sobreposição',fmt(o.metres)+' com '+roomLabel(o.from===room?o.to:o.from),false]);
   }
   rows.push(['AP',frame.apName??'Nenhum',false]);
   const own=blockers.filter(item=>item.entry!==undefined&&corridor?.rooms[item.entry]===frame.entry);

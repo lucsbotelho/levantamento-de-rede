@@ -31,7 +31,7 @@ test('propriedades do ambiente: entre portas e intervalo não caracterizado, sem
   await page.locator('#floor-plan-2d svg [data-n]').filter({hasText: 'Quarto 105'}).first().click();
   const props = page.locator('#floor-selected, #fl-props, .fl-props').first();
   const texto = await page.locator('body').innerText();
-  expect(texto).toMatch(/Entre portas \(longitudinal\)\s*4,35 m desde Quarto 104/);
+  expect(texto).toMatch(/Entre portas \(longitudinal\)\s*4,35 m desde a porta de Quarto 104/);
   expect(texto).toMatch(/Intervalo até o anterior\s*0,\d\d m \(espaço não caracterizado\)/);
   expect(texto).not.toMatch(/percurso de 4,35/);
   void props;
