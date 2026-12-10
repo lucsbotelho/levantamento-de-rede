@@ -10,6 +10,7 @@ import {nextAction} from "./home.js";
 import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
 import {stepStatus} from "./steps.js";
+import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
 'use strict';
 const byId = id => document.getElementById(id);
 
@@ -28,6 +29,7 @@ const guidedKey = storageKey+'-guided';
 const passageFields=['name','start','end','kind','metres'];
 let guidedCursor = null;
 let reviewEdit = null;
+let backTo = null;
 let homeAction = null;
 try {
  const cursor=JSON.parse(localStorage.getItem(guidedKey));
@@ -80,7 +82,7 @@ function setupViewport(id,camera,axes,refresh,width,height){
   control.value=((Number(control.value)+delta+180)%360+360)%360-180;
  };
  pane.addEventListener('pointerdown',event=>{
-  if(event.button!==0 && event.button!==1 && event.button!==2)return;
+  if(event.target.closest('button') || event.button!==0 && event.button!==1 && event.button!==2)return;
   event.preventDefault();
   drag={id:event.pointerId,x:event.clientX,y:event.clientY,pan:event.shiftKey||event.button!==0};
   pane.setPointerCapture(event.pointerId);
@@ -110,17 +112,21 @@ function roomModel(draft = null) {
  const m=active && draft!==null ? {...current().measurements,[active]:{metres:draft}} : current().measurements;
  const corners=geometry(m);
  const height=m.height?.metres;
- if(!corners || !height) return '<p>Informe as quatro paredes, a diagonal e a altura do forro para montar o modelo 3D.</p>';
+ if(!corners || !height){
+  const why=roomBlocker({measurements:m},toleranceOf(project),MODEL_KEYS);
+  return '<p>'+(why?.text??'Informe as quatro paredes, a diagonal e a altura do forro para montar o modelo 3D.')+'</p>'+
+   (why?'<button type="button" data-measure="'+why.index+'">'+why.action+'</button>':'');
+ }
  const radians=id=>Number(byId(id).value)*Math.PI/180;
  const fmt=value=>value.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m';
  const angles=['angle-x','angle-y','angle'].map(radians);
  const vertices=corners.flatMap(p=>[[...p,0],[...p,height]]);
  const {rotate,screen}=cameraProjector(vertices,angles,roomCamera,420,275);
- const project=(point,height=0)=>[...point,height];
- const floor=corners.map(p=>project(p)), ceiling=corners.map(p=>project(p,height));
+ const lift=(point,height=0)=>[...point,height];
+ const floor=corners.map(p=>lift(p)), ceiling=corners.map(p=>lift(p,height));
  const map=points=>points.map(point=>screen(point).join(',')).join(' ');
  const face=(points,fill)=>'<polygon points="'+map(points)+'" fill="'+fill+'" stroke="#315568" stroke-width="1.4" stroke-linejoin="round"/>';
- const wall=(a,b,bottom,top,fill)=>face([project(a,bottom),project(b,bottom),project(b,top),project(a,top)],fill);
+ const wall=(a,b,bottom,top,fill)=>face([lift(a,bottom),lift(b,bottom),lift(b,top),lift(a,top)],fill);
  const [a,b]=corners;
  const offset=m.offset?.metres, opening=m.door?.metres, top=m.doorHeight?.metres;
  const length=m.ab.metres;
@@ -142,7 +148,7 @@ function roomModel(draft = null) {
    if(offset>0) drawing+=wall(a,start,0,height,paint);
    if(offset+opening<length-1e-9) drawing+=wall(end,b,0,height,paint);
    if(top<height) drawing+=wall(start,end,top,height,paint);
-   drawing+='<polyline points="'+map([project(start),project(start,top),project(end,top),project(end)])+'" fill="none" stroke="#00786a" stroke-width="3"/>';
+   drawing+='<polyline points="'+map([lift(start),lift(start,top),lift(end,top),lift(end)])+'" fill="none" stroke="#00786a" stroke-width="3"/>';
   }
  }
  drawing+='<polygon points="'+map(ceiling)+'" fill="none" stroke="#607d8a" stroke-dasharray="5 4"/>';
@@ -158,8 +164,8 @@ function roomModel(draft = null) {
  drawing+=dimension(screen(ceiling[right]),screen(floor[right]),fmt(height),-26);
  if(doorReady) {
   const start=along(offset), end=along(offset+opening);
-  const leftTop=screen(project(start,top)), rightTop=screen(project(end,top));
-  const endFloor=screen(project(end));
+  const leftTop=screen(lift(start,top)), rightTop=screen(lift(end,top));
+  const endFloor=screen(lift(end));
   drawing+=dimension(leftTop,rightTop,fmt(opening),leftTop[0]<rightTop[0]?-12:12,'#006759');
   drawing+=dimension(rightTop,endFloor,fmt(top),leftTop[0]<rightTop[0]?-14:14,'#006759');
  }
@@ -312,6 +318,7 @@ byId('measurement-dialog').onclose=()=>{
  byId('wizard-home').append(byId('wizard'));
  render();
  byId(edit?'review-measure-'+edit.index:'guided-start').focus();
+ if(backTo){byId(backTo).querySelector('button')?.focus();backTo=null;}
 };
 function render() {
  setStatus('');
@@ -432,6 +439,10 @@ function download(name,source,type) {
  const link=document.createElement('a');link.href=url;link.download=name;link.click();
  setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
+byId('model').onclick=event=>{
+ const button=event.target.closest('button[data-measure]');
+ if(button)editReviewedMeasure(Number(button.dataset.measure));
+};
 function refreshModel(){
  const input=byId('wizard').querySelector('#value');
  const draft=input ? previewMeasurement(input.value.trim(),steps[step][0]) : null;
@@ -1033,6 +1044,14 @@ function dropRoom(n,{dx,y}){
  corridorChanged();
  setStatus('Posição: '+entry.at.toLocaleString('pt-BR')+' m desde o início do corredor.');
 }
+/** Leva ao campo que falta (RF-13). Só navega: não altera o projeto. */
+function fixBlocker(item){
+ if(item.kind==='room-measure'){selected=item.room;backTo='floor-note';editReviewedMeasure(item.index);return;}
+ const field=item.kind==='door-position'?byId('corridor-rooms').children[item.entry]?.querySelector('input'):
+  byId(item.kind==='corridor-empty'?'corridor-add':item.kind);
+ field?.scrollIntoView({block:'center'});
+ field?.focus();
+}
 /**
  * Monta a prévia do corredor atual (`currentCorridor()`).
  * Devolve `true` quando está completo e `false` quando falta algo, que é explicado em `#floor-note`.
@@ -1043,20 +1062,17 @@ function renderFloor(){
  model.replaceChildren();
  byId('floor-plan-2d').replaceChildren();
  byId('link-result').textContent='Monte o corredor para selecionar um AP e um ponto.';
- const pending=message=>{
+ const blockers=floorBlockers(project,corridor,project.rooms.indexOf(exampleRoom)), overlaps=[], frames=[];
+ const pending=()=>{
   note.setAttribute('data-pending','true');
-  note.textContent=message;
+  renderBlockers(note,blockers,overlaps,fixBlocker);
   return false;
  };
- if(!corridor?.rooms.length)return pending('Adicione os ambientes ao corredor.');
- const issues=[], frames=[];
+ if(!corridor?.rooms.length)return pending();
  for(const entry of corridor.rooms){
-  const name=roomLabel(entry.room);
-  if(entry.at===null){issues.push(name+': informe a posição da porta no corredor.');continue;}
-  if(entry.side>0&&corridor.width===null)continue;
+  if(entry.at===null||entry.side>0&&corridor.width===null)continue;
   const frame=roomFrame(project.rooms[entry.room],entry.side,entry.at,entry.side<0?0:corridor.width);
-  if(!frame){issues.push(name+': complete o contorno, a porta A–B e a altura do forro.');continue;}
-  frames.push({...frame,side:entry.side,entry});
+  if(frame)frames.push({...frame,side:entry.side,entry});
  }
  for(const side of [-1,1]){
   const row=frames.filter(f=>f.side===side).map(f=>{
@@ -1064,18 +1080,16 @@ function renderFloor(){
    return {name:f.name,min:Math.min(...xs),max:Math.max(...xs)};
   }).sort((a,b)=>a.min-b.min);
   row.forEach((item,i)=>{
-   if(i&&item.min<row[i-1].max-1e-6)issues.push(row[i-1].name+' e '+item.name+' se sobrepõem no lado de '+(side<0?'cima':'baixo')+'. Confira as posições.');
+   if(i&&item.min<row[i-1].max-1e-6)overlaps.push(row[i-1].name+' e '+item.name+' se sobrepõem no lado de '+(side<0?'cima':'baixo')+'. Confira as posições.');
   });
  }
- if(corridor.width===null)issues.push('Falta a largura do corredor.');
- if(corridor.height===null)issues.push('Falta a altura do corredor.');
  if(frames.length){
   model.append(drawFloor(floorScene(frames,corridor)));
   const plan=planView(frames,corridor);
   enablePlanDrag(plan,dropRoom);
   byId('floor-plan-2d').append(plan);
  }
- if(issues.length)return pending(issues.join(' '));
+ if(blockers.length||overlaps.length)return pending();
  note.setAttribute('data-pending','false');
  note.textContent='Portas em verde e APs em azul.';
  return true;
