@@ -18,6 +18,7 @@
   .cp-stat--main dt { color: var(--ink-2); font-weight: var(--fw-strong); }
   .cp-stat--main .ds-stat__v { font-size: 28px; color: var(--accent); }
   .cp-stat--main .ds-stat__d { font-size: var(--fs-sm); }
+  .cp-stat--main.is-empty .ds-stat__v, .cp-stats .is-empty .ds-stat__v { color: var(--ink-3); } /* sem grupos: valor neutro, sem o acento azul */
   .cp-stats .ds-stat:not(.cp-stat--main) .ds-stat__v { font-size: var(--fs-lg); }
   .cp-stats { grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); }
 

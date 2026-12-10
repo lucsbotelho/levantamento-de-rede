@@ -7,14 +7,14 @@ Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 | 01 | Estabilização funcional do Pavimento | Concluída (PR #20) |
 | 02 | Fundação do Design System v2 | Concluída (PR #21) |
 | 03 | App Shell e unificação visual global | Concluída (PR #21) |
-| 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Implementada, PR aberto, **aguardando aprovação do usuário** |
-| 05 | A definir | Não iniciada |
+| 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Concluída e aprovada pelo usuário (PR #22) |
+| 05 | Acabamento profissional, acessibilidade e auditoria Anti-Slop | Implementada, PR aberto, **aguardando aprovação do usuário** |
 | 06 | Evolução do 3D | Não iniciada. Backlog: enquadramento automático (a 3D usa ~70% da caixa); chamadas (leaders) nos rótulos dos ambientes; destacar na 3D o ambiente selecionado; expandir a prévia; mostrar o ângulo nos sliders; presets de vista |
 | 07 | Homologação | Não iniciada |
 
 ## Pendências
 
-**Resolvidas na etapa 04 (com evidência, aguardando aprovação):** (1) posição da porta decimal com negativos: `coordinateInRange`, 7 testes unitários + 14 e2e; (2) contraste dos anéis Wi-Fi: contornos com 3,0 a 10,1:1, testados em `draw-colors.test.js` (os preenchimentos vizinhos continuam < 3:1; limitação documentada); (3) matriz de viewports: 60 combinações, 0 erros, 0 rolagens horizontais, 0 alvos < 44 px.
+**Resolvidas na etapa 04 (aprovadas pelo usuário):** (1) posição da porta decimal com negativos: `coordinateInRange`, 7 testes unitários + 14 e2e; (2) contraste dos anéis Wi-Fi: contornos com 3,0 a 10,1:1, testados em `draw-colors.test.js` (os preenchimentos vizinhos continuam < 3:1; limitação documentada); (3) matriz de viewports: 60 combinações, 0 erros, 0 rolagens horizontais, 0 alvos < 44 px.
 
 **Novas (achadas na etapa 04, fora do escopo):**
 - Wi-Fi: "Remover AP" continua desabilitado após "Salvar AP" até reselecionar o ambiente (`renderAP()` não é chamado no envio).
@@ -23,6 +23,14 @@ Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 - Capacidade: ordem visual por demanda difere da ordem salva em projetos antigos; "Remover grupo" sem confirmação.
 - Pavimento: a coluna esquerda ainda rola no desktop com muitos ambientes.
 - Nenhum teste com teclado virtual real, toque físico, Safari, Firefox ou leitor de tela.
+
+## Etapa 05: resultado e pendências encaminhadas
+
+Resolvidas (com evidência no PR): "Remover AP" habilitado após salvar; campos decimais de Wi-Fi/Capacidade/tolerância; confirmação ao remover grupo; AP por teclado; cotas entre portas e intervalos; rótulos sobre os anéis; texto SVG ≥ 12 px no celular; ações destrutivas padronizadas; link "Ir para o conteúdo".
+
+Para a etapa 06 (3D): rótulos da prévia 3D ainda encostam em paredes e entre si (auditoria A8: "Quarto 102" e "Quarto 103 · isolamento" a poucos px).
+
+Para a etapa 07 (homologação): teclado virtual real (inclusive o "−" nos campos de dBm e o ± da posição da porta), toque físico, leitor de tela, Safari/Firefox, Chrome pt-BR; parada de Tab em `body` ao sair do diálogo guiado (hipótese); itens da lista lateral do diálogo não focáveis; link de pular conteúdo leva ao `main` inteiro, não ao alvo da área; o status global some visualmente em 8 s (o texto da região continua).
 
 ## Pendências anteriores (registro)
 

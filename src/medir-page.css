@@ -6,6 +6,7 @@
   .med-launch { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sp-3) var(--sp-4); margin: 0 0 var(--sp-4); padding: 0; border: 0; border-radius: 0; background: none; }
   .med-launch__name { flex: 1 1 16rem; max-width: 28rem; }
   .med-launch__go { flex: none; }
+  .med-launch:not(:has(> :not([hidden]))) { display: none; } /* sem campo de nome e com o botão na barra do ambiente (desktop) */
   /* Celular: o campo e o botão dividem a linha (o botão fica à altura do polegar, antes da navegação inferior); sem o campo, o botão ocupa a linha. */
   @media (max-width: 899px) {
     .med-launch { flex-wrap: nowrap; gap: var(--sp-2); margin-bottom: var(--sp-3); }
@@ -75,11 +76,15 @@
   .med-key--cur i { border-top: 4px solid var(--draw-ap); }
   .med-drawing .plan-details { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin: var(--sp-1) 0 var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
   .med-drawing .plan-details strong { display: block; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: var(--fs-lg); font-weight: var(--fw-strong); color: var(--ink); }
+  /* Celular: o viewBox encolhe o desenho (croqui ~0,85; vista frontal ~0,74); o corpo do texto divide-se por --k (escala de tela, gravada pelo app) para ficar em 13 px de tela. */
+  @media (max-width: 899px) { .med-drawing svg text { font-size: calc(13px / var(--k, 1)); } }
   .med-drawing > p:not(.med-state) { margin: 0; font-size: var(--fs-sm); color: var(--err); font-weight: var(--fw-medium); }
   /* Em tela larga o desenho é ampliado pelo viewBox; o texto cai para 10 px de desenho (cerca de 16 px na tela) para não crescer junto. */
   @media (min-width: 900px) { .med-drawing svg { height: clamp(280px, 46vh, 420px); } .med-drawing svg text { font-size: 10px; } }
+  /* O desenho tem a largura do seu próprio aspecto (altura × proporção do viewBox) e as medidas ficam logo ao lado, sem uma faixa vazia entre os dois. */
   @media (min-width: 1100px) {
-    .med-drawing { grid-template-columns: minmax(0, 1fr) 13rem; column-gap: var(--sp-6); }
+    .med-drawing { grid-template-columns: minmax(0, max-content) 13rem; justify-content: start; column-gap: var(--sp-6); }
+    .med-drawing > svg { width: auto; max-width: 100%; }
     .med-drawing .med-state, .med-drawing > p:not(.med-state) { grid-column: 1 / -1; }
     .med-drawing > svg { grid-column: 1; grid-row: 2 / span 2; }
     .med-drawing .med-keys { grid-column: 1; grid-row: 4; }

@@ -168,7 +168,7 @@ Todos têm padrão, hover, foco visível por teclado, ativo, selecionado (quando
 
 | Componente | Classes | Notas |
 | --- | --- | --- |
-| Botão | `ds-btn` (+ `--primary`, `--quiet`, `--danger`) | Primário: uma ação por contexto, azul cheio. Secundário (padrão): tonal, sem moldura. Quiet: transparente. Destrutivo: tint vermelho, vira cheio ao pressionar; só em confirmação. |
+| Botão | `ds-btn` (+ `--primary`, `--quiet`, `--danger`) | Primário: uma ação por contexto, azul cheio. Secundário (padrão): tonal, sem moldura. Quiet: transparente. Destrutivo (`--danger`): tint vermelho, vira cheio ao pressionar; só em confirmação. Destrutiva persistente (Excluir, Remover): `ds-btn--quiet ds-btn--err`, texto `--err`, afastada do primário. Desabilitado (inclusive o primário): sem fundo, texto `--ink-off`. |
 | Campo | `ds-field`, `ds-label`, `ds-hint`, `ds-msg`, `ds-input` (`--num`), `ds-group`, `ds-unit` | Borda 3:1; erro com borda e mensagem em texto ("Erro: ..."). |
 | Seleção | `ds-select-wrap` + `ds-select` | Seta desenhada por CSS (sem imagem). |
 | Checkbox | `ds-check` + `ds-check__box` | Área clicável é o rótulo. |
@@ -182,6 +182,7 @@ Todos têm padrão, hover, foco visível por teclado, ativo, selecionado (quando
 | Estado vazio | `ds-empty` | Diz o que fazer; sem ilustração. |
 | Navegação | `ds-tabs`/`ds-tab`, `ds-stepper`/`ds-step` | Filete de 2 px no atual; etapas com número, palavra e cor. |
 | Divulgação | `ds-disclosure` (`details`) | Resumo de 44 px no toque, marca própria; não leva `main summary` do legado. |
+| Pular para o conteúdo | `ds-skip` | Primeiro item de foco; fora da tela até receber foco; leva a `main#conteudo`. |
 | Texto para leitor de tela | `ds-sr-only` | Completa o nome acessível sem repetir o que a marca já mostra (ex.: " — " na revisão). |
 | Progresso nativo | `progress.ds-progress` | Mesma barra de `ds-progress`, com o valor lido pelo leitor de tela. |
 
@@ -203,6 +204,8 @@ Cada ferramenta só acrescenta o que é específico dela; botões, campos, aviso
 
 ### Pavimento e Ligações
 
+**Etapa 05, cotas entre ambientes (opcional, caixa "Cotas entre ambientes" no cabeçalho da planta; desligada por padrão).** São quatro grandezas distintas, nunca misturadas: (1) *acumulada*: posição da porta desde a origem do corredor (já salva); (2) *encadeada*: distância **longitudinal** entre centros de portas consecutivas do mesmo lado, **na ordem das portas** e não na dos limites dos ambientes (linha extra além das cotas acumuladas; **não é percurso**); (3) *intervalo*: espaço do corredor, do mesmo lado, **não coberto por nenhum ambiente anterior** (parte do limite mais distante já alcançado, de modo que um ambiente contido em outro nunca cria intervalo), **não caracterizado** (o app não presume parede, pilar, outro ambiente nem espessura); sobreposição é calculada por pares (um ambiente pode se sobrepor a vários) e aparece em âmbar como "sobrep." com a largura da faixa comum; encostado (≤ 5 mm) não gera cota; (4) *ligação medida*: valor registrado pelo técnico em "Ligações" ("Medida · Reta|Percurso"), nunca calculado. Tudo é derivado em leitura por `src/corridor-dims.js` (sem alterar JSON, encaixe ou arraste); rótulos que não cabem na planta ficam nas propriedades do ambiente selecionado ("Entre portas (longitudinal)", "Intervalo até o anterior"). Limitação: só vale para ambientes do mesmo lado e com contorno calculável; entre lados opostos nada é calculado.
+
 **Etapa 04.** Coluna direita de 336 a 440 px; prévia 3D de 280 a 440 px de altura (407×360 em 1440×900), mesma renderização. Linhas do corredor em duas linhas: ambiente + Remover; lado + posição da porta + botão ±. **Posição da porta:** texto decimal lido por `coordinateInRange` (reaproveita `parseMeasure`; aceita sinal, de −200 a 200 m; "1," vale 1 durante a digitação); dimensões físicas continuam sem negativos; o ± existe porque o teclado decimal de celulares pode não ter o "−" (não testado em aparelho). Nomes na planta quebram por palavra, depois só a parte antes de " · ", depois abreviação. Propriedades listam as pendências do ambiente com a ação que leva ao campo (RF-13). Arraste: contorno tracejado azul e cursor `grabbing`.
 
 - **Desktop (1000 px ou mais):** esquerda corredor (seletor, nome, largura, altura) e ambientes no corredor; centro vista de cima; direita avisos, ambiente selecionado, prévia 3D (aberta), ajustes da vista e teste de sinal Wi-Fi (fechados), em uma só coluna rolável. **Celular:** vista de cima fixa no topo e avisos logo abaixo dela.
@@ -214,6 +217,8 @@ Cada ferramenta só acrescenta o que é específico dela; botões, campos, aviso
 - Em 375×480 a vista de cima fica com cerca de 10 px/m e os nomes são abreviados; o nome completo fica nas propriedades.
 
 ### Wi-Fi
+
+**Etapa 05.** O AP pode ser posicionado pelo teclado: com a planta em foco, setas movem 0,1 m (Shift 0,5 m); sem AP, a primeira seta o coloca no centro do ambiente; o limite do ambiente é respeitado. Rótulos de AP e dBm ficam sobre uma placa `--bg-canvas` (contraste medido pelo pixel renderizado: 17,8:1; sem a placa, 3,0 a 10,1:1). "AP salvo" aparece junto do botão. Campos numéricos do AP, do receptor, da margem e da tolerância são texto decimal (`parseDecimal`: vírgula ou ponto, sinal, sem unidades; limites de cada campo preservados); campos com sinal (dBm, ganho) usam `inputmode="text"` porque o teclado decimal de celulares pode não ter o "−" (não testado em aparelho).
 
 **Etapa 04.** Planta recortada no ambiente (~650 px de altura no desktop), AP com nome e "frequência · EIRP", rótulos de dBm sobre os anéis em tamanho constante de tela (13 px; omitidos se não couberem), legenda com dBm e escala. Painel em três blocos: **Configuração** (definido pelo usuário), **Informações técnicas** (da ficha do fabricante) e **Resultados** (calculados, "estimativa teórica, não é medição de campo"). Os formulários de ambiente do Medir não ficam mais abertos nas outras áreas (`openArea`).
 
@@ -247,6 +252,8 @@ Indicadores em `ds-stats` (valores em mono), barras em `ds-meter` (a reserva é 
 
 **Sobras conhecidas:** `FLOOR_PAINT` em `app.js` traduz as cores pastel que `floor.js` entrega (lógica fora de escopo) para tokens; os desenhos que o app também exporta como SVG mantêm `font-family="system-ui,sans-serif"` literal (na tela vale a fonte do DS); `e2e/medir-ds.spec.js` e `e2e/pavimento-ds.spec.js` ainda contam `button.primary` (agora sempre zero, inofensivo); o teste de design proíbe gradiente e seletor de SVG em `components.css`, então a hachura da reserva de capacidade virou barra vazada.
 
+- **Etapa 05:** status global (`#status`) flutua no pé da janela (fixo, sem eventos de ponteiro; informativas somem em 8 s, avisos ficam), sem deslocar o conteúdo; "AP salvo" aparece junto de "Salvar AP" (`#ap-saved`). Rótulos do mapa Wi-Fi têm placa `--bg-canvas` (contraste medido pelo pixel: 17,8:1; sem placa, 3,04:1 sobre o azul escuro). Texto de SVG no celular tem corpo de tela de 13 px (`--k` gravado por `fitSvgText`).
+
 ## Verificação
 
 - `npm test` (94), `npm run build` (um único `index.html`, sem recurso externo) e Playwright completo (165 passam, 79 pulados por serem cenários exclusivos de um projeto, 0 falhas).
@@ -255,6 +262,8 @@ Indicadores em `ds-stats` (valores em mono), barras em `ds-meter` (a reserva é 
 - **Não verificado:** Safari e Firefox (slider em `::-moz-*`, `:has()`), leitor de tela, teclado virtual real, simulação de daltonismo, toque físico.
 
 ## Acessibilidade e interação
+
+**Exceção documentada (etapa 05):** no diálogo de medição guiada o foco inicial vai ao campo da cota, não ao primeiro item visual (a barra do diálogo), porque a tarefa do diálogo é digitar a medida. A auditoria também registrou uma parada de Tab em `document.body` ao sair do diálogo (hipótese: foco indo para a interface do navegador; não investigada) e que os itens da lista lateral do diálogo não são focáveis.
 
 - Foco visível sempre: `outline: 2px solid var(--accent); offset 2px` (campos, offset 1 px). Nunca remover.
 - Alvos de toque de 44 px (`--control-h-touch`). Estado nunca só por cor: acompanhe com texto ou glifo.

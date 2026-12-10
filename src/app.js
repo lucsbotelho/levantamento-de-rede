@@ -1,7 +1,8 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, parseDecimal, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
 import {roomFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
+import {corridorDimensions} from "./corridor-dims.js";
 import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
@@ -25,7 +26,7 @@ const storageKey = 'rede-levantamento-v1';
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
 try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgradeProject(saved); } catch {}
 let corridorIndex = 0;
-let flSelected = null, flView = {frames: [], corridor: null, pending: 0, blockers: []}, floorBoxes = '';
+let flBetween = false, flSelected = null, flView = {frames: [], corridor: null, pending: 0, blockers: []}, floorBoxes = '';
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
@@ -55,10 +56,16 @@ function roomLabel(index){
  return matches.length===1?name:name+' ('+(matches.indexOf(index)+1)+')';
 }
 /** `#status` fica fora do workspace (inerte enquanto a medição está aberta): lá dentro a mesma mensagem vai para `#wk-status`, que o leitor de tela anuncia. */
+let statusTimer=0;
 function setStatus(message) {
  const box=byId('status');
  box.textContent=message;
- box.classList.toggle('ds-alert--warn',/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|O navegador não|Esse ambiente|Todos os ambientes)/.test(message)); // aviso: glifo e cor além do texto
+ const warn=/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|O navegador não|Esse ambiente|Todos os ambientes)/.test(message);
+ box.classList.toggle('ds-alert--warn',warn); // aviso: glifo e cor além do texto
+ // A mensagem flutua no pé da janela: a informativa deixa de aparecer após 8 s (o texto fica na região de leitura); o aviso fica até a próxima mensagem.
+ box.classList.remove('is-quiet');
+ clearTimeout(statusTimer);
+ if(message&&!warn)statusTimer=setTimeout(()=>box.classList.add('is-quiet'),8000);
  byId('wk-status').textContent = guidedActive() ? message : '';
 }
 /** Ações do projeto: em telas estreitas ficam atrás do acionador "Projeto" (aria-expanded); Esc, clique fora e qualquer ação fecham. */
@@ -371,6 +378,16 @@ byId('measurement-dialog').onclose=()=>{
  if(leaveTo){const area=leaveTo;leaveTo=null;goToArea(area);byId('show-'+area).focus();}
  if(importAfterClose){importAfterClose=false;byId('open').click();}
 };
+/** Posição dos blocos de Medir por largura (só apresentação): no celular o croqui vem antes da Revisão e o "Iniciar medições" fica junto do campo de nome;
+ *  no desktop o botão vai para a barra do ambiente (quando não há campo de nome). A ordem do DOM acompanha a ordem visual, então a do foco também. */
+const medirWide=matchMedia('(min-width: 900px)');
+function placeMedir(){
+ const views=byId('room-views'),sheet=views.querySelector('.med-sheet'),go=byId('guided-start');
+ views.prepend(medirWide.matches?byId('wizard-home'):sheet);
+ if(medirWide.matches&&byId('guided-name-label').hidden)byId('room-actions').insertBefore(go,byId('room-more'));
+ else byId('guided-launch').append(go);
+}
+medirWide.addEventListener('change',placeMedir);
 function render() {
  setStatus('');
  byId('room-details').hidden=true;
@@ -379,6 +396,7 @@ function render() {
  byId('guided-name-label').hidden=Boolean(guidedCursor)||project.rooms.length!==1||
   current().name!=='Ambiente 1'||Object.keys(current().measurements).length>0||Boolean(current().notes||current().ap);
  byId('guided-start').textContent=guidedCursor?'Retomar medição guiada':'Iniciar medições';
+ placeMedir();
  renderHome();
  renderSteps();
  byId('dialog-room').textContent=current().name;
@@ -438,6 +456,7 @@ function render() {
    byId('save-anyway').hidden=!conflict;
    byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value);
    byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
+   fitSvgText(byId('drawing'),byId('elevation'));
    byId('model').innerHTML=roomModel(value);
    drawWorkspace(value);
    showError(error);
@@ -486,6 +505,7 @@ function render() {
  byId('progress-label').textContent=done+' de '+steps.length+' medidas salvas';
  byId('drawing').innerHTML = croqui(current().measurements,steps[step]?.[0]);
  byId('elevation').innerHTML = elevation(current().measurements,steps[step]?.[0]);
+ fitSvgText(byId('drawing'),byId('elevation'));
  byId('model').innerHTML = roomModel();
  byId('svg').disabled = !geometry(m);
  drawWorkspace(null);
@@ -734,11 +754,24 @@ byId('home-action').onclick=()=>{
  startGuide();
 };
 const svgNS='http://www.w3.org/2000/svg';
+/** Texto de desenho SVG com corpo de tela constante: grava em `--k` a escala (px de tela por unidade do viewBox) e o CSS divide o corpo por ela (nunca abaixo de 12 px). */
+function fitSvgText(...roots){
+ for(const root of roots)for(const svg of root.querySelectorAll('svg')){
+  const view=svg.viewBox.baseVal,box=svg.getBoundingClientRect();
+  if(!view||!view.width||!view.height||!box.width||!box.height)continue;
+  svg.style.setProperty('--k',Math.min(box.width/view.width,box.height/view.height).toFixed(3));
+ }
+}
+const fitTargets=['drawing','elevation','distance-list'].map(byId);
+if(typeof ResizeObserver==='function'){
+ const watcher=new ResizeObserver(()=>fitSvgText(...fitTargets));
+ for(const target of fitTargets)watcher.observe(target);
+}
 function distanceDrawing(item) {
  function miniature(index,left) {
   const points=geometry(project.rooms[index].measurements);
   if(!points) return '<rect x="'+(left+12)+'" y="19" width="95" height="58" rx="6" fill="'+DRAW.floor+'" stroke="'+DRAW.guide+'" stroke-dasharray="4 3"/>'+
-   '<text x="'+(left+60)+'" y="52">Croqui pendente</text>';
+   '<text x="'+(left+60)+'" y="52">Pendente</text>';
   const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
   const x0=Math.min(...xs),y0=Math.min(...ys);
   const scale=Math.min(104/(Math.max(...xs)-x0),66/(Math.max(...ys)-y0));
@@ -759,13 +792,14 @@ function distanceDrawing(item) {
 function loadAP() {
  const ap=current().ap;
  apPosition=ap ? [ap.x,ap.y] : null;
- for(const [id,key,fallback] of [['name','name',''],['frequency','frequency',5.18],['eirp','eirp',''],['target','target',-67],['loss','loss',0]]) {
-  byId('ap-'+id).value=ap?.[key]??fallback;
+ byId('ap-name').value=String(ap?.name??''); // identificação: texto livre, nunca reformatada
+ for(const [id,key,fallback] of [['frequency','frequency',5.18],['eirp','eirp',''],['target','target',-67],['loss','loss',0]]) {
+  byId('ap-'+id).value=String(ap?.[key]??fallback).replace('.',',');
  }
  renderAP();
 }
 function readAP() {
- const numeric=id=>byId('ap-'+id).value==='' ? NaN : Number(byId('ap-'+id).value);
+ const numeric=id=>parseDecimal(byId('ap-'+id).value)??NaN;
  return {name:byId('ap-name').value.trim(),frequency:numeric('frequency'),eirp:numeric('eirp'),
   target:numeric('target'),loss:numeric('loss'),x:apPosition?.[0],y:apPosition?.[1]};
 }
@@ -786,7 +820,7 @@ function renderAP() {
  const map=byId('ap-map'),summary=byId('ap-summary'),scaleBox=byId('ap-scale'),points=geometry(current().measurements);
  byId('ap-save').disabled=!points;
  byId('ap-remove').disabled=!current().ap;
- byId('ap-pos').textContent=apPosition?'Marcada na planta':'Não marcada: toque na planta';
+ byId('ap-pos').textContent=apPosition?'Marcada na planta':'Não marcada: clique ou toque na planta, ou use as setas';
  for(const [margin,text] of [[0,'Limiar'],[6,'+6 dB'],[12,'+12 dB']])byId('ap-key-'+margin).textContent=text;
  scaleBox.textContent='';
  if(!points){map.innerHTML='<div class="ds-empty"><p>Conclua as quatro paredes e a diagonal para posicionar o AP.</p></div>';summary.innerHTML='';return;}
@@ -861,6 +895,38 @@ function renderAP() {
    '<dt>Sinal ≥ '+wfNum(ap.target+margin)+' dBm'+tag+'</dt><dd class="ds-num">até '+wfNum(radiusFor(ap,margin))+' m</dd>').join('')+'</dl>';
  } else summary.innerHTML='<p class="ds-hint">Marque a posição e preencha os dados do AP para ver a cobertura.</p>';
  const svg=map.querySelector('svg');
+ // Placas atrás dos rótulos (apresentação): uma para o bloco nome + frequência do AP e uma por valor de dBm, medidas pelo texto já desenhado.
+ const plates=new Map();
+ for(const t of svg.querySelectorAll('text.wf-lab')){
+  let b;try{b=t.getBBox();}catch{continue;}
+  if(!b.width)continue;
+  const key=t.classList.contains('wf-lab--num')?t:'ap',o=plates.get(key);
+  plates.set(key,o?[Math.min(o[0],b.x),Math.min(o[1],b.y),Math.max(o[2],b.x+b.width),Math.max(o[3],b.y+b.height)]:[b.x,b.y,b.x+b.width,b.y+b.height]);
+ }
+ const firstLabel=svg.querySelector('text.wf-lab'),padding=u(3);
+ for(const [x0,y0,x1,y1] of plates.values()){
+  const plate=document.createElementNS('http://www.w3.org/2000/svg','rect');
+  plate.setAttribute('class','wf-plate');
+  for(const [name,value] of Object.entries({x:x0-padding,y:y0-padding,width:x1-x0+2*padding,height:y1-y0+2*padding,rx:padding}))plate.setAttribute(name,value);
+  svg.insertBefore(plate,firstLabel);
+ }
+ // Teclado: setas movem o AP (0,1 m; Shift 0,5 m); sem AP ainda, a primeira seta o coloca no centro do ambiente.
+ svg.tabIndex=0;
+ svg.setAttribute('role','application');
+ svg.setAttribute('aria-label','Planta do ambiente. Use as setas para mover o ponto de acesso em passos de 0,1 m; Shift move 0,5 m.');
+ svg.onkeydown=event=>{
+  const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
+  if(!dir||event.altKey||event.ctrlKey||event.metaKey)return;
+  event.preventDefault();
+  const step=(event.shiftKey?0.5:0.1)*scale;
+  const from=apPosition?[420*apPosition[0],260*apPosition[1]]:[plot.reduce((n,p)=>n+p[0],0)/plot.length,plot.reduce((n,p)=>n+p[1],0)/plot.length];
+  const to=apPosition?[from[0]+dir[0]*step,from[1]+dir[1]*step]:from;
+  if(!insidePlot(plot,to[0],to[1])){setStatus('Limite do ambiente: o AP não pode sair dele.');return;}
+  apPosition=[to[0]/420,to[1]/260];
+  setStatus('');
+  renderAP();
+  byId('ap-map').querySelector('svg')?.focus();
+ };
  svg.onclick=event=>{
   const matrix=svg.getScreenCTM();
   if(!matrix)return;
@@ -885,13 +951,18 @@ if(typeof ResizeObserver==='function'){
  }).observe(byId('ap-map'));
 }
 for(const id of ['name','frequency','eirp','target','loss']) byId('ap-'+id).oninput=renderAP;
+let savedTimer=0;
 byId('ap-form').onsubmit=event=>{
  event.preventDefault();
  const ap=readAP();
  if(!geometry(current().measurements)||!validAP(ap)){setStatus('Marque o AP dentro da planta e confira os dados informados.');return;}
  current().ap=ap;
- setStatus('AP salvo no ambiente.');
- persist();
+ render();persist();
+ setStatus('');
+ const saved=byId('ap-saved');
+ saved.textContent='AP salvo no ambiente.';
+ clearTimeout(savedTimer);
+ savedTimer=setTimeout(()=>{saved.textContent='';},4000);
 };
 function renderDistances() {
  for(const [id,fallback] of [['distance-from',0],['distance-to',1]]) {
@@ -918,19 +989,25 @@ function renderDistances() {
   const head=document.createElement('div');
   head.className='distance-card__head';
   const title=document.createElement('h3');
+  title.className='distance-card__route';
   title.textContent=roomLabel(item.from)+' → '+roomLabel(item.to);
-  const description=document.createElement('p');
-  description.className='distance-card__meta';
-  description.textContent=item.metres.toLocaleString('pt-BR')+' m · '+
-   (item.kind==='reta'?'Direto entre os pontos':'Seguindo o caminho');
-  head.append(title,description);
-  const drawing=document.createElement('details'),summary=document.createElement('summary');
-  drawing.className='ds-disclosure';
-  summary.textContent='Ver pontos medidos e croqui';
   const points=document.createElement('p');
   points.className='distance-card__points';
-  points.textContent=item.start+' → '+item.end;
-  drawing.append(summary,points,distanceDrawing(item));
+  points.textContent='Pontos: '+item.start+' → '+item.end;
+  head.append(title,points);
+  // Valor medido pelo técnico e registrado por ele; não é a cota calculada "Entre portas (longitudinal)" nem o "Intervalo" do Pavimento.
+  const value=document.createElement('p'),tag=document.createElement('span'),number=document.createElement('strong');
+  value.className='distance-card__val';
+  tag.className='distance-card__tag';
+  tag.textContent='Medida · '+(item.kind==='reta'?'Reta':'Percurso');
+  tag.title=item.kind==='reta'?'Reta: direto entre os dois pontos.':'Percurso: seguindo o caminho.';
+  number.className='ds-num distance-card__num';
+  number.textContent=item.metres.toLocaleString('pt-BR')+' m';
+  value.append(tag,number);
+  const drawing=document.createElement('details'),summary=document.createElement('summary');
+  drawing.className='ds-disclosure';
+  summary.textContent='Ver croqui da ligação';
+  drawing.append(summary,distanceDrawing(item));
   const edit=button('Editar',()=>{
    editingDistance=index;
    byId('distance-form').hidden=false;
@@ -946,11 +1023,11 @@ function renderDistances() {
    project.distances.splice(index,1);
    clearDistanceForm();persist();
    setStatus('Ligação excluída.');
-  },'ds-btn ds-btn--danger');
+  },'ds-btn ds-btn--quiet ds-btn--err');
   const actions=document.createElement('div');
   actions.className='distance-card__actions';
   actions.append(position,edit,remove);
-  row.append(head,actions,drawing);
+  row.append(head,value,actions,drawing);
   list.append(row);
  });
 }
@@ -1095,7 +1172,7 @@ function renderCorridorRooms(){
   sign.onclick=()=>{const t=at.value.trim();if(t==='')return;at.value=/^[-\u2212]/.test(t)?t.replace(/^[-\u2212]\s*/,''):'-'+t.replace(/^\+\s*/,'');at.oninput();at.focus();};
   const atBox=document.createElement('div');atBox.className='fl-at';atBox.append(field([['Porta (m)',false,true],['Posição da porta (m desde o início do corredor)',true]],at),sign);
   remove.type='button';
-  remove.className='ds-btn ds-btn--quiet fl-remove';
+  remove.className='ds-btn ds-btn--quiet ds-btn--err fl-remove';
   remove.append('Remover');{const sr=document.createElement('span');sr.className='ds-sr-only';sr.textContent=' do corredor';remove.append(sr);}
   pick.onchange=()=>{
    const index=Number(pick.value);
@@ -1305,7 +1382,7 @@ function wrapName(name,maxChars,maxLines){
  * e grade, barra de escala, cotas e ambientes saem do mesmo px/m (`k`). Cotas à moda de CAD: largura do corredor à esquerda
  * e, em cada lado, a posição de cada porta a partir do início do corredor (x = 0).
  */
-function planView(frames,corridor,box,selected){
+function planView(frames,corridor,box,selected,between){
  const esc=text=>String(text).replace(/[&<>"]/g,ch=>'&#'+ch.charCodeAt(0)+';');
  const f1=n=>n.toFixed(1),metres=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
  const C={ink:DRAW.wall,ink2:DRAW.dim,ink3:DRAW.ink3,guide:DRAW.guide,grid:DRAW.grid,ok:DRAW.door};
@@ -1313,7 +1390,8 @@ function planView(frames,corridor,box,selected){
  const W=box.w,H=box.h,tight=H<300,compact=W<520;
  const hasTop=frames.some(f=>f.side<0),hasBottom=frames.some(f=>f.side>0);
  const rows=tight?1:2,ordinateH=rows===1?24:44;
- const mg={l:width>0?(compact?44:60):16,r:compact?16:28,t:12+(hasTop?ordinateH:0),b:34+(hasBottom?ordinateH:0)};
+ const rowB=between?22:0; // faixa extra das cotas entre portas
+ const mg={l:width>0?(compact?44:60):16,r:compact?16:28,t:12+(hasTop?ordinateH+rowB:0),b:34+(hasBottom?ordinateH+rowB:0)};
  const xs=[0,...frames.flatMap(f=>f.points.map(p=>p[0]))],ys=[0,width,...frames.flatMap(f=>f.points.map(p=>p[1]))];
  const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
  const availW=Math.max(40,W-mg.l-mg.r),availH=Math.max(40,H-mg.t-mg.b);
@@ -1363,9 +1441,32 @@ function planView(frames,corridor,box,selected){
     out+=text(item.x,ty,item.label,{extra:' data-label="porta"'});
    }
   }
+  // Cotas encadeadas: distância LONGITUDINAL entre portas consecutivas do mesmo lado (não é percurso).
+  if(between){
+   const yc=top?yb-5-(rows-1)*14-20:yb+14+(rows-1)*14+20;
+   for(const c of between.sides[side].chain){
+    const a=frames.find(f=>f.entry.room===c.from),b=frames.find(f=>f.entry.room===c.to);
+    if(!a||!b)continue;
+    const xa=P([a.entry.at,0])[0],xb=P([b.entry.at,0])[0],label=metres(Math.abs(c.metres));
+    out+=lineS(xa,yc,xb,yc,' stroke="'+C.ink3+'"')+tick(xa,yc)+tick(xb,yc);
+    if(Math.abs(xb-xa)>label.length*6.4+8)out+=text((xa+xb)/2,yc-4,label,{fill:C.ink3,extra:' data-label="entre-portas"'});
+   }
+  }
   return out;
  };
  back+=ordinate(-1)+ordinate(1);
+ // Intervalos geométricos entre ambientes consecutivos do mesmo lado: espaço não caracterizado (sem presumir parede, pilar ou outro ambiente).
+ if(between)for(const side of [-1,1]){
+  const own=frames.filter(f=>f.side===side);
+  if(!own.length)continue;
+  const all=own.flatMap(f=>f.points.map(p=>p[1])),ym=P([0,(Math.min(...all)+Math.max(...all))/2])[1];
+  const drawn=[...between.sides[side].gaps.filter(g=>g.kind==='interval').map(g=>({...g,hot:false})),...between.sides[side].overlaps.map(o=>({...o,hot:true}))];
+  drawn.forEach((g,i)=>{
+   const xa=P([g.xa,0])[0],xb=P([g.xb,0])[0],hot=g.hot,label=(hot?'sobrep. ':'')+metres(g.metres);
+   back+=lineS(xa,ym,xb,ym,' stroke="'+(hot?DRAW.warnMark:C.ink3)+'" stroke-width="1.5"')+tick(xa,ym)+tick(xb,ym);
+   if(Math.abs(xb-xa)>label.length*6.4+6)back+=text((xa+xb)/2,ym-5,label,{fill:hot?DRAW.warn:C.ink3,extra:' data-label="intervalo"'});
+  });
+ }
  // Origem do corredor (x = 0)
  back+=lineS(originX,(hasTop?P([0,y0])[1]-12:cy0),originX,(hasBottom?P([0,y1])[1]+12:cy1),' stroke-dasharray="4 3" opacity=".8"');
  // Ambientes
@@ -1467,6 +1568,15 @@ function renderFloorMeta(){
   const m=project.rooms[frame.entry.room]?.measurements??{};
   const rows=[['Nome',frame.name,false],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1),false],['Porta desde o início',fmt(frame.entry.at),true]];
   if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m',true]);
+  const side=corridor?corridorDimensions(corridor.rooms,project.rooms).sides[frame.side]:null,room=frame.entry.room;
+  if(side){
+   const chain=side.chain.find(c=>c.to===room),gap=side.gaps.find(g=>g.to===room);
+   if(chain)rows.push(['Entre portas (longitudinal)',fmt(chain.metres)+' desde a porta de '+roomLabel(chain.from),true]);
+   if(gap)rows.push(gap.kind==='adjacent'?['Intervalo até o anterior','Encostado em '+roomLabel(gap.from),false]:
+    ['Intervalo até o anterior',fmt(gap.metres)+' (espaço não caracterizado)',true]);
+   for(const o of side.overlaps.filter(o=>o.from===room||o.to===room))
+    rows.push(['Sobreposição',fmt(o.metres)+' com '+roomLabel(o.from===room?o.to:o.from),false]);
+  }
   rows.push(['AP',frame.apName??'Nenhum',false]);
   const own=blockers.filter(item=>item.entry!==undefined&&corridor?.rooms[item.entry]===frame.entry);
   const todo=document.createElement('ul');
@@ -1547,7 +1657,7 @@ function renderFloor(){
  }
  if(frames.length){
   model.append(drawFloor(floorScene(frames,corridor)));
-  const plan=planView(frames,corridor,boxOf('floor-plan-2d',640,360),flSelected);
+  const plan=planView(frames,corridor,boxOf('floor-plan-2d',640,360),flSelected,flBetween?corridorDimensions(corridor.rooms,project.rooms):null);
   enablePlanDrag(plan,dropRoom);
   plan.addEventListener('pointerdown',event=>{
    const group=event.target.closest('[data-n]');
@@ -1575,6 +1685,7 @@ if(typeof ResizeObserver==='function'){
 for(const id of ['floor-x','floor-y','floor-z'])byId(id).oninput=renderFloor;
 byId('room-heat').onchange=refreshModel;
 byId('floor-heat').onchange=renderFloor;
+byId('fl-between').onchange=()=>{flBetween=byId('fl-between').checked;byId('fl-between-note').hidden=!flBetween;renderFloor();};
 byId('floor-reset').onclick=()=>{
  Object.assign(floorCamera,{zoom:1,x:0,y:0});
  byId('floor-x').value=55;byId('floor-y').value=0;byId('floor-z').value=-25;
@@ -1598,8 +1709,7 @@ function renderLink(scene){
  if(!linkPoint){output.textContent='Marque um ponto no piso para calcular o sinal.';return null;}
  const room=options[Number(select.value)];
  const read=(id,min,max)=>{
-  const raw=byId('link-'+id).value,n=Number(raw);
-  return raw!==''&&Number.isFinite(n)&&n>=min&&n<=max?n:NaN;
+  return parseDecimal(byId('link-'+id).value,min,max)??NaN;
  };
  const height=read('height',0,10),gain=read('gain',-30,30),wall=read('wall',0,80),door=read('door',0,80);
  if([height,gain,wall,door].some(n=>!Number.isFinite(n))){output.textContent='Confira os valores do receptor e das perdas.';return null;}
@@ -1623,7 +1733,7 @@ function renderCapacity(){
  });
  const sum=key=>calc.reduce((total,row)=>total+row[key],0);
  const wan=sum('wan'),lan=sum('lan'),active=sum('active');
- const pct=byId('capacity-margin').value,margin=Number(pct);
+ const pct=byId('capacity-margin').value,margin=parseDecimal(pct)??NaN;
  const marginValid=pct!==''&&Number.isFinite(margin)&&margin>=0&&margin<=300;
  const reserve=marginValid?wan*margin/100:0;
  const total=wan+reserve;
@@ -1638,8 +1748,8 @@ function renderCapacity(){
   ['Internet no pico',fmt(wan)+' Mb/s','Tráfego externo'],
   ['Intranet no pico',fmt(lan)+' Mb/s','Tráfego interno'],
   ['Dispositivos no pico',fmt(active),fmt(rows.reduce((n,i)=>n+i.count,0))+' cadastrados']
- ]){
-  const stat=node('div',undefined,'ds-stat'+(main?' cp-stat--main':''));
+ ].map(row=>rows.length?row:[row[0],'—',row[0]==='Internet com margem'?'Sem grupos: cadastre o primeiro':row[2],row[3]])){ // sem grupos não há demanda a mostrar: traço neutro em vez de "0 Mb/s"
+  const stat=node('div',undefined,'ds-stat'+(main?' cp-stat--main':'')+(rows.length?'':' is-empty'));
   stat.append(node('dt',label),node('dd',value,'ds-stat__v ds-num'),node('dd',detail,'ds-stat__d'));stats.append(stat);
  }
  out.append(stats);
@@ -1696,9 +1806,9 @@ function renderCapacity(){
  };
  calc.map((row,index)=>({...row,index})).sort((x,y)=>y.wan-x.wan||y.lan-x.lan||x.index-y.index).forEach(({item,active,wan,lan,index})=>{
   const card=node('li',undefined,'cp-group'),name=node('div',undefined,'cp-group__name');
-  const remove=node('button','Remover','ds-btn ds-btn--quiet');remove.type='button';
+  const remove=node('button','Remover','ds-btn ds-btn--quiet ds-btn--err');remove.type='button';
   remove.setAttribute('aria-label','Remover '+item.name);
-  remove.onclick=()=>{rows.splice(index,1);renderCapacity();persist();};
+  remove.onclick=()=>{if(!confirm('Remover o grupo "'+item.name+'"? Não dá para desfazer.'))return;rows.splice(index,1);renderCapacity();persist();};
   name.append(node('h4',item.name,'ds-row__title'),node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
   card.append(name,cell('Internet',wan,''),cell('Intranet',lan,'is-neutral'),remove);list.append(card);
  });
@@ -1710,7 +1820,7 @@ byId('capacity-form').onsubmit=event=>{
  event.preventDefault();
  const item={name:byId('capacity-name').value.trim()};
  for(const key of ['count','peak','internet','intranet']){
-  const raw=byId('capacity-'+key).value;item[key]=raw===''?NaN:Number(raw);
+  item[key]=(key==='count'?Number(byId('capacity-count').value||NaN):parseDecimal(byId('capacity-'+key).value))??NaN;
  }
  if(!validCapacity(item)){setStatus('Confira os dados do grupo.');return;}
  (project.capacity??=[]).push(item);
