@@ -50,6 +50,7 @@ Detalhes e validações em [DECISOES.md](DECISOES.md).
 | RF-07 salvar para revisar | Feito (item 8 de DECISOES.md). Tolerância de 2 cm configurável no Checklist (item 8). |
 | RF-01 painel Início | Feito (item 9 de DECISOES.md). Progresso e uma ação principal. Feito junto com o RF-02 (item 10). |
 | RF-02 navegação por etapas | Feito (item 10 de DECISOES.md). Medir, Pavimento, Wi-Fi, Capacidade com estado; Checklist dentro do Início. |
+| RF-03 ao concluir um ambiente | Feito (item 11 de DECISOES.md). Resumo honesto e "Medir o próximo ambiente" / "Ver pavimento". |
 | RF-19 importar sem duplicar | Feito (PR #1). |
 | RF-20 novo projeto | Feito (PR #1). |
 | RNF-01 uma fonte do HTML autônomo | Feito (PR #1). |

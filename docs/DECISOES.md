@@ -109,6 +109,17 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Fora do escopo:** o RF-03 (oferecer "Medir o próximo ambiente" ao concluir um ambiente).
 - **Numeração:** a decisão sobre medida (RF-06) é a **7b**, para não colidir com a **7** (infraestrutura de agentes), que o `CLAUDE.md` cita.
 
+## 11. Ao concluir um ambiente: próximo ambiente ou pavimento (RF-03)
+
+- **Decisão:** a tela final da medição de um ambiente (Revisão) mostra um **resumo** e três ações empilhadas: **Medir o próximo ambiente** (primária), **Ver pavimento** e **Concluir por agora** (a de antes, mantida). Nenhuma é bloqueada por pendência ou revisão.
+- **Registrada não é validada:** o resumo diz "9 de 9 cotas registradas." e, só quando existem, "3 cotas a revisar" e "2 cotas pendentes", seguido de "Elas continuam no Checklist do Início." Nunca usa "validado" ou "sucesso". A contagem sai de `fieldRows` com a tolerância do projeto (`roomSummary`, em `src/room-done.js`), a mesma fonte do Checklist e do Início.
+- **Próximo ambiente sem seleção:** `nextRoomToMeasure` procura **outro** ambiente com cota pendente (o seguinte ao atual; se não houver, o primeiro de antes; o exemplo é ignorado) e abre direto a primeira cota pendente dele. Só ambiente com cota **pendente** conta: um ambiente apenas "a revisar" não é oferecido, porque a revisão tem o seu caminho (Início e Checklist). Se não houver nenhum, segue o fluxo que já existia: o formulário de passagem que cria o próximo ambiente.
+- **Ver pavimento:** fecha o diálogo, limpa a pausa e abre o Pavimento (`goToArea('floor')`), sem passar pelos seletores de Ambientes. Nenhuma cota é alterada.
+- **Modularização:** a lógica pura ficou em `src/room-done.js`; `app.js` ganhou só `measureNextRoom` e `leaveGuide` (+11 linhas líquidas). Reaproveita `fieldRows`, `nextMeasurementStep` e `toleranceOf`; `nextAction` e `stepStatus` não mudaram.
+- **Feito por:** o `frontend-specialist`; verificação minha no navegador.
+- **Validação:** 7 testes novos (resumo registrado/pendente/a revisar, texto sem "validado", próximo depois do atual, só antes, nenhum, exemplo ignorado, nunca o atual, primeira cota pendente). No navegador, a 375 px e 1280 px, sem rolagem horizontal: três botões de 44 px empilhados, foco na revisão; com A "a revisar" e B pendente, o próximo abre B na cota 3 (Parede C → D); "Ver pavimento" fecha o diálogo, abre só o Pavimento, zera a pausa e mantém as 9, 2 e 9 cotas; sem pendentes, o próximo abre o formulário de passagem e "Voltar" retorna; "Concluir por agora" faz o de antes; console sem erros.
+- **Fora do escopo:** o RF-13 (botão que leva ao campo faltante quando algo impede o desenho). O auto-posicionamento do ambiente no corredor ao concluí-lo também não foi feito.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
