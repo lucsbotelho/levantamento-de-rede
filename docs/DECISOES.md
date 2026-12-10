@@ -83,7 +83,11 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Decisão:** quando a medida conflita com as já salvas, o app continua explicando o conflito, mas deixa de bloquear: aparece **Salvar mesmo assim**. Enter sozinho não salva (leva o foco ao botão), para não gravar por engano.
 - **Como:** só na tela (`app.js`). Nenhum modelo novo: o Checklist já calculava "Revisar" a partir de `measurementError` sobre as cotas salvas (`fieldRows`, testado), então a cota salva com conflito aparece lá, com a explicação, e entra no CSV. Medida ilegível (`abc`, zero) continua bloqueada.
 - **Validação:** no navegador, paredes 3-4-3-4 e diagonal de 10 m: mensagem com "Meça de novo ou salve mesmo assim e confira depois", Enter não salva, o botão salva 10 m, o Checklist marca "Revisar". Os testes de `fieldRows` já cobrem o estado "Revisar".
-- **Não feito:** tolerância configurável (padrão 2 cm) do RF-07. Hoje vale a regra estrita da desigualdade do triângulo.
+- **Tolerância:** padrão de 2 cm, configurável de 0 a 10 cm no Checklist. A tela mostra **centímetros**; o projeto guarda **metros** em `tolerance` (campo opcional, `version` continua 1; ausente = 2 cm).
+- **Onde ela vale:** só nas cotas de **encaixe**: porta dentro da parede A–B e altura da porta dentro do pé-direito (folga de trena e de batente). **Nunca** nas paredes e na diagonal: o triângulo segue estrito (cada lado menor que a soma dos outros), então uma geometria impossível não passa por causa da tolerância. No limite exato (2 cm) aceita; acima, recusa.
+- **Salvar mesmo assim ainda vale** para o que a tolerância recusa. A decisão do que pode gravar saiu de `app.js` para `reviewEntry` e `canSave` (`project.ts`), puras e testadas: Enter não grava conflito, o botão grava, texto que não é medida nunca grava.
+- **Limite do teste:** o clique no botão em si (DOM) não tem teste automático, porque não há ambiente de DOM no projeto e adicionar um navegador de testes só para isso pesa mais do que vale. A regra que o botão consulta (`canSave`) é testada e o clique foi verificado no navegador.
+- **Efeito colateral aceito:** apagar o único ambiente mantém a tolerância e a capacidade; *Novo projeto* zera tudo.
 
 ## Como proteger uma funcionalidade validada
 
