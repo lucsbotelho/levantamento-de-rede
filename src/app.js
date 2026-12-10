@@ -1489,7 +1489,7 @@ function selectRoom(entry){
   else{delete row.dataset.sel;row.removeAttribute('aria-current');}
  });
  renderFloorMeta();
- syncView3d(null);
+ syncView3d();
 }
 /** Propriedades do ambiente selecionado e resumo no cabeçalho da prancheta. */
 function renderFloorMeta(){
@@ -1640,7 +1640,10 @@ setupViewport('model',roomCamera,['angle-x','angle-y','angle'],refreshModel,420,
 let pickLink=false,linkPoint=null,view3d=null,floorSceneModel=null;
 /** Seleção: o índice do ambiente no modelo da cena equivale ao ambiente selecionado na planta (`flSelected`). */
 const sceneSelection=()=>{const i=floorSceneModel?.rooms.findIndex(room=>room.entry===flSelected)??-1;return i<0?null:i;};
-function syncView3d(link=null){
+/** Traço do enlace atual: guardado aqui para que trocar a seleção ou o modo de marcação não o apague da vista. */
+let currentLink=null;
+function syncView3d(link=currentLink){
+ currentLink=link;
  if(!view3d||!floorSceneModel)return;
  view3d.update({model:floorSceneModel,selected:sceneSelection(),link,pick:pickLink});
 }
@@ -1650,10 +1653,10 @@ view3d=createView3D({
  onNotice:message=>{byId('v3-renderer').hidden=false;byId('v3-renderer').textContent=message;},
  onSelect:index=>{
   const entry=index===null?null:floorSceneModel?.rooms[index]?.entry;
-  if(entry)selectRoom(entry);else if(flSelected){flSelected=null;byId('floor-plan-2d').querySelectorAll('[data-sel]').forEach(g=>g.removeAttribute('data-sel'));renderFloorMeta();syncView3d(null);}
+  if(entry)selectRoom(entry);else if(flSelected){flSelected=null;byId('floor-plan-2d').querySelectorAll('[data-sel]').forEach(g=>g.removeAttribute('data-sel'));renderFloorMeta();syncView3d();}
  },
  onFloorPoint:point=>{
-  if(!floorSceneModel?.floors.some(floor=>floor.room!==null&&containsPoint(floor.points,point))){setStatus('Selecione um ponto dentro do piso desenhado.');return;}
+  if(!floorSceneModel?.floors.some(floor=>containsPoint(floor.points,point))){setStatus('Selecione um ponto dentro do piso desenhado.');return;}
   linkPoint=point;setPick(false);setStatus('');renderFloor();
  },
 });
@@ -1662,6 +1665,7 @@ function setPick(on){
  pickLink=on;
  byId('link-pick').setAttribute('aria-pressed',String(on));
  byId('link-pick').textContent=on?'Clique no piso ou cancele':'Marcar ponto no piso';
+ syncView3d();
 }
 function renderLink(scene){
  const options=scene.rooms.filter(room=>room.apPoint&&room.ap);

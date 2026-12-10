@@ -246,9 +246,72 @@ test.describe('área ampliada', () => {
     await expect(page.locator('#v3-props')).toContainText('Altura do forro');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
     await host(page).focus();
-    await page.keyboard.press('Escape'); // primeiro limpa a seleção
-    await page.keyboard.press('Escape'); // depois fecha
+    await expect(host(page).locator('.v3-label.is-selected'), 'há ambiente selecionado').toHaveCount(1);
+    await page.keyboard.press('Escape'); // uma única pressão fecha, mesmo com ambiente selecionado
     await expect(page.locator('#fl-3d')).not.toHaveClass(/is-expanded/);
     await expect(page.locator('#v3-expand')).toBeFocused();
+  });
+
+  test('Esc fecha a vista ampliada com uma pressão também com o foco em um rótulo selecionado', async ({page}) => {
+    await abrir(page);
+    await page.locator('#v3-expand').click();
+    const rotulo = host(page).locator('.v3-label--room', {hasText: 'Quarto 101'});
+    await rotulo.click();
+    await rotulo.focus();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#fl-3d')).not.toHaveClass(/is-expanded/);
+  });
+});
+
+// Regressões da revisão do PR #24: teste de sinal no corredor, preservação do enlace e laço de animação.
+test.describe('teste de sinal e animação (regressões)', () => {
+  test.beforeEach(async ({page}) => { await abrir(page); await page.locator('summary', {hasText: 'Teste de sinal Wi-Fi'}).click(); });
+  // Procura, no piso pedido, um ponto da grade que não esteja sob um rótulo (no toque a área dos rótulos é ampliada).
+  const piso = (page, tipo) => page.evaluate(tipo => {
+    const el = document.querySelector('#floor-model'), v = el.view3d, r = el.getBoundingClientRect();
+    const f = v.model().floors.find(x => tipo === 'corredor' ? x.room === null : x.room === 0);
+    const xs = f.points.map(p => p[0]), ys = f.points.map(p => p[1]);
+    for (let i = 1; i < 20; i++) for (let j = 1; j < 6; j++) {
+      const p = [Math.min(...xs) + (Math.max(...xs) - Math.min(...xs)) * i / 20, Math.min(...ys) + (Math.max(...ys) - Math.min(...ys)) * j / 6];
+      const [x, y] = v.project([p[0], p[1], 0]);
+      const alvo = document.elementFromPoint(r.left + x, r.top + y);
+      if (x > 8 && y > 8 && x < r.width - 8 && y < r.height - 8 && alvo && !alvo.closest('button') && el.contains(alvo)) return [x, y];
+    }
+    return null;
+  }, tipo);
+  async function marcar(page, tipo) {
+    await page.locator('#link-pick').click();
+    await host(page).evaluate(el => el.scrollIntoView({block: 'center'})); // no celular a barra de áreas cobre a borda inferior
+    const ponto = await piso(page, tipo), b = await host(page).boundingBox();
+    expect(ponto, 'ponto livre de rótulos no piso ' + tipo).not.toBeNull();
+    await page.mouse.click(b.x + ponto[0], b.y + ponto[1]);
+  }
+
+  test('o receptor do teste de sinal também pode ficar no piso do corredor', async ({page}) => {
+    await marcar(page, 'corredor');
+    await expect(page.locator('#link-result')).toContainText('dBm estimados');
+    await expect(host(page).locator('.v3-trace')).toHaveCount(1);
+  });
+
+  test('selecionar outro ambiente preserva o traço do enlace', async ({page}) => {
+    await marcar(page, 'ambiente');
+    await expect(page.locator('#link-result')).toContainText('dBm estimados');
+    await expect(host(page).locator('.v3-trace')).toHaveCount(1);
+    await host(page).locator('.v3-label--room', {hasText: 'Quarto 105'}).click();
+    await expect(host(page).locator('.v3-label.is-selected')).toHaveCount(1);
+    await expect(host(page).locator('.v3-trace'), 'traço mantido ao selecionar').toHaveCount(1);
+    await host(page).focus(); await page.keyboard.press('Escape');
+    await expect(host(page).locator('.v3-label.is-selected')).toHaveCount(0);
+    await expect(host(page).locator('.v3-trace'), 'traço mantido ao limpar a seleção').toHaveCount(1);
+  });
+
+  test('sem APs não há laço de animação contínuo; com APs ele volta', async ({page}) => {
+    await host(page).scrollIntoViewIfNeeded();
+    const laco = () => page.evaluate(() => document.querySelector('#floor-model').view3d.inspect().loop);
+    await expect.poll(laco).toBe(true);
+    await page.evaluate(() => { const v = document.querySelector('#floor-model').view3d, m = v.model(); window.__m = m; v.update({model: {...m, rooms: m.rooms.map(r => ({...r, ap: null})), marks: m.marks.filter(k => !k.ap)}, selected: null}); });
+    await expect.poll(laco, {message: 'cena sem APs'}).toBe(false);
+    await page.evaluate(() => document.querySelector('#floor-model').view3d.update({model: window.__m, selected: null}));
+    await expect.poll(laco, {message: 'APs de volta'}).toBe(true);
   });
 });

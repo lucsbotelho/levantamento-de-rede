@@ -53,6 +53,8 @@ export function createView3D({host, onSelect = () => {}, onFloorPoint = () => {}
  const measure = () => { viewport = {w: host.clientWidth, h: host.clientHeight}; return viewport.w > 0 && viewport.h > 0; };
  const motionAllowed = () => !reducedMotion();
  const wavesOn = () => wavesWanted && layers.waves && layers.coverage && motionAllowed();
+ // Só há o que animar se existir ao menos um AP com cobertura desenhada; sem isso, nada de laço contínuo.
+ const animated = () => wavesOn() && Boolean(model?.rooms.some(room => room.ap));
 
  function paintOverlay() {
   const labels = layers.names || layers.aps ? placeLabels({model, camera, viewport, selected, layers}) : [];
@@ -68,7 +70,7 @@ export function createView3D({host, onSelect = () => {}, onFloorPoint = () => {}
    if (ap.leader) svg += '<line x1="' + ap.leader.x1 + '" y1="' + ap.leader.y1 + '" x2="' + ap.leader.x2 + '" y2="' + ap.leader.y2 + '" stroke="' + DRAW.guide + '" stroke-width="1"/>';
    svg += '<circle cx="' + ap.x + '" cy="' + ap.y + '" r="5" fill="' + DRAW.ap + '" stroke="' + DRAW.canvas + '" stroke-width="1.5" data-ap="' + ap.room + '"><title>' + esc(ap.name ?? 'AP') + '</title></circle>';
   }
-  if (trace) svg += '<line x1="' + trace[0][0] + '" y1="' + trace[0][1] + '" x2="' + trace[1][0] + '" y2="' + trace[1][1] + '" stroke="' + DRAW.wall + '" stroke-width="2" stroke-dasharray="5 4"/><circle cx="' + trace[1][0] + '" cy="' + trace[1][1] + '" r="5" fill="' + DRAW.wall + '"/>';
+  if (trace) svg += '<line class="v3-trace" x1="' + trace[0][0] + '" y1="' + trace[0][1] + '" x2="' + trace[1][0] + '" y2="' + trace[1][1] + '" stroke="' + DRAW.wall + '" stroke-width="2" stroke-dasharray="5 4"/><circle cx="' + trace[1][0] + '" cy="' + trace[1][1] + '" r="5" fill="' + DRAW.wall + '"/>';
   lines.setAttribute('viewBox', '0 0 ' + viewport.w + ' ' + viewport.h);
   lines.innerHTML = svg;
   const seen = new Set();
@@ -104,17 +106,17 @@ export function createView3D({host, onSelect = () => {}, onFloorPoint = () => {}
  function invalidate() { if (!frame && !destroyed) frame = requestAnimationFrame(redraw); }
 
  function startLoop() {
-  if (loop || renderer?.kind !== 'three' || !wavesOn() || !visible || document.hidden || !model) return;
+  if (loop || renderer?.kind !== 'three' || !animated() || !visible || document.hidden || !model) return;
   const tick = () => {
    loop = 0;
-   if (destroyed || renderer?.kind !== 'three' || !wavesOn() || !visible || document.hidden) return;
+   if (destroyed || renderer?.kind !== 'three' || !animated() || !visible || document.hidden) return;
    renderer.draw(camera, viewport, {layers, selected, waves: true, time: performance.now() / 1000});
    loop = requestAnimationFrame(tick);
   };
   loop = requestAnimationFrame(tick);
  }
  function stopLoop() { if (loop) cancelAnimationFrame(loop); loop = 0; }
- function syncMotion() { invalidate(); if (wavesOn()) startLoop(); else stopLoop(); renderer?.setPaused?.(!wavesOn() || !visible || document.hidden); }
+ function syncMotion() { invalidate(); if (animated()) startLoop(); else stopLoop(); renderer?.setPaused?.(!animated() || !visible || document.hidden); }
 
  // ── interações ────────────────────────────────────────────────────────────
  const pointers = new Map();
