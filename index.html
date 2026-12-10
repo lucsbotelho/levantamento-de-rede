@@ -23,6 +23,11 @@ main { width: min(100%, 1200px); margin: auto; padding: 24px; }
 .site-header h1 { margin: 0; font-size: clamp(1.55rem,4vw,2.35rem); line-height: 1.15; letter-spacing: -.025em; }
 .site-header p { margin: 6px 0 0; color: #cfe3e8; }
 .site-header button { background: #21495b; border-color: #658390; color: white; }
+.home { margin: 14px 0 0; }
+.home h2 { font-size: 1rem; color: var(--muted); }
+.home progress { display: block; }
+.home .primary { display: block; width: 100%; min-height: 64px; margin-top: 4px; padding: 14px 18px; font-size: 1.125rem; text-align: left; overflow-wrap: anywhere; }
+#home-description { margin: 10px 0 0; }
 .workspace-nav { margin: 14px 0; padding: 6px; border: 1px solid var(--line); border-radius: 12px; background: #e2eced; }
 .workspace-nav button { flex: 1 1 auto; margin: 0; border-color: transparent; background: transparent; }
 .workspace-nav button[aria-pressed="true"] { background: var(--accent); color: white; }
@@ -114,6 +119,13 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <div><h1>Levantamento de Rede</h1><p>Medição guiada com trena</p></div>
 <div class="row"><button id="open" type="button">Importar projeto</button><button id="save" type="button">Exportar JSON</button><button id="new-project" type="button">Novo projeto</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 </header>
+<section id="home" class="home" aria-labelledby="home-title">
+<h2 id="home-title">Início</h2>
+<progress id="home-bar" max="1" value="0" aria-labelledby="home-title" aria-describedby="home-progress"></progress>
+<p id="home-progress" class="plan-state"></p>
+<button id="home-action" class="primary" type="button"></button>
+<p id="home-description"></p>
+</section>
 <nav class="row workspace-nav" aria-label="Área de trabalho">
 <button id="show-rooms" type="button" aria-pressed="true">Ambientes</button>
 <button id="show-field" type="button" aria-pressed="false">Checklist</button>
