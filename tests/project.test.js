@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { geometry, measurementError, parseProject, previewMeasurement, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject, withoutRoom, valid } from '../src/project.ts';
+import { geometry, measurementError, parseProject, previewMeasurement, parseMeasure, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject, withoutRoom, valid } from '../src/project.ts';
 
 const demos = new URL('../demos/', import.meta.url);
 const measure = metres => ({metres, method: 'trena'});
@@ -117,4 +117,22 @@ test('withoutRoom remove um ambiente e reindexa ligações e corredores sem alte
  assert.deepEqual(noLast.distances.map(d => [d.from, d.to]), [[0, 1]], 'a ligação 2→0 sai e a 0↔1 fica');
  assert.deepEqual(noLast.corridors[0].rooms.map(e => e.room), [0, 1]);
  assert.ok(valid(noLast));
+});
+
+test('parseMeasure lê a medida como o usuário fala e nunca adivinha a unidade', () => {
+ const cases = {
+  '2,40': 2.4, '2.40': 2.4, '3': 3, ' 2,4 m ': 2.4, '2 metros': 2, '240 cm': 2.4, '240cm': 2.4,
+  '35 cm': 0.35, '2m40': 2.4, '2 m 40': 2.4, '2m05': 2.05, '2m40cm': 2.4, '12,5CM': 0.125,
+ };
+ for (const [raw, metres] of Object.entries(cases)) assert.equal(parseMeasure(raw), metres, raw);
+ for (const raw of ['', 'abc', '2m4', '2,4,1', '-2', '2 cm m', '1e3', '2m400'])
+  assert.equal(parseMeasure(raw), null, 'recusa ' + JSON.stringify(raw));
+});
+
+test('previewMeasurement mantém os limites com as novas formas', () => {
+ assert.equal(previewMeasurement('240 cm', 'ab'), 2.4);
+ assert.equal(previewMeasurement('0', 'ab'), null, 'zero não é medida');
+ assert.equal(previewMeasurement('0', 'offset'), 0, 'deslocamento zero vale');
+ assert.equal(previewMeasurement('1001', 'ab'), null, 'acima de 1000 m');
+ assert.equal(previewMeasurement('99999 cm', 'ab'), previewMeasurement('999,99', 'ab'));
 });
