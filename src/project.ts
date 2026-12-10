@@ -34,6 +34,8 @@ export interface SurveyProject {
  version: 1;
  rooms: Array<{name: string; measurements: Measurements; notes?: string; ap?: unknown}>;
  distances?: unknown[];
+ /** Tolerância das cotas de encaixe (porta na parede, porta no pé-direito), em metros. Padrão: `DEFAULT_TOLERANCE`. */
+ tolerance?: number;
  /** Modelo antigo (um par de ambientes de frente). Arquivos novos usam `corridor`. */
  layout?: unknown;
  /** Modelo anterior (um único corredor). Lido e convertido para `corridors` por `upgradeProject`. */
@@ -58,6 +60,7 @@ export function valid(project: any): project is SurveyProject {
  (project.capacity===undefined || Array.isArray(project.capacity) && project.capacity.every(validCapacity)) &&
  (project.layout===undefined || validLayout(project.layout,project.rooms.length)) &&
  (project.corridor===undefined || validCorridor(project.corridor,project.rooms.length)) &&
+ (project.tolerance===undefined || Number.isFinite(project.tolerance) && project.tolerance>=0 && project.tolerance<=MAX_TOLERANCE) &&
  (project.corridors===undefined || validCorridors(project.corridors,project.rooms.length)) &&
  (project.distances === undefined || Array.isArray(project.distances) &&
   project.distances.every((item: unknown)=>validDistance(item,project.rooms.length))) &&
@@ -68,6 +71,31 @@ export function valid(project: any): project is SurveyProject {
   return m === null || m === undefined ||
    (Number.isFinite(m.metres) && m.metres <= 1000 && (key === 'offset' ? m.metres >= 0 : m.metres > 0) && m.method === 'trena');
  }) && room.measurements && typeof room.measurements === 'object' && !Array.isArray(room.measurements));
+}
+
+/** Estado de uma cota digitada: o que foi lido, o que está errado e se ainda dá para salvar. */
+export interface EntryReview {
+ /** Metros lidos, ou `null` se o texto não é uma medida. */
+ metres: number | null;
+ /** Texto não entendido (vazio se o campo está em branco). */
+ problem: string;
+ /** Conflito com as cotas já salvas (vazio se compatível). */
+ conflict: string;
+}
+
+export function reviewEntry(raw: string, key: MeasurementKey, m: Measurements, tolerance = DEFAULT_TOLERANCE): EntryReview {
+ const text = raw.trim();
+ const metres = previewMeasurement(text, key);
+ if (metres === null) return {metres, problem: text ? 'Informe uma medida válida, como 3,25 ou 325 cm.' : '', conflict: ''};
+ return {metres, problem: '', conflict: measurementError({...m, [key]: {metres}}, key, tolerance)};
+}
+
+/**
+ * A cota pode ser gravada? `explicit` é o botão "Salvar mesmo assim": aceita um conflito, mas nunca um texto
+ * que não é medida. Sem ele, só se não houver conflito.
+ */
+export function canSave(review: EntryReview, explicit: boolean) {
+ return review.metres !== null && (explicit || !review.conflict);
 }
 
 export function validDistance(item: any,count: number) {
@@ -83,7 +111,24 @@ export function validAP(ap: any) {
   between(ap.loss,0,80) && between(ap.x,0,1) && between(ap.y,0,1));
 }
 
-export function measurementError(m: Measurements, key: MeasurementKey) {
+/** 2 cm: a folga normal de uma trena e de um batente. */
+export const DEFAULT_TOLERANCE = 0.02;
+/** Maior tolerância aceita (10 cm); acima disso deixa de ser folga e passa a esconder erro. */
+export const MAX_TOLERANCE = 0.1;
+
+/** Tolerância do projeto, em metros. */
+export function toleranceOf(project: {tolerance?: number}) {
+ return project.tolerance ?? DEFAULT_TOLERANCE;
+}
+
+/**
+ * Erro de uma cota em relação às já salvas, ou `''` se está compatível.
+ *
+ * `tolerance` (metros) dá folga **só** às cotas de encaixe: a porta dentro da parede A–B e a altura da porta
+ * dentro do pé-direito. Para as paredes e a diagonal vale sempre a regra estrita do triângulo (cada lado menor
+ * que a soma dos outros): uma geometria impossível nunca passa por causa da tolerância.
+ */
+export function measurementError(m: Measurements, key: MeasurementKey, tolerance = DEFAULT_TOLERANCE) {
  const metres = (id: MeasurementKey) => m[id]?.metres;
  const format = (value: number) => Number(value.toFixed(8)).toLocaleString('pt-BR',{maximumFractionDigits:8})+' m';
  const checks: [MeasurementKey[], string][] = [
@@ -110,7 +155,7 @@ export function measurementError(m: Measurements, key: MeasurementKey) {
  }
  if (['ab','offset','door'].includes(key)) {
   const wall=metres('ab'), offset=metres('offset'), door=metres('door');
-  if (wall!==undefined && (offset??0)+(door??0)>wall+1e-9) {
+  if (wall!==undefined && (offset??0)+(door??0)>wall+tolerance+1e-9) {
    if(key==='ab') return 'A parede precisa ter pelo menos '+format((offset??0)+(door??0))+' para acomodar a porta.';
    const available=wall-(key==='offset' ? door??0 : offset??0);
    if(available<0 || (key==='door' && available<=1e-9)) return 'Não há espaço para a abertura. Revise a posição da porta ou a parede A–B.';
@@ -119,7 +164,7 @@ export function measurementError(m: Measurements, key: MeasurementKey) {
  }
  if (['height','doorHeight'].includes(key)) {
   const ceiling=metres('height'), top=metres('doorHeight');
-  if (ceiling!==undefined && top!==undefined && top>ceiling+1e-9) {
+  if (ceiling!==undefined && top!==undefined && top>ceiling+tolerance+1e-9) {
    return key==='doorHeight' ? 'A altura da porta deve ser de até '+format(ceiling)+'.' :
     'O forro deve ter pelo menos '+format(top)+' para comportar a altura da porta.';
   }

@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridors, upgradeProject, withoutRoom, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
 import {roomFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -34,7 +34,7 @@ let exampleRoom = null;
 function stored(){
  const i=project.rooms.indexOf(exampleRoom);
  if(i<0)return project;
- return project.rooms.length===1?{version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity}:withoutRoom(project,i);
+ return project.rooms.length===1?{version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity,tolerance:project.tolerance}:withoutRoom(project,i);
 }
 let editingDistance = null;
 let apPosition = null;
@@ -344,10 +344,8 @@ function render() {
   const showError=error=>{byId('measurement-feedback').textContent=error;byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
-   const value=previewMeasurement(raw,key);
-   const conflict=value===null ? '' : measurementError({...m,[key]:{metres:value}},key);
-   const error=value===null ? (raw?'Informe uma medida válida, como 3,25 ou 325 cm.':'') :
-    conflict&&conflict+' Meça de novo ou salve mesmo assim e confira depois.';
+   const {metres:value,problem,conflict}=reviewEntry(raw,key,m,toleranceOf(project));
+   const error=problem||(conflict&&conflict+' Meça de novo ou salve mesmo assim e confira depois.');
    byId('save-anyway').hidden=!conflict;
    byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value);
    byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
@@ -368,17 +366,19 @@ function render() {
   byId('skip').onclick=()=>{m[key]=null;advance();};
   byId('entry').onsubmit=event=>{
    event.preventDefault();
-   const metres=previewMeasurement(byId('value').value.trim(),key);
-   if (metres === null) {
-    showError('Informe uma medida válida, como 3,25 ou 325 cm.'); return;
+   const review=reviewEntry(byId('value').value,key,m,toleranceOf(project));
+   if(!canSave(review,false)){
+    feedback();
+    if(review.conflict)byId('save-anyway').focus();
+    else showError(review.problem||'Informe uma medida válida, como 3,25 ou 325 cm.');
+    return;
    }
-   if (measurementError({...m,[key]:{metres}},key)) {feedback();byId('save-anyway').focus();return;}
-   saveValue(metres);
+   saveValue(review.metres);
   };
   byId('save-anyway').onclick=()=>{
-   const metres=previewMeasurement(byId('value').value.trim(),key);
-   if(metres===null)return;
-   saveValue(metres);
+   const review=reviewEntry(byId('value').value,key,m,toleranceOf(project));
+   if(!canSave(review,true))return;
+   saveValue(review.metres);
    setStatus('Cota salva para revisar: confira no Checklist.');
   };
   function saveValue(metres){
@@ -496,7 +496,7 @@ byId('new-project').onclick=()=>{
 byId('delete-room').onclick=()=>{
  if(!confirm('Excluir "'+roomLabel(selected)+'" e as ligações dele? Não dá para desfazer.'))return;
  const i=selected,shift=n=>n>i?n-1:n;
- if(project.rooms.length===1)project={version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity};
+ if(project.rooms.length===1)project={version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity,tolerance:project.tolerance};
  else{
   project=withoutRoom(project,i);
  }
@@ -1152,13 +1152,21 @@ byId('capacity-form').onsubmit=event=>{
  byId('capacity-form').reset();
  renderCapacity();persist();
 };
+/** O campo mostra centímetros; o projeto guarda metros. Valor fora de 0–10 cm volta ao anterior. */
+byId('tolerance').onchange=()=>{
+ const cm=Number(byId('tolerance').value);
+ if(byId('tolerance').value===''||!(cm>=0&&cm<=MAX_TOLERANCE*100)){byId('tolerance').value=toleranceOf(project)*100;return;}
+ project.tolerance=Math.round(cm*10)/1000;
+ persist();render();
+};
 function renderField(){
+ byId('tolerance').value=Math.round(toleranceOf(project)*1000)/10;
  const list=byId('field-list'),completeList=byId('field-complete-list');
  list.replaceChildren();
  completeList.replaceChildren();
  let complete=0,pending=0,issues=0;
  project.rooms.forEach((room,index)=>{
-  const rows=fieldRows(room);
+  const rows=fieldRows(room,toleranceOf(project));
   const remaining=rows.filter(row=>row.status!=='Registrada');
   pending+=remaining.filter(row=>row.status==='Pendente').length;
   issues+=remaining.filter(row=>row.status==='Revisar').length;
@@ -1219,5 +1227,5 @@ function renderField(){
  byId('field-complete-label').textContent='Ambientes completos ('+complete+')';
 }
 byId('show-field').onclick=()=>{renderField();openArea('field');};
-byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(stored().rooms),'text/csv;charset=utf-8');
+byId('field-export').onclick=()=>download('Rede-Cotas-de-Campo.csv',fieldCSV(stored().rooms,toleranceOf(project)),'text/csv;charset=utf-8');
 render();

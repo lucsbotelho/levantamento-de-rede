@@ -164,6 +164,8 @@ fieldset { min-width: 0; border: 1px solid var(--line); border-radius: 12px; pad
 <section id="field" hidden>
 <h2>Checklist de campo</h2>
 <p>Confira quais ambientes precisam de cotas ou revisão antes de deixar o setor.</p>
+<label>Tolerância das cotas de encaixe (cm)<input id="tolerance" type="number" min="0" max="10" step="0.5" aria-describedby="tolerance-help"></label>
+<p id="tolerance-help" class="plan-state">Folga aceita ao encaixar a porta na parede e a altura da porta no pé-direito. Não vale para as paredes e a diagonal.</p>
 <div id="field-summary" role="status"></div>
 <div id="field-list"></div>
 <details id="field-complete" class="view-details"><summary id="field-complete-label">Ambientes completos</summary><div id="field-complete-list"></div></details>
