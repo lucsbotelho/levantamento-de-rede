@@ -79,15 +79,15 @@
 <div class="fl-btns"><button id="corridor-new" class="ds-btn" type="button">Novo corredor</button><button id="corridor-delete" class="ds-btn ds-btn--danger" type="button">Excluir corredor</button></div>
 <label class="ds-field"><span class="ds-label">Nome do corredor</span><input id="corridor-name" class="ds-input" maxlength="120" placeholder="Ex. Ala norte"></label>
 <div class="fl-pair">
-<label class="ds-field"><span class="ds-label">Largura entre as paredes (m)</span><input id="corridor-width" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
-<label class="ds-field"><span class="ds-label">Altura do piso ao teto (m)</span><input id="corridor-height" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,70"></label>
+<label class="ds-field"><span class="ds-label">Largura<span class="ds-sr-only"> entre as paredes</span> (m)</span><input id="corridor-width" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
+<label class="ds-field"><span class="ds-label">Altura<span class="ds-sr-only"> do piso ao teto</span> (m)</span><input id="corridor-height" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,70"></label>
 </div>
-<p id="corridor-width-help" class="ds-hint">Meça de uma parede à outra, atravessando o corredor. Os ambientes ficam nos dois lados dele.</p>
+<p id="corridor-width-help" class="ds-hint">Largura: de parede a parede, atravessando o corredor.</p>
 </div>
 </fieldset>
 <fieldset class="fl-group fl-rooms"><legend class="ds-panel__head">2. Ambientes no corredor</legend>
 <div class="ds-panel__sec">
-<p class="ds-hint">Escolha o lado de cada ambiente e a posição da porta dele: a distância, em metros, do início do corredor até o centro da porta.</p>
+<p class="ds-hint">Lado de cada ambiente e posição da porta: distância, em metros, do início do corredor até o centro da porta.</p>
 <div id="corridor-rooms"></div>
 <button id="corridor-add" class="ds-btn ds-btn--primary" type="button">Adicionar ambiente ao corredor</button>
 </div>
@@ -95,7 +95,7 @@
 <div class="ds-panel__sec fl-notes">
 <p class="ds-hint">As alterações são salvas automaticamente.</p>
 <p class="ds-hint fl-drag">Arraste um ambiente na vista de cima para mudar a posição ou o lado do corredor. Ele encaixa nos vizinhos e nas portas em frente.</p>
-<p class="ds-hint fl-intro">Monte o corredor e encaixe os ambientes nele. Cada ambiente fica de um lado, com a porta da parede A–B voltada para o corredor. Ambientes do mesmo lado ficam lado a lado.</p>
+<p class="ds-hint fl-intro">Cada ambiente fica de um lado do corredor, com a porta da parede A–B voltada para ele.</p>
 </div>
 </form>
 <div class="fl-sheet" role="group" aria-label="Prancheta do pavimento">

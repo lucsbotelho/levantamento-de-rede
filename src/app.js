@@ -25,7 +25,7 @@ const storageKey = 'rede-levantamento-v1';
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
 try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgradeProject(saved); } catch {}
 let corridorIndex = 0;
-let flSelected = null, flView = {frames: [], corridor: null, pending: 0}, floorBoxes = '';
+let flSelected = null, flView = {frames: [], corridor: null, pending: 0, blockers: []}, floorBoxes = '';
 let selected = 0;
 let step = 0;
 const guidedKey = storageKey+'-guided';
@@ -990,9 +990,15 @@ function loadLayout(){
 }
 function renderCorridorRooms(){
  const rooms=currentCorridor()?.rooms??[];
+ // `text` é um texto ou uma lista de trechos; trecho `[texto,true]` só é lido por leitor de tela (nome completo sem ocupar a linha).
  const field=(text,control)=>{
   const label=document.createElement('label'),caption=document.createElement('span');
-  label.className='ds-field';caption.className='ds-label';caption.textContent=text;
+  label.className='ds-field';caption.className='ds-label';
+  for(const part of [].concat(text)){
+   const [value,hidden,aria]=[].concat(part);
+   if(hidden||aria){const mark=document.createElement('span');mark.textContent=value;if(hidden)mark.className='ds-sr-only';else mark.setAttribute('aria-hidden','true');caption.append(mark);}
+   else caption.append(value);
+  }
   if(control.tagName==='SELECT'){const wrap=document.createElement('span');wrap.className='ds-select-wrap';wrap.append(control);label.append(caption,wrap);}
   else label.append(caption,control);
   return label;
@@ -1004,17 +1010,17 @@ function renderCorridorRooms(){
   const pick=document.createElement('select'),side=document.createElement('select'),at=document.createElement('input'),remove=document.createElement('button');
   pick.append(...project.rooms.map((_,i)=>new Option(roomLabel(i),String(i))));
   pick.value=String(entry.room);
-  side.append(new Option('Lado de cima',-1),new Option('Lado de baixo',1));
+  side.append(new Option('Cima',-1),new Option('Baixo',1));
   side.value=String(entry.side);
   pick.className=side.className='ds-select';
   Object.assign(at,{type:'text',inputMode:'decimal',autocomplete:'off',className:'ds-input ds-input--num',placeholder:'Ex. 3,50 ou -1,2',value:entry.at===null?'':String(entry.at).replace('.',',')});
   const sign=document.createElement('button');
   sign.type='button';sign.className='ds-btn fl-sign';sign.textContent='±';sign.title='Inverter o sinal (o teclado numérico do celular pode não ter o “−”)';sign.setAttribute('aria-label','Inverter o sinal da posição da porta');
   sign.onclick=()=>{const t=at.value.trim();if(t==='')return;at.value=/^[-\u2212]/.test(t)?t.replace(/^[-\u2212]\s*/,''):'-'+t.replace(/^\+\s*/,'');at.oninput();at.focus();};
-  const atBox=document.createElement('div');atBox.className='fl-at';atBox.append(field('Posição da porta (m desde o início do corredor)',at),sign);
+  const atBox=document.createElement('div');atBox.className='fl-at';atBox.append(field([['Porta (m)',false,true],['Posição da porta (m desde o início do corredor)',true]],at),sign);
   remove.type='button';
   remove.className='ds-btn ds-btn--quiet fl-remove';
-  remove.textContent='Remover do corredor';
+  remove.append('Remover');{const sr=document.createElement('span');sr.className='ds-sr-only';sr.textContent=' do corredor';remove.append(sr);}
   pick.onchange=()=>{
    const index=Number(pick.value);
    if(inCorridor(index,entry)){pick.value=String(entry.room);setStatus('Esse ambiente já está em um corredor.');return;}
@@ -1023,7 +1029,9 @@ function renderCorridorRooms(){
   side.onchange=()=>{entry.side=Number(side.value);corridorChanged();};
   at.oninput=()=>{entry.at=coordinateInRange(at.value,-200,200);corridorChanged();};
   remove.onclick=()=>{if(flSelected===entry)flSelected=null;rooms.splice(n,1);renderCorridorRooms();corridorChanged();};
-  row.append(field('Ambiente',pick),field('Em que lado do corredor?',side),atBox,remove);
+  const head=document.createElement('div');head.className='fl-room__head';
+  head.append(field([['Ambiente',true]],pick),remove);
+  row.append(head,field([['Em que ',true],'Lado',[' do corredor?',true]],side),atBox);
   if(entry===flSelected){row.dataset.sel='';row.setAttribute('aria-current','true');}
   return row;
  }));
@@ -1139,7 +1147,7 @@ function drawFloor(scene){
   return shape+(room&&byId('floor-heat').checked?heatLayer(face.heatId,room.points,room.apPoint,room.ap,screen):'');
  }).join('')+
   scene.outlines.map(points=>'<polyline points="'+coords(points)+'" fill="none" stroke="'+DRAW.door+'" stroke-width="3"/>').join('');
- const fontSize=12,labels=placeMarks(scene.marks,screen,W,H,fontSize);
+ const fontSize=13,labels=placeMarks(scene.marks,screen,W,H,fontSize);
  for(const item of labels.filter(i=>i.mark.ap)){
   const shown=item.chosen;
   if(shown&&Math.abs(shown.y-(item.v-9))>1){
@@ -1190,23 +1198,31 @@ function drawFloor(scene){
  };
  return view;
 }
-/** Quebra o nome do ambiente em até `maxLines` linhas de `maxChars` caracteres, com reticências no que sobrar. */
+/**
+ * Quebra o nome do ambiente por palavra em até `maxLines` linhas de `maxChars` caracteres (nunca no meio da palavra).
+ * Se o nome inteiro não couber, tenta só a parte antes de " · " ("Quarto 103 · isolamento" vira "Quarto 103"), depois a primeira
+ * palavra abreviada ("Q. 103"); o que ainda sobrar é cortado com reticências. O nome completo fica no `<title>` do ambiente e nas propriedades.
+ */
 function wrapName(name,maxChars,maxLines){
  if(maxChars<3)return [];
- const lines=[];
- let rest=name.trim();
- while(rest&&lines.length<maxLines){
-  if(rest.length<=maxChars){lines.push(rest);rest='';break;}
-  let cut=rest.lastIndexOf(' ',maxChars);
-  if(cut<Math.ceil(maxChars/2))cut=maxChars;
-  lines.push(rest.slice(0,cut).trim());
-  rest=rest.slice(cut).trim();
- }
- if(rest){
-  const last=lines.length-1;
-  lines[last]=lines[last].slice(0,Math.max(1,maxChars-1)).trimEnd()+'…';
- }
- return lines;
+ const fit=text=>{
+  const lines=[];
+  let line='';
+  for(const word of text.trim().replace(/ · /g,'\u00a0· ').split(/\s+/)){
+   if(word.length>maxChars)return null;
+   if(!line)line=word;
+   else if((line+' '+word).length<=maxChars)line+=' '+word;
+   else{lines.push(line);line=word;}
+  }
+  if(line)lines.push(line);
+  return lines.length<=maxLines?lines:null;
+ };
+ const short=name.split(' · ')[0];
+ const full=fit(name),brief=fit(short);
+ const done=(full&&(full.length<=2||!brief||brief.length>=full.length)?full:null)??brief??fit(short.replace(/^(\S)\S+/,'$1.'));
+ if(done)return done;
+ const first=short.trim().split(/\s+/)[0]??'';
+ return [first.length>maxChars?first.slice(0,Math.max(1,maxChars-1)).trimEnd()+'…':first];
 }
 /**
  * Vista de cima do corredor, em escala real: o SVG tem viewBox igual ao tamanho do contêiner (1 unidade = 1 px),
@@ -1232,7 +1248,7 @@ function planView(frames,corridor,box,selected){
  const fs=compact?12:13,grid=[1,2,5,10,20,50].find(g=>g*k>=14)??50,cell=grid*k,[ax,ay]=P([0,0]);
  const bar=[.5,1,2,5,10,20,50,100].reduce((best,n)=>n*k<=150&&n*k>=36?n:best,0)||[.5,1,2,5,10,20,50,100].find(n=>n*k>=36)||100;
  const barPx=bar*k,barX=Math.max(16,mg.l),barY=H-24,fmtBar=n=>n.toLocaleString('pt-BR')+' m';
- const text=(x,y,content,{size=12,fill=C.ink2,anchor='middle',mono=true,weight=400,extra=''}={})=>
+ const text=(x,y,content,{size=13,fill=C.ink2,anchor='middle',mono=true,weight=400,extra=''}={})=>
   '<text x="'+f1(x)+'" y="'+f1(y)+'" text-anchor="'+anchor+'" font-size="'+size+'" font-weight="'+weight+'" fill="'+fill+'"'+(mono?' class="fl-mono"':'')+extra+'>'+esc(content)+'</text>';
  const tick=(x,y)=>'<path d="M'+f1(x-3)+' '+f1(y+3)+'L'+f1(x+3)+' '+f1(y-3)+'" stroke="'+C.ink2+'" stroke-width="1.5"/>';
  const lineS=(x1,y1,x2,y2,extra='')=>'<path d="M'+f1(x1)+' '+f1(y1)+'L'+f1(x2)+' '+f1(y2)+'" stroke="'+C.guide+'" stroke-width="1" fill="none"'+extra+'/>';
@@ -1242,7 +1258,7 @@ function planView(frames,corridor,box,selected){
  if(width>0){
   back+='<rect x="'+f1(cx0)+'" y="'+f1(cy0)+'" width="'+f1(cx1-cx0)+'" height="'+f1(cy1-cy0)+'" fill="'+C.ink+'" fill-opacity=".05"/>'+
    lineS(cx0,cy0,cx1,cy0,' stroke="'+C.ink+'" stroke-width="1.5"')+lineS(cx0,cy1,cx1,cy1,' stroke="'+C.ink+'" stroke-width="1.5"');
-  if(cy1-cy0>=18)back+=text(cx1-8,(cy0+cy1)/2+4,(corridor.name??'Corredor'),{fill:C.ink3,anchor:'end',mono:false,extra:' data-label="corredor"'});
+  if(cy1-cy0>=18)back+=text(cx1-8,(cy0+cy1)/2+4,(corridor.name??'Corredor'),{fill:C.ink2,weight:600,anchor:'end',mono:false,extra:' data-label="corredor"'});
   // Largura do corredor, à esquerda.
   const dx=cx0-(compact?18:22);
   back+=lineS(dx,cy0,dx,cy1,' stroke="'+C.ink2+'"')+tick(dx,cy0)+tick(dx,cy1)+lineS(dx-4,cy0,cx0,cy0,' stroke-dasharray="2 3"')+lineS(dx-4,cy1,cx0,cy1,' stroke-dasharray="2 3"')+
@@ -1260,7 +1276,7 @@ function planView(frames,corridor,box,selected){
   const lo=Math.min(...all.map(i=>i.x)),hi=Math.max(...all.map(i=>i.x));
   out+=lineS(lo,yb,hi,yb,' stroke="'+C.ink2+'"');
   for(const item of all){
-   const half=item.label.length*3.6+3;
+   const half=item.label.length*3.9+3;
    let row=rowEnd.findIndex(end=>item.x-half>end+4);
    const shown=row>=0;
    if(shown)rowEnd[row]=item.x+half;
@@ -1338,33 +1354,55 @@ function selectRoom(entry){
   if(corridor?.rooms[Number(g.dataset.n)]===entry)g.setAttribute('data-sel','');else g.removeAttribute('data-sel');
  });
  [...byId('corridor-rooms').children].forEach((row,i)=>{
-  if(corridor?.rooms[i]===entry){row.dataset.sel='';row.setAttribute('aria-current','true');}
+  if(corridor?.rooms[i]===entry){
+   row.dataset.sel='';row.setAttribute('aria-current','true');
+   // Desktop: a lista rola sozinha até a linha do ambiente escolhido no desenho (só a coluna, sem mover a página).
+   const rail=byId('corridor-form');
+   if(rail.scrollHeight>rail.clientHeight&&!row.contains(document.activeElement)){
+    const a=row.getBoundingClientRect(),b=rail.getBoundingClientRect();
+    if(a.top<b.top)rail.scrollTop-=b.top-a.top;else if(a.bottom>b.bottom)rail.scrollTop+=a.bottom-b.bottom;
+   }
+  }
   else{delete row.dataset.sel;row.removeAttribute('aria-current');}
  });
  renderFloorMeta();
 }
 /** Propriedades do ambiente selecionado e resumo no cabeçalho da prancheta. */
 function renderFloorMeta(){
- const {frames,corridor,pending}=flView,fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
+ const {frames,corridor,pending,blockers}=flView,fmt=n=>n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+' m';
  const sideName=side=>side<0?'lado de cima':'lado de baixo';
  const frame=frames.find(f=>f.entry===flSelected);
  const box=byId('floor-props');
- if(!frame){
-  box.replaceChildren(Object.assign(document.createElement('p'),{className:'ds-hint',textContent:frames.length?'Toque ou clique em um ambiente na vista de cima ou escolha um na lista.':'Nenhum ambiente desenhado ainda.'}));
- }else{
-  const m=project.rooms[frame.entry.room]?.measurements??{};
-  const rows=[['Nome',frame.name],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1)],['Porta desde o início',fmt(frame.entry.at)]];
-  if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m']);
-  rows.push(['AP',frame.apName??'Nenhum']);
-  const dl=document.createElement('dl');
-  dl.className='ds-props';
-  for(const [term,value] of rows){
+ const dl=rows=>{
+  const list=document.createElement('dl');
+  list.className='ds-props';
+  for(const [term,value,mono] of rows){
    const dt=document.createElement('dt'),dd=document.createElement('dd');
    dt.textContent=term;dd.textContent=value;
-   if(term!=='Nome'&&term!=='AP'&&term!=='Lado')dd.className='ds-num';
-   dl.append(dt,dd);
+   if(mono)dd.className='ds-num';
+   list.append(dt,dd);
   }
-  box.replaceChildren(dl);
+  return list;
+ };
+ const corridorRows=corridor?[['Corredor',corridor.name??'Corredor',false],['Largura × altura',[corridor.width,corridor.height].map(v=>v===null?'—':v.toLocaleString('pt-BR')).join(' × ')+' m',true]]:[];
+ if(!frame){
+  box.replaceChildren(Object.assign(document.createElement('p'),{className:'ds-hint',textContent:frames.length?'Toque ou clique em um ambiente na vista de cima ou escolha um na lista.':'Nenhum ambiente desenhado ainda.'}),...(corridorRows.length?[dl(corridorRows)]:[]));
+ }else{
+  const m=project.rooms[frame.entry.room]?.measurements??{};
+  const rows=[['Nome',frame.name,false],['Lado',sideName(frame.side)[0].toUpperCase()+sideName(frame.side).slice(1),false],['Porta desde o início',fmt(frame.entry.at),true]];
+  if(m.ab&&m.bc)rows.push(['Paredes A–B × B–C',m.ab.metres.toLocaleString('pt-BR')+' × '+m.bc.metres.toLocaleString('pt-BR')+' m',true]);
+  rows.push(['AP',frame.apName??'Nenhum',false]);
+  const own=blockers.filter(item=>item.entry!==undefined&&corridor?.rooms[item.entry]===frame.entry);
+  const todo=document.createElement('ul');
+  todo.className='pending-list fl-own';
+  for(const item of own){
+   const li=document.createElement('li'),button=document.createElement('button');
+   button.type='button';button.className='ds-btn ds-btn--quiet';button.textContent=item.action;button.onclick=()=>fixBlocker(item);
+   li.append(Object.assign(document.createElement('span'),{textContent:item.text.replace(/^[^:]+: /,'')}),button);
+   todo.append(li);
+  }
+  box.replaceChildren(dl(rows),...(own.length?[todo]:[]),dl(corridorRows));
+  box.lastChild.classList.add('fl-props-corridor');
  }
  const sub=[corridor?.name??(corridor?'Corredor':'Sem corredor')];
  if(corridor)sub.push(frames.length+' ambiente(s)');
@@ -1401,7 +1439,7 @@ function renderFloor(){
   if(!ok){
    note.setAttribute('data-pending','true');
    renderBlockers(note,blockers,overlaps,fixBlocker);
-   note.querySelectorAll('.pending-list button').forEach(button=>button.classList.add('ds-btn'));
+   note.querySelectorAll('.pending-list button').forEach(button=>button.classList.add('ds-btn','ds-btn--quiet'));
   }
   if(!frames.length){
    const empty=document.createElement('div');
@@ -1412,7 +1450,7 @@ function renderFloor(){
   byId('fl-grid-key').textContent='';
   const plan=planBox.querySelector('svg');
   if(plan)byId('fl-grid-key').textContent='Grade de '+Number(plan.dataset.grid).toLocaleString('pt-BR')+' m';
-  flView={frames,corridor,pending:blockers.length+overlaps.length};
+  flView={frames,corridor,pending:blockers.length+overlaps.length,blockers};
   renderFloorMeta();
   return ok;
  };
