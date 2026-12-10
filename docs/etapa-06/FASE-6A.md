@@ -169,3 +169,7 @@ Decisões de desenho:
 - **Playwright (desktop-1440 e mobile-375)**: abrir/expandir/fechar 3D, presets, órbita por arraste, zoom por roda, teclado, seleção sincronizada com a planta e o painel, camadas, ondas ligar/desligar com `prefers-reduced-motion`, redimensionamento, contingência SVG (forçada), importação/exportação (JSON idêntico), projetos antigos e demos, **offline** (bloqueio de qualquer requisição externa), sem rolagem horizontal, alvos ≥ 44 px.
 - **Desempenho**: mesmos cenários e metodologia de hoje (3/10/30/100), tempo de construção da cena, quadros durante a órbita, memória, tamanho do HTML.
 - Validações 2D existentes preservadas sem alteração.
+
+---
+
+**Atualização:** a proposta foi aprovada (alternativa C) e implementada na Fase 6B. Resultados e limites: [`MARCO-0.md`](MARCO-0.md), [`DESEMPENHO.md`](DESEMPENHO.md), capturas "depois" em [`img/`](img/) e a decisão em [`../DECISOES.md`](../DECISOES.md) (item 13).

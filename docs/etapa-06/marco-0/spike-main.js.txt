@@ -1,0 +1,46 @@
+import {WebGLRenderer,Scene,PerspectiveCamera,Mesh,ShapeGeometry,Shape,ShaderMaterial,BufferGeometry,BufferAttribute,MeshBasicMaterial,DoubleSide,Vector2,Color} from 'three';
+const N=Number(new URLSearchParams(location.search).get('n')||100);
+const el=document.getElementById('v');
+const out={n:N};
+let renderer;
+const t0=performance.now();
+try{renderer=new WebGLRenderer({antialias:true});}catch(e){out.glError=String(e);window.__out=out;throw e}
+out.webgl2=renderer.capabilities.isWebGL2;
+renderer.setSize(900,600);el.append(renderer.domElement);
+const scene=new Scene();scene.background=new Color(0xf6f7f9);
+const cam=new PerspectiveCamera(35,900/600,.1,1000);
+const ringFrag=`uniform vec2 ap;uniform float r0;uniform float t;varying vec2 v;void main(){float d=distance(v,ap);float band=d<r0?(d<r0*.5?.35:.2):0.;float w=fract(t*.25);float wr=w*r0;float wave=exp(-pow((d-wr)/(r0*.04),2.))*(1.-w)*.5*step(d,r0);gl_FragColor=vec4(.16,.38,.74,band+wave);}`;
+const per=Math.ceil(N/2),walls=[],doors=[];
+for(let i=0;i<N;i++){
+ const side=i<per?-1:1,x0=(i%per)*4.2,y0=side<0?-4:2.4;
+ const s=new Shape();[[0,0],[4,0],[4,4],[0,4]].forEach(([a,b],k)=>k?s.lineTo(x0+a,y0+b):s.moveTo(x0+a,y0+b));
+ const g=new ShapeGeometry(s);
+ const uv=new Float32Array(g.attributes.position.count*2);for(let k=0;k<g.attributes.position.count;k++){uv[2*k]=g.attributes.position.getX(k);uv[2*k+1]=g.attributes.position.getY(k)}
+ g.setAttribute('wp',new BufferAttribute(uv,2));
+ const m=new ShaderMaterial({transparent:true,uniforms:{ap:{value:new Vector2(x0+2,y0+2)},r0:{value:5},t:{value:0}},vertexShader:'attribute vec2 wp;varying vec2 v;void main(){v=wp;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:ringFrag});
+ const mesh=new Mesh(g,m);mesh.userData.room=i;scene.add(mesh);
+ const c=[[0,0],[4,0],[4,4],[0,4]].map(([a,b])=>[x0+a,y0+b]);
+ for(let k=0;k<4;k++){const a=c[k],b=c[(k+1)%4];walls.push(a[0],a[1],0,b[0],b[1],0,b[0],b[1],2.7,a[0],a[1],0,b[0],b[1],2.7,a[0],a[1],2.7);}
+}
+const wg=new BufferGeometry();wg.setAttribute('position',new BufferAttribute(new Float32Array(walls),3));
+scene.add(new Mesh(wg,new MeshBasicMaterial({color:0x9ec4d8,transparent:true,opacity:.3,side:DoubleSide,depthWrite:false})));
+out.buildMs=+(performance.now()-t0).toFixed(1);
+out.drawCalls=null;
+const span=per*4.2;
+const place=a=>{cam.position.set(span/2+Math.sin(a)*span*.9,-Math.cos(a)*span*.9,span*.6);cam.up.set(0,0,1);cam.lookAt(span/2,0,0)};
+window.__spike={
+ async frames(count){
+  const cpu=[],gap=[];let last=performance.now();
+  for(let i=0;i<count;i++){
+   place(i*.03);scene.children.forEach(c=>{if(c.material?.uniforms)c.material.uniforms.t.value=i/60});
+   const a=performance.now();renderer.render(scene,cam);const gl=renderer.getContext();gl.finish();const b=performance.now();cpu.push(b-a);
+   await new Promise(r=>requestAnimationFrame(r));const n=performance.now();gap.push(n-last);last=n;
+  }
+  const st=a=>{const s=[...a].sort((x,y)=>x-y);return {median:+s[s.length>>1].toFixed(2),p95:+s[Math.floor(s.length*.95)].toFixed(2),max:+s[s.length-1].toFixed(2)}};
+  out.renderPlusFinishMs=st(cpu);out.rafIntervalMs=st(gap);out.drawCallsPerFrame=renderer.info.render.calls;out.triangles=renderer.info.render.triangles;
+  return out;
+ },
+ loseContext(){const ext=renderer.getContext().getExtension('WEBGL_lose_context');let lost=false;renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;window.__lost=true});ext.loseContext();return new Promise(r=>setTimeout(()=>r({lost:window.__lost===true}),100))},
+ dispose(){scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();return renderer.info.memory}
+};
+window.__out=out;
