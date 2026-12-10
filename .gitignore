@@ -9,3 +9,5 @@ dist/
 .claude/worktrees/
 .impeccable/
 /levantamento-de-rede/
+test-results/
+playwright-report/
