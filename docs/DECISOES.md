@@ -78,6 +78,13 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Troca consciente:** os campos de medida passaram de `inputmode="decimal"` para `text`, porque o teclado numérico do celular não tem letras para "cm". Em troca, o teclado completo abre; os números continuam na linha de cima.
 - **Validação:** 2 testes novos (formas aceitas, recusadas e limites); no navegador, `240 cm` e `2m40` mostram "Lido como 2,4 m." e salvam 2,4; `abc` mostra o erro.
 
+## 8. Salvar a cota duvidosa para revisar (RF-07)
+
+- **Decisão:** quando a medida conflita com as já salvas, o app continua explicando o conflito, mas deixa de bloquear: aparece **Salvar mesmo assim**. Enter sozinho não salva (leva o foco ao botão), para não gravar por engano.
+- **Como:** só na tela (`app.js`). Nenhum modelo novo: o Checklist já calculava "Revisar" a partir de `measurementError` sobre as cotas salvas (`fieldRows`, testado), então a cota salva com conflito aparece lá, com a explicação, e entra no CSV. Medida ilegível (`abc`, zero) continua bloqueada.
+- **Validação:** no navegador, paredes 3-4-3-4 e diagonal de 10 m: mensagem com "Meça de novo ou salve mesmo assim e confira depois", Enter não salva, o botão salva 10 m, o Checklist marca "Revisar". Os testes de `fieldRows` já cobrem o estado "Revisar".
+- **Não feito:** tolerância configurável (padrão 2 cm) do RF-07. Hoje vale a regra estrita da desigualdade do triângulo.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
