@@ -12,7 +12,7 @@ export function dimension(a,b,caption,offset,color=DRAW.dim) {
  return '<g stroke="'+color+'" stroke-width="1">'+segment(a,move(a,offset))+
   segment(b,move(b,offset))+segment(move(a,offset),move(b,offset))+
   segment(move(a,offset-3),move(a,offset+3))+segment(move(b,offset-3),move(b,offset+3))+
-  '</g><text x="'+x+'" y="'+y+'" font-family="system-ui,sans-serif" font-size="13" text-anchor="middle" dominant-baseline="middle" fill="'+color+'" stroke="'+DRAW.canvas+'" stroke-width="4" paint-order="stroke">'+caption+'</text>';
+  '</g><text x="'+x+'" y="'+y+'" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="'+color+'" stroke="'+DRAW.canvas+'" stroke-width="4" paint-order="stroke">'+caption+'</text>';
 }
 export function croqui(saved, activeKey, draft = null, exporting = false) {
  const active = exporting ? null : activeKey;
@@ -29,7 +29,7 @@ export function croqui(saved, activeKey, draft = null, exporting = false) {
  const fmt = value=>value.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m';
  const line = ([x1,y1],[x2,y2],color,dash='',strokeWidth=3)=>
   '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" stroke-width="'+strokeWidth+'" stroke-dasharray="'+dash+'"/>';
- const label = ([x,y],value,color=DRAW.dim)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-family="system-ui,sans-serif" font-size="13" fill="'+color+'" stroke="'+DRAW.canvas+'" stroke-width="4" stroke-linejoin="round" paint-order="stroke">'+value+'</text>';
+ const label = ([x,y],value,color=DRAW.dim)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" dominant-baseline="middle" font-family="system-ui,sans-serif" font-size="14" font-weight="600" fill="'+color+'" stroke="'+DRAW.canvas+'" stroke-width="4" stroke-linejoin="round" paint-order="stroke">'+value+'</text>';
  const midpoint = ([x,y],[a,b])=>[(x+a)/2,(y+b)/2];
  const outward = ([x,y],amount)=>{
   const distance=Math.hypot(x-centre[0],y-centre[1]) || 1;
@@ -40,8 +40,8 @@ export function croqui(saved, activeKey, draft = null, exporting = false) {
   const next=pixels[(i+1)%4];
   const key=steps[i][0];
   const hot=active===key;
-  return line(p,next,hot?highlight:lengths[i]?DRAW.wall:DRAW.guide,lengths[i]?'':'6 5')+
-   label(outward(midpoint(p,next),21),lengths[i]?fmt(lengths[i]):key.toUpperCase(),hot?highlight:DRAW.dim);
+  return line(p,next,hot?highlight:lengths[i]?DRAW.wall:DRAW.guide,lengths[i]?'':'6 5',hot?4:lengths[i]?3:2)+
+   label(outward(midpoint(p,next),21),lengths[i]?fmt(lengths[i]):key[0].toUpperCase()+'–'+key[1].toUpperCase(),hot?highlight:DRAW.dim);
  }).join('');
  const [a,b,c]=pixels;
  if (m.ac || active==='ac') {
@@ -59,9 +59,12 @@ export function croqui(saved, activeKey, draft = null, exporting = false) {
   if (door!==undefined) drawing+=line(start,along(Math.min(wall,offset+door)),active==='door'?highlight:DRAW.door,'',6);
  }
  drawing+=pixels.map((p,i)=>label(outward(p,18),'ABCD'[i])).join('');
- const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 266" role="img" aria-label="Croqui com as cotas do ambiente">'+drawing+'</svg>';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="28 14 364 244" role="img" aria-label="Croqui com as cotas do ambiente">'+drawing+'</svg>';
  if (exporting) return svg;
+ const keys=[[lengths.some(Boolean),'ok','Medida'],[lengths.some(v=>!v),'pen','Pendente'],[Boolean(active&&active!=='height'&&active!=='doorHeight'),'cur','Em edição']]
+  .filter(([on])=>on).map(([,kind,text])=>'<span class="med-key med-key--'+kind+'"><i aria-hidden="true"></i>'+text+'</span>').join('');
  return '<p class="med-state">'+(points?'Contorno calculado pelas cotas':points===false?'Cotas incompatíveis. Confira as paredes e a diagonal.':'Croqui provisório · posições aproximadas até medir paredes e diagonal')+'</p>'+svg+
+  '<div class="med-keys">'+keys+'</div>'+
   (overflow?'<p>A posição ou a largura da porta ultrapassa a parede A–B.</p>':'')+
   '<div class="plan-details"><span>Distância até a porta <strong>'+(offset!==undefined?fmt(offset):'—')+'</strong></span><span>Abertura <strong>'+(door!==undefined?fmt(door):'—')+'</strong></span><span>Forro <strong>'+(m.height?fmt(m.height.metres):'—')+'</strong></span></div>';
 }
@@ -78,7 +81,7 @@ export function elevation(m, active, draft = null) {
  const fmt = n=>n.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m';
  const color=key=>key===active?DRAW.ap:DRAW.dim;
  const line=(x1,y1,x2,y2,stroke,dash='')=>'<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" stroke-width="2" stroke-dasharray="'+dash+'"/>';
- const label=(x,y,text,fill=DRAW.dim)=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="13" font-family="system-ui,sans-serif" text-anchor="middle">'+text+'</text>';
+ const label=(x,y,text,fill=DRAW.dim)=>'<text x="'+x+'" y="'+y+'" fill="'+fill+'" font-size="14" font-family="system-ui,sans-serif" text-anchor="middle">'+text+'</text>';
  let drawing=line(left,floor,right,floor,DRAW.wall)+
   line(left,top,right,top,color('height'),ceiling===undefined?'6 5':'')+
   line(left,top,left,floor,DRAW.guide)+line(right,top,right,floor,DRAW.guide)+

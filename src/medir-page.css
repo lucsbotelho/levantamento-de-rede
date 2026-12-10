@@ -13,7 +13,7 @@
   }
 
   /* Duas zonas: passo a passo (ou revisão) e croqui. Tom de superfície, sem moldura; dentro, só divisores. */
-  .med-views { display: grid; grid-template-columns: minmax(300px, .85fr) minmax(0, 1.15fr); gap: var(--sp-4); align-items: start; }
+  .med-views { display: grid; grid-template-columns: minmax(300px, 22rem) minmax(0, 1fr); gap: var(--sp-4); align-items: start; }
   .med-zone { min-width: 0; padding: var(--sp-5); background: var(--bg-canvas); border-radius: var(--r-3); }
   @media (max-width: 899px) {
     .med-views { grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
@@ -45,7 +45,13 @@
 
   /* Revisão e fim do ambiente */
   #review { margin: var(--sp-3) 0 0; }
-  #review .ds-list__item { grid-template-columns: auto minmax(0, 1fr) auto; }
+  #review .ds-list__item { grid-template-columns: auto minmax(0, 1fr) auto; min-height: var(--control-h-touch); }
+  #review .ds-list__mark { width: 20px; font-size: var(--fs-md); font-weight: var(--fw-strong); }
+  #review .ds-list__val { font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--ink); }
+  #review .ds-list__mark:not([data-state]) ~ .ds-list__val { font-weight: var(--fw-regular); color: var(--ink-3); }
+  #review .ds-list__item:has(.ds-list__mark[data-state="warn"]) { background: var(--warn-tint); }
+  #review .ds-list__item:has(.ds-list__mark[data-state="warn"]):is(:hover, .is-hover) { background: var(--bg-hover); }
+  #review .ds-list__mark[data-state="warn"] ~ .ds-list__val { color: var(--warn); font-weight: var(--fw-strong); }
   .room-done { display: grid; gap: var(--sp-2); margin-top: var(--sp-4); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
   .room-done p { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); color: var(--ink-2); overflow-wrap: anywhere; }
   .room-done .ds-btn { width: 100%; }
@@ -54,13 +60,31 @@
   .med-head { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-3); }
   .med-head h2 { margin: 0; }
   .med-progress { display: grid; gap: var(--sp-1); }
-  .med-progress label { margin: 0; font-weight: var(--fw-regular); color: var(--ink-2); }
+  .med-progress label { margin: 0; font-weight: var(--fw-medium); color: var(--ink-2); }
+  @media (min-width: 900px) { .med-progress { grid-template-columns: auto minmax(8rem, 20rem); justify-content: start; align-items: center; gap: var(--sp-4); } }
   .med-drawing text, #model text { font-family: var(--ui); } /* o SVG exportado leva font-family próprio no atributo; na tela vale a fonte do DS */
-  .med-drawing svg { display: block; width: 100%; height: clamp(170px, 26vw, 280px); }
-  .med-drawing .med-state { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--ink-3); }
-  .med-drawing .plan-details { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-6); margin: var(--sp-2) 0 var(--sp-3); font-size: var(--fs-sm); color: var(--ink-3); }
-  .med-drawing .plan-details strong { display: block; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: var(--fs-md); font-weight: var(--fw-strong); color: var(--ink); }
-  .med-drawing > p:not(.med-state) { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); color: var(--err); font-weight: var(--fw-medium); }
+  /* Planta protagonista: o desenho ocupa a coluna; as medidas de porta e forro ficam ao lado (largura >= 1100 px) em vez de sob um espaço vazio. */
+  .med-drawing { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-2); }
+  .med-drawing svg { display: block; width: 100%; height: clamp(200px, 70vw, 320px); }
+  .med-drawing .med-state { margin: 0; font-size: var(--fs-md); font-weight: var(--fw-medium); color: var(--ink-2); }
+  .med-keys { display: flex; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); font-size: var(--fs-sm); color: var(--ink-2); }
+  .med-keys:empty { display: none; }
+  .med-key { display: inline-flex; align-items: center; gap: var(--sp-2); }
+  .med-key i { width: 24px; height: 0; border-top: 3px solid var(--draw-wall); }
+  .med-key--pen i { border-top: 2px dashed var(--draw-guide); }
+  .med-key--cur i { border-top: 4px solid var(--draw-ap); }
+  .med-drawing .plan-details { display: flex; flex-wrap: wrap; gap: var(--sp-2) var(--sp-6); margin: var(--sp-1) 0 var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--ink-2); }
+  .med-drawing .plan-details strong { display: block; font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: var(--fs-lg); font-weight: var(--fw-strong); color: var(--ink); }
+  .med-drawing > p:not(.med-state) { margin: 0; font-size: var(--fs-sm); color: var(--err); font-weight: var(--fw-medium); }
+  /* Em tela larga o desenho é ampliado pelo viewBox; o texto cai para 10 px de desenho (cerca de 16 px na tela) para não crescer junto. */
+  @media (min-width: 900px) { .med-drawing svg { height: clamp(280px, 46vh, 420px); } .med-drawing svg text { font-size: 10px; } }
+  @media (min-width: 1100px) {
+    .med-drawing { grid-template-columns: minmax(0, 1fr) 13rem; column-gap: var(--sp-6); }
+    .med-drawing .med-state, .med-drawing > p:not(.med-state) { grid-column: 1 / -1; }
+    .med-drawing > svg { grid-column: 1; grid-row: 2 / span 2; }
+    .med-drawing .med-keys { grid-column: 1; grid-row: 4; }
+    .med-drawing .plan-details { grid-column: 2; grid-row: 2; flex-direction: column; align-self: start; margin: 0; padding: 0 0 0 var(--sp-4); border-top: 0; border-left: 1px solid var(--line); }
+  }
   .med-sheet .ds-disclosure { margin-top: var(--sp-2); }
 
   .med-3d { display: grid; gap: var(--sp-3); padding-bottom: var(--sp-3); }

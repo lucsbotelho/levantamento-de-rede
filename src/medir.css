@@ -62,7 +62,7 @@ html.wk-open { overflow: hidden; }
 .wk-sheet-h, .wk-sheet-f { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-1) var(--sp-4); padding: 0 var(--sp-4); font-size: var(--fs-xs); color: var(--ink-3); }
 .wk-sheet-h { min-height: calc(var(--control-h) + var(--sp-2)); border-bottom: 1px solid var(--line); font-size: var(--fs-sm); }
 .wk-sheet-f { min-height: var(--control-h); padding-block: var(--sp-2); border-top: 1px solid var(--line); }
-.wk-sheet-h b { color: var(--ink); font-weight: var(--fw-strong); font-size: var(--fs-md); }
+.wk-sheet-h b { color: var(--ink); font-weight: var(--fw-strong); font-size: var(--fs-lg); }
 .wk-plan { position: relative; min-height: 0; overflow: hidden; }
 .wk-plan svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: var(--bg-canvas); }
 .wk-plan text { font-family: var(--mono); font-variant-numeric: tabular-nums; }
@@ -110,7 +110,8 @@ html.wk-open { overflow: hidden; }
   .wk-sheet { grid-template-rows: minmax(0, 1fr) auto; }
   .wk-plan { grid-row: 1; }
   .wk-sheet-h { grid-row: 2; justify-content: space-between; flex-wrap: nowrap; min-height: var(--control-h-touch); padding: 0 var(--sp-2) 0 var(--sp-4); border-bottom: 0; border-top: 1px solid var(--line); }
-  .wk-sheet-h > span:not(.wk-spacer) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .wk-sheet-h > span:not(.wk-spacer) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--fw-medium); color: var(--ink-2); }
+  .wk-sub-lead { display: none; }
   .wk-sheet-h .ds-btn { flex: none; }
   .wk-right { max-height: 60vh; max-height: 60dvh; border-left: 0; border-top: 1px solid var(--line); }
   .wk #wizard .step-indicator { align-items: center; height: var(--control-h-touch); padding-block: 0; border-bottom: 0; font-weight: var(--fw-strong); color: var(--ink); }
@@ -121,7 +122,8 @@ html.wk-open { overflow: hidden; }
   .wk #wizard .wk-seg .ok { background: var(--ok); }
   .wk #wizard .wk-seg .rev { background: var(--warn-mark); }
   .wk #wizard .wk-seg .cur { background: var(--accent); }
-  .wk .wk-body { padding: var(--sp-3) var(--sp-4); }
+  .wk .wk-body { padding: var(--sp-2) var(--sp-4) var(--sp-3); }
+  .wk #wizard h2 { margin-bottom: var(--sp-1); font-size: var(--fs-lg); }
   .wk #wizard .wk-ins { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
   .wk .wk-hint, .wk .wk-params { display: none; }
   .wk .tape-guide { display: none; }

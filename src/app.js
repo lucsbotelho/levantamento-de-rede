@@ -399,7 +399,7 @@ function render() {
    const name=document.createElement('span');
    name.append(label,Object.assign(document.createElement('span'),{className:'ds-sr-only',textContent:' — '}));
    const value=document.createElement('span');
-   value.className='ds-list__val';value.textContent=m[key] ? m[key].metres.toLocaleString('pt-BR')+' m' : 'Pendente';
+   value.className='ds-list__val';value.textContent=m[key] ? m[key].metres.toLocaleString('pt-BR')+' m'+(state==='rev'?' · revisar':'') : 'Pendente';
    button.className='ds-list__item';
    if(state==='rev')button.title='Cota para revisar';
    button.append(mark,name,value);
@@ -502,7 +502,7 @@ function doorParams(m){
 }
 const plan=createPrancheta(byId('wk-plan'),result=>{
  byId('wk-legend').innerHTML=legendHtml(result.legend)+(result.noteInside?'':'<span class="wk-key">'+result.note+'</span>');
- byId('wk-sheet-sub').textContent='Planta do ambiente · grade de '+result.grid+' m';
+ byId('wk-sheet-sub').innerHTML='<span class="wk-sub-lead">Planta do ambiente · </span>grade de '+result.grid+' m';
 });
 /** Preenche as três zonas da medição guiada com os dados reais do ambiente; `draft` é a cota que está sendo digitada. */
 function drawWorkspace(draft){

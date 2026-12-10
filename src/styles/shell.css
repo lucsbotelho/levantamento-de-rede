@@ -28,6 +28,9 @@
   /* Navegação das áreas: abas no desktop; barra inferior de 56 px no celular. */
   .app-nav { align-items: stretch; gap: var(--sp-1); margin-right: auto; }
   .app-nav .ds-tab { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; line-height: 1.2; text-align: left; }
+  /* Área ativa: fundo de seleção além do filete, para a posição ser lida de relance (texto "A revisar" etc. continua abaixo do nome). */
+  .app-nav .ds-tab:is([aria-current]) { background: var(--accent-tint); font-weight: var(--fw-strong); }
+  .app-nav .ds-tab:is([aria-current]):is(:hover, .is-hover) { background: var(--accent-band); }
   .app-nav .step-state { display: block; font-size: var(--fs-xs); font-weight: var(--fw-regular); color: var(--ink-3); white-space: nowrap; }
   .app-nav .ds-tab[data-state="done"] .step-word { color: var(--ok); }
   .app-nav .ds-tab[data-state="review"] .step-word { color: var(--warn); font-weight: var(--fw-medium); }
@@ -153,6 +156,12 @@
   .app-room__pick select { margin-top: 0; }
   .app-room__actions, .app-room__buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
   /* Ações menos frequentes (retomar, excluir, exemplo): em linha no desktop; atrás de "Mais" no celular. */
+  /* Ações raras (Excluir, Abrir exemplo) ao fim da linha, afastadas das frequentes; Excluir sem tint até o hover (a confirmação continua obrigatória). */
+  @media (min-width: 900px) {
+    .app-room__actions { flex: 1 1 auto; }
+    .app-room__more #delete-room { margin-left: auto; --b-bg: transparent; }
+    .app-room__more #delete-room:is(:hover, .is-hover) { background: var(--err-tint); }
+  }
   .app-room__toggle { display: none; }
   .app-room__toggle::after { content: ""; width: 6px; height: 6px; margin: -3px 0 0 var(--sp-1); border: solid var(--ink-2); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
   .app-room__toggle[aria-expanded="true"]::after { margin-top: 3px; transform: rotate(-135deg); }
