@@ -89,6 +89,15 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Limite do teste:** o clique no botão em si (DOM) não tem teste automático, porque não há ambiente de DOM no projeto e adicionar um navegador de testes só para isso pesa mais do que vale. A regra que o botão consulta (`canSave`) é testada e o clique foi verificado no navegador.
 - **Efeito colateral aceito:** apagar o único ambiente mantém a tolerância e a capacidade; *Novo projeto* zera tudo.
 
+## 9. Painel Início com uma ação principal (RF-01)
+
+- **Decisão:** uma seção **Início** sempre visível, entre o cabeçalho e a navegação, com o progresso ("9 de 18 cotas registradas · 1 de 2 ambientes completos") e **um** botão grande com a próxima ação. Não é uma aba: abrir o app com projeto em andamento já mostra a ação, em um toque.
+- **Ordem da decisão** (`nextAction`, em `src/home.js`, pura e testada): sem nenhuma cota → "Começar"; cota pendente → "Continuar: medir Quarto 02, cota 5 de 9" (o ambiente em pausa, senão o mais adiantado); só cota a revisar → "Revisar" com o motivo; tudo medido → "Ver o pavimento". Reaproveita `fieldRows`, `steps` e `toleranceOf`: nenhuma regra de cota foi duplicada. O ambiente de exemplo não entra na conta.
+- **Preparo para o RF-02:** o Início não depende da ordem das abas nem da aba Checklist. A ação abre a tela por nome (`goToArea('rooms'|'field'|'floor'|'wifi'|'capacity')`). O RF-02 reordena os botões e pode ler `fieldRows` dentro de `renderHome`; o indicador de etapa é somar campos ao que `nextAction` devolve. Nada do RF-02 foi antecipado.
+- **Feito por:** o `frontend-specialist` planejou e implementou; a verificação foi minha, no navegador.
+- **Validação:** 10 testes novos (vazio, 4 de 9, pendência fora de ordem, revisão, tudo medido, vários ambientes, pausa, pendência antes de revisão, exemplo ignorado). No navegador, a 375 px: sem rolagem horizontal, botão de 64 px, Início inteiro acima da dobra; continuar abre a cota certa; tudo medido abre o Pavimento; projeto vazio mostra "Começar".
+- **Limite conhecido:** em projeto vazio, o primeiro toque em "Começar" abre Ambientes e pede o nome do ambiente (fluxo que já existia); só o segundo inicia a medição. O botão "Iniciar medições" de Ambientes continua lá, duplicado de propósito até o RF-02.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
