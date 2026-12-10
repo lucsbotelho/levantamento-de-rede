@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget} from "./wifi.js";
 import {roomFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -929,7 +929,6 @@ function ensureCorridor(){
 /** Um ambiente pertence a no máximo um corredor. `except` ignora a própria linha ao conferir duplicatas. */
 const inCorridor=(index,except=null)=>(project.corridors??[]).some(c=>c.rooms.some(e=>e!==except&&e.room===index));
 /** Lê um campo numérico; vazio ou fora da faixa vira `null` (o projeto nunca guarda valor inválido). */
-const inRange=(raw,min,max)=>{const n=raw===''?NaN:Number(raw);return n>=min&&n<=max?n:null;};
 /** Sugere lado e posição de um ambiente a partir de uma ligação medida com um ambiente já posicionado. */
 function suggestPlacement(index,corridor){
  for(const d of project.distances??[]){
@@ -1008,7 +1007,11 @@ function renderCorridorRooms(){
   side.append(new Option('Lado de cima',-1),new Option('Lado de baixo',1));
   side.value=String(entry.side);
   pick.className=side.className='ds-select';
-  Object.assign(at,{type:'number',className:'ds-input ds-input--num',min:-200,max:200,step:.01,placeholder:'Ex. 3,50',value:entry.at??''});
+  Object.assign(at,{type:'text',inputMode:'decimal',autocomplete:'off',className:'ds-input ds-input--num',placeholder:'Ex. 3,50 ou -1,2',value:entry.at===null?'':String(entry.at).replace('.',',')});
+  const sign=document.createElement('button');
+  sign.type='button';sign.className='ds-btn fl-sign';sign.textContent='±';sign.title='Inverter o sinal (o teclado numérico do celular pode não ter o “−”)';sign.setAttribute('aria-label','Inverter o sinal da posição da porta');
+  sign.onclick=()=>{const t=at.value.trim();if(t==='')return;at.value=/^[-\u2212]/.test(t)?t.replace(/^[-\u2212]\s*/,''):'-'+t.replace(/^\+\s*/,'');at.oninput();at.focus();};
+  const atBox=document.createElement('div');atBox.className='fl-at';atBox.append(field('Posição da porta (m desde o início do corredor)',at),sign);
   remove.type='button';
   remove.className='ds-btn ds-btn--quiet fl-remove';
   remove.textContent='Remover do corredor';
@@ -1018,9 +1021,9 @@ function renderCorridorRooms(){
    entry.room=index;corridorChanged();
   };
   side.onchange=()=>{entry.side=Number(side.value);corridorChanged();};
-  at.oninput=()=>{entry.at=inRange(at.value,-200,200);corridorChanged();};
+  at.oninput=()=>{entry.at=coordinateInRange(at.value,-200,200);corridorChanged();};
   remove.onclick=()=>{if(flSelected===entry)flSelected=null;rooms.splice(n,1);renderCorridorRooms();corridorChanged();};
-  row.append(field('Ambiente',pick),field('Em que lado do corredor?',side),field('Posição da porta (m desde o início do corredor)',at),remove);
+  row.append(field('Ambiente',pick),field('Em que lado do corredor?',side),atBox,remove);
   if(entry===flSelected){row.dataset.sel='';row.setAttribute('aria-current','true');}
   return row;
  }));

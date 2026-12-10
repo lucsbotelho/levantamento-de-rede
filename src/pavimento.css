@@ -38,6 +38,9 @@
   padding: var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) - 3px); border-top: 1px solid var(--line); border-left: 3px solid transparent;
 }
 .fl-room[data-sel] { background: var(--accent-tint); border-left-color: var(--accent); }
+.fl-at { position: relative; }
+.fl-at .ds-input { padding-right: calc(var(--control-h) + var(--sp-2)); }
+.fl-sign { position: absolute; right: 0; bottom: 0; width: var(--control-h); min-width: 0; padding: 0; }
 .fl-remove { grid-column: 1 / -1; justify-self: start; margin-inline: calc(var(--sp-3) * -1); }
 .fl-rooms > .ds-panel__sec > .ds-btn { width: 100%; }
 
