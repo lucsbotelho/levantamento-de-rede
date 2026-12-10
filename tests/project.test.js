@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { geometry, measurementError, parseProject, previewMeasurement, parseMeasure, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject, withoutRoom, valid } from '../src/project.ts';
+import { geometry, measurementError, parseProject, previewMeasurement, parseMeasure, serializeProject, validCorridor, validCorridors, layoutToCorridor, upgradeProject, withoutRoom, valid, reviewEntry, canSave, toleranceOf, DEFAULT_TOLERANCE } from '../src/project.ts';
+import { fieldRows } from '../src/field.js';
 
 const demos = new URL('../demos/', import.meta.url);
 const measure = metres => ({metres, method: 'trena'});
@@ -135,4 +136,72 @@ test('previewMeasurement mantém os limites com as novas formas', () => {
  assert.equal(previewMeasurement('0', 'offset'), 0, 'deslocamento zero vale');
  assert.equal(previewMeasurement('1001', 'ab'), null, 'acima de 1000 m');
  assert.equal(previewMeasurement('99999 cm', 'ab'), previewMeasurement('999,99', 'ab'));
+});
+
+// --- RF-07: tolerância das cotas de encaixe ---
+
+const metresOf = obj => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, { metres: v, method: 'trena' }]));
+
+test('tolerância: porta na parede aceita dentro e no limite, recusa fora', () => {
+ const wall = { ab: 3, offset: 1 };
+ const door = v => measurementError(metresOf({ ...wall, door: v }), 'door');
+ assert.equal(DEFAULT_TOLERANCE, 0.02, 'padrão de 2 cm');
+ assert.equal(door(2), '', 'cabe exato');
+ assert.equal(door(2.01), '', 'dentro da tolerância (1 cm)');
+ assert.equal(door(2.02), '', 'no limite (2 cm)');
+ assert.notEqual(door(2.03), '', 'fora da tolerância (3 cm)');
+ assert.notEqual(measurementError(metresOf({ ...wall, door: 2.01 }), 'door', 0), '', 'tolerância 0 volta à regra estrita');
+ assert.equal(measurementError(metresOf({ ...wall, door: 2.05 }), 'door', 0.05), '', 'tolerância maior vale');
+});
+
+test('tolerância: altura da porta no pé-direito', () => {
+ const ceiling = { height: 2.7 };
+ const top = v => measurementError(metresOf({ ...ceiling, doorHeight: v }), 'doorHeight');
+ assert.equal(top(2.72), '', 'no limite');
+ assert.notEqual(top(2.73), '', 'fora');
+ assert.equal(measurementError(metresOf({ height: 2.7, doorHeight: 2.71 }), 'height'), '', 'vale também ao editar o pé-direito');
+});
+
+test('tolerância nunca torna válido um triângulo impossível', () => {
+ const triangle = ac => measurementError(metresOf({ ab: 3, bc: 4, ac }), 'ac', 0.1);
+ assert.notEqual(triangle(7), '', 'exatamente a soma dos lados: degenerado');
+ assert.notEqual(triangle(7.01), '', 'um pouco além da soma, mesmo com 10 cm de tolerância');
+ assert.notEqual(triangle(1), '', 'igual à diferença dos lados');
+ assert.equal(triangle(5), '', 'triângulo real');
+});
+
+test('toleranceOf e validação do projeto', () => {
+ const base = upgradeProject(parseProject(readFileSync(new URL('Rede-Demo-Corredor.json', demos), 'utf8')));
+ assert.equal(toleranceOf(base), 0.02);
+ assert.equal(toleranceOf({ tolerance: 0.05 }), 0.05);
+ assert.ok(valid({ ...base, tolerance: 0 }));
+ assert.ok(valid({ ...base, tolerance: 0.1 }));
+ assert.ok(!valid({ ...base, tolerance: 0.11 }), 'acima de 10 cm');
+ assert.ok(!valid({ ...base, tolerance: -0.01 }));
+ assert.equal(parseProject(serializeProject({ ...base, tolerance: 0.05 })).tolerance, 0.05, 'sobrevive ao salvar e abrir');
+});
+
+test('fieldRows respeita a tolerância do projeto', () => {
+ const room = { name: 'x', measurements: metresOf({ ab: 3, offset: 1, door: 2.03 }) };
+ assert.equal(fieldRows(room).find(r => r.label.includes('orta') && r.value?.metres === 2.03)?.status, 'Revisar');
+ assert.ok(fieldRows(room, 0.05).every(r => r.status !== 'Revisar'), 'com 5 cm de folga nada a revisar');
+});
+
+test('fluxo de salvar: reviewEntry e canSave decidem o que o botão e o Enter podem gravar', () => {
+ const m = metresOf({ ab: 3, bc: 4 });
+ const ok = reviewEntry('5', 'ac', m);
+ assert.deepEqual([ok.metres, ok.conflict, ok.problem], [5, '', '']);
+ assert.ok(canSave(ok, false) && canSave(ok, true));
+ const conflict = reviewEntry('10 cm', 'ac', m);
+ assert.equal(conflict.metres, 0.1);
+ assert.ok(conflict.conflict, 'diagonal de 10 cm contra paredes de 3 e 4 m');
+ assert.ok(!canSave(conflict, false), 'Enter não grava conflito');
+ assert.ok(canSave(conflict, true), '"Salvar mesmo assim" grava');
+ for (const raw of ['', 'abc', '0']) {
+  const bad = reviewEntry(raw, 'ac', m);
+  assert.equal(bad.metres, null, raw);
+  assert.ok(!canSave(bad, false) && !canSave(bad, true), 'texto que não é medida nunca grava: ' + JSON.stringify(raw));
+ }
+ assert.equal(reviewEntry('', 'ac', m).problem, '', 'campo em branco não é erro');
+ assert.ok(reviewEntry('abc', 'ac', m).problem);
 });
