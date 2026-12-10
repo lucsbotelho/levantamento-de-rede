@@ -340,13 +340,15 @@ function render() {
   const savedValue=reviewEdit
    ? '<p class="plan-state">'+(m[key]?'Medida salva: <strong>'+m[key].metres.toLocaleString('pt-BR')+' m</strong>':'Cota pendente')+'</p>'
    : '';
-  panel.innerHTML=heading+'<h2>'+label+'</h2>' +savedValue+'<p>'+prompt+'</p>'+(guidedActive()?'<div id="tape-guide" class="tape-guide">'+tapeGuide(key)+'</div><button id="replay-guide" type="button">Repetir animação</button>':'')+'<form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
+  panel.innerHTML=heading+'<h2>'+label+'</h2>' +savedValue+'<p>'+prompt+'</p>'+(guidedActive()?'<div id="tape-guide" class="tape-guide">'+tapeGuide(key)+'</div><button id="replay-guide" type="button">Repetir animação</button>':'')+'<form id="entry"><label>Medida em metros<input id="value" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p id="measurement-feedback" role="status"></p><div class="row"><button class="primary">Salvar e avançar</button><button type="button" id="save-anyway" hidden>Salvar mesmo assim</button><button type="button" id="skip">Deixar pendente</button><button type="button" id="back">Voltar</button><button type="button" id="reviewNow">Revisar</button></div></form>';
   const showError=error=>{byId('measurement-feedback').textContent=error;byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
    const value=previewMeasurement(raw,key);
+   const conflict=value===null ? '' : measurementError({...m,[key]:{metres:value}},key);
    const error=value===null ? (raw?'Informe uma medida válida, como 3,25 ou 325 cm.':'') :
-    measurementError({...m,[key]:{metres:value}},key);
+    conflict&&conflict+' Meça de novo ou salve mesmo assim e confira depois.';
+   byId('save-anyway').hidden=!conflict;
    byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value);
    byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
    byId('model').innerHTML=roomModel(value);
@@ -370,8 +372,16 @@ function render() {
    if (metres === null) {
     showError('Informe uma medida válida, como 3,25 ou 325 cm.'); return;
    }
-   const error=measurementError({...m,[key]:{metres}},key);
-   if (error) {showError(error);return;}
+   if (measurementError({...m,[key]:{metres}},key)) {feedback();byId('save-anyway').focus();return;}
+   saveValue(metres);
+  };
+  byId('save-anyway').onclick=()=>{
+   const metres=previewMeasurement(byId('value').value.trim(),key);
+   if(metres===null)return;
+   saveValue(metres);
+   setStatus('Cota salva para revisar: confira no Checklist.');
+  };
+  function saveValue(metres){
    m[key]={metres,method:'trena'};
    if(reviewEdit){
     finishReviewEdit();
@@ -379,7 +389,7 @@ function render() {
     return;
    }
    advance();
-  };
+  }
  }
  const done=steps.filter(([key])=>m[key]).length;
  byId('progress').value=done;
