@@ -210,3 +210,16 @@ test.describe('prévia 3D', () => {
     }
   });
 });
+
+test.describe('prévia 3D em escala real', () => {
+  test('o desenho 3D usa o tamanho real do contêiner (1 unidade = 1 px), sem cair no tamanho de reserva', async ({page}) => {
+    await abrir(page);
+    // Defeito real: renderFloor esvaziava #floor-model (oculto quando vazio, mede 0) e o 3D saía no viewBox de reserva 620×310, reduzido à metade.
+    await expect.poll(() => page.evaluate(() => {
+      const caixa = document.querySelector('#floor-model'), svg = caixa.querySelector('svg');
+      if (!svg) return null;
+      const [, , vw, vh] = svg.getAttribute('viewBox').split(' ').map(Number);
+      return Math.abs(vw - caixa.clientWidth) < 1.5 && Math.abs(vh - caixa.clientHeight) < 1.5 && caixa.clientWidth > 150;
+    })).toBe(true);
+  });
+});

@@ -1048,10 +1048,12 @@ function placeMarks(marks,screen,W,H,fontSize){
  }
  return out;
 }
+/** Tamanho de `#floor-model` medido por `renderFloor` antes de esvaziá-lo: vazio ele fica oculto e mediria 0. */
+let floorModelBox={w:620,h:310};
 function drawFloor(scene){
  const radians=id=>Number(byId('floor-'+id).value)*Math.PI/180;
  const angles=['x','y','z'].map(radians);
- const {w:W,h:H}=boxOf('floor-model',620,310);
+ const {w:W,h:H}=floorModelBox;
  const vertices=scene.faces.flatMap(face=>face.points);
  const {rotate,screen}=cameraProjector(vertices,angles,floorCamera,W,H);
  const coords=points=>points.map(p=>screen(p).join(',')).join(' ');
@@ -1307,6 +1309,7 @@ function renderFloorMeta(){
 function renderFloor(){
  const corridor=currentCorridor(), model=byId('floor-model'), note=byId('floor-note'), planBox=byId('floor-plan-2d');
  floorBoxes=boxKey();
+ floorModelBox=boxOf('floor-model',620,310);
  byId('floor-heat-note').hidden=!byId('floor-heat').checked;
  model.replaceChildren();
  planBox.replaceChildren();
