@@ -7,14 +7,14 @@ Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 | 01 | Estabilização funcional do Pavimento | Concluída (PR #20) |
 | 02 | Fundação do Design System v2 | Concluída (PR #21) |
 | 03 | App Shell e unificação visual global | Concluída (PR #21) |
-| 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Implementada, PR aberto, **aguardando aprovação do usuário** |
-| 05 | A definir | Não iniciada |
+| 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Concluída e aprovada pelo usuário (PR #22) |
+| 05 | Acabamento profissional, acessibilidade e auditoria Anti-Slop | Em execução |
 | 06 | Evolução do 3D | Não iniciada. Backlog: enquadramento automático (a 3D usa ~70% da caixa); chamadas (leaders) nos rótulos dos ambientes; destacar na 3D o ambiente selecionado; expandir a prévia; mostrar o ângulo nos sliders; presets de vista |
 | 07 | Homologação | Não iniciada |
 
 ## Pendências
 
-**Resolvidas na etapa 04 (com evidência, aguardando aprovação):** (1) posição da porta decimal com negativos: `coordinateInRange`, 7 testes unitários + 14 e2e; (2) contraste dos anéis Wi-Fi: contornos com 3,0 a 10,1:1, testados em `draw-colors.test.js` (os preenchimentos vizinhos continuam < 3:1; limitação documentada); (3) matriz de viewports: 60 combinações, 0 erros, 0 rolagens horizontais, 0 alvos < 44 px.
+**Resolvidas na etapa 04 (aprovadas pelo usuário):** (1) posição da porta decimal com negativos: `coordinateInRange`, 7 testes unitários + 14 e2e; (2) contraste dos anéis Wi-Fi: contornos com 3,0 a 10,1:1, testados em `draw-colors.test.js` (os preenchimentos vizinhos continuam < 3:1; limitação documentada); (3) matriz de viewports: 60 combinações, 0 erros, 0 rolagens horizontais, 0 alvos < 44 px.
 
 **Novas (achadas na etapa 04, fora do escopo):**
 - Wi-Fi: "Remover AP" continua desabilitado após "Salvar AP" até reselecionar o ambiente (`renderAP()` não é chamado no envio).
