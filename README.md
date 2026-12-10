@@ -62,4 +62,16 @@ npm test
 npm run dev
 ```
 
+### Testes de navegador (e2e)
+
+`npm test` roda só a lógica (`node --test`). Os fluxos críticos na interface ficam em `e2e/` e usam Playwright (`@playwright/test`, versão fixa), sobre o `dist/index.html` aberto por `file://`, sem servidor e sem rede:
+
+```sh
+npm run test:e2e
+```
+
+O comando constrói o `dist/` antes. Roda em 1440 px e em 375 px e leva cerca de 20 s. Por padrão usa o Microsoft Edge já instalado (sem baixar nada); `PW_CHANNEL=chrome` usa o Chrome, e `PW_CHANNEL=` (vazio) usa o Chromium do cache do Playwright, que exige `npx playwright install chromium`. Os testes localizam elementos por papel e rótulo acessível, não por classe CSS, e falham com qualquer erro de script ou requisição externa.
+
+**CI:** o workflow atual não roda o e2e, de propósito. Para incluir quando for decidido, acrescente depois de `npm run build` no `.github/workflows/ci.yml`: `PW_CHANNEL=chrome npx playwright test` (o Chrome já vem no `ubuntu-latest`, então não há download), de preferência num job separado com `continue-on-error: true` até estabilizar, e envie `test-results/` como artefato em caso de falha.
+
 O núcleo de validação, geometria e leitura do projeto está em `src/project.ts`. A interface roda em `src/app.js` e consome esse núcleo. A lógica pura (Wi-Fi, pavimento, desenhos, CSV) fica em módulos próprios de `src/`, com testes em `tests/`. O registro das decisões está em [docs/DECISOES.md](docs/DECISOES.md) e os requisitos em [docs/REQUISITOS.md](docs/REQUISITOS.md). `npm run build` verifica os tipos e gera `dist/index.html`, um arquivo único com script e estilo embutidos, que abre direto no navegador sem servidor. Essa é a única fonte do HTML autônomo; não edite cópias à mão.
