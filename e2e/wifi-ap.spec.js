@@ -192,6 +192,34 @@ test.describe('Sugerir posição do AP (RF-15)', () => {
   });
 });
 
+test.describe('Perfis de capacidade (RF-16)', () => {
+  test.beforeEach(async ({page}) => { await abrir(page); await area(page, 'Capacidade').click(); });
+
+  test('o perfil preenche pico e demandas, foca a quantidade, e o grupo salvo leva os valores editados', async ({page}) => {
+    await page.locator('#capacity-profile').selectOption({label: 'Enfermagem'});
+    await expect(page.locator('#capacity-name')).toHaveValue('Enfermagem');
+    await expect(page.locator('#capacity-peak')).toHaveValue('60');
+    await expect(page.locator('#capacity-intranet')).toHaveValue('2');
+    await expect(page.locator('#capacity-profile-note')).toContainText('prontuário');
+    await expect(page.locator('#capacity-count')).toBeFocused();
+    await page.locator('#capacity-count').fill('8');
+    await digitar(page, 'capacity-peak', '45,5');
+    await page.getByRole('button', {name: 'Adicionar grupo'}).click();
+    const grupo = (await exportado(page)).capacity.find(g => g.name === 'Enfermagem');
+    expect(grupo).toMatchObject({count: 8, peak: 45.5, internet: 1, intranet: 2});
+    await expect(page.locator('#capacity-profile')).toHaveValue('');
+    await expect(page.locator('#capacity-profile-note')).toHaveText('');
+  });
+
+  test('cada campo tem uma frase de ajuda ligada a ele', async ({page}) => {
+    for (const campo of ['count', 'peak', 'internet', 'intranet']) {
+      const ajuda = page.locator('#capacity-' + campo + '-help');
+      await expect(ajuda).not.toBeEmpty();
+      await expect(page.locator('#capacity-' + campo)).toHaveAttribute('aria-describedby', 'capacity-' + campo + '-help');
+    }
+  });
+});
+
 test.describe('Capacidade: campos decimais', () => {
   test.beforeEach(async ({page}) => { await abrir(page); await area(page, 'Capacidade').click(); });
 

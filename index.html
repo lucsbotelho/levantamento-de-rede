@@ -175,14 +175,16 @@
 <form id="capacity-form" class="cp-form">
 <div class="ds-panel__head"><h3>Novo grupo</h3></div>
 <div class="ds-panel__sec">
+<label class="ds-field"><span class="ds-label">Perfil de uso (opcional)</span><span class="ds-select-wrap"><select id="capacity-profile" class="ds-select"></select></span></label>
+<p id="capacity-profile-note" class="ds-hint" aria-live="polite"></p>
+<p class="ds-hint">Os valores do perfil são pontos de partida: ajuste ao setor real.</p>
 <label class="ds-field"><span class="ds-label">Setor ou perfil de uso</span><input id="capacity-name" class="ds-input" required maxlength="120" placeholder="Ex. Internação · pacientes"></label>
 <div class="cp-form__grid">
-<label class="ds-field"><span class="ds-label">Dispositivos</span><input id="capacity-count" class="ds-input ds-input--num" type="number" inputmode="numeric" min="1" max="100000" required></label>
-<label class="ds-field"><span class="ds-label">Simultâneos no pico (%)</span><input id="capacity-peak" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" required></label>
-<label class="ds-field"><span class="ds-label">Internet (Mb/s)</span><input id="capacity-internet" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" required></label>
-<label class="ds-field"><span class="ds-label">Intranet (Mb/s)</span><input id="capacity-intranet" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" required></label>
+<div class="cp-form__cell"><label class="ds-field"><span class="ds-label">Dispositivos</span><input id="capacity-count" aria-describedby="capacity-count-help" class="ds-input ds-input--num" type="number" inputmode="numeric" min="1" max="100000" required></label><p id="capacity-count-help" class="ds-hint"></p></div>
+<div class="cp-form__cell"><label class="ds-field"><span class="ds-label">Simultâneos no pico (%)</span><input id="capacity-peak" aria-describedby="capacity-peak-help" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" required></label><p id="capacity-peak-help" class="ds-hint"></p></div>
+<div class="cp-form__cell"><label class="ds-field"><span class="ds-label">Internet (Mb/s)</span><input id="capacity-internet" aria-describedby="capacity-internet-help" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" required></label><p id="capacity-internet-help" class="ds-hint"></p></div>
+<div class="cp-form__cell"><label class="ds-field"><span class="ds-label">Intranet (Mb/s)</span><input id="capacity-intranet" aria-describedby="capacity-intranet-help" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" required></label><p id="capacity-intranet-help" class="ds-hint"></p></div>
 </div>
-<p class="ds-hint">Internet e Intranet: demanda média por dispositivo ativo.</p>
 <button class="ds-btn ds-btn--primary">Adicionar grupo</button>
 </div>
 </form>

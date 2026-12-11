@@ -9,6 +9,7 @@ import {bindView3DControls, bindRoomControls} from "./view3d-controls.js";
 import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
 import {capacityKey} from "./capacity.js";
+import {PROFILES, FIELD_HELP, profileById} from "./capacity-profiles.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
 import {DRAW} from "./draw-colors.js";
 import {nextAction} from "./home.js";
@@ -1922,6 +1923,22 @@ function renderCapacity(){
  groups.append(list);out.append(groups);
 }
 byId('show-capacity').onclick=()=>openArea('capacity');
+/** RF-16: perfil pronto preenche pico e demandas (editáveis); cada campo tem sua frase. */
+{
+ const select=byId('capacity-profile');
+ select.replaceChildren(new Option('Escolher um perfil…',''),...PROFILES.map(p=>new Option(p.label,p.id)));
+ for(const [key,text] of Object.entries(FIELD_HELP))byId('capacity-'+key+'-help').textContent=text;
+ select.onchange=()=>{
+  const profile=profileById(select.value);
+  byId('capacity-profile-note').textContent=profile?profile.note:'';
+  if(!profile)return;
+  byId('capacity-peak').value=decimal(profile.peak);
+  byId('capacity-internet').value=decimal(profile.internet);
+  byId('capacity-intranet').value=decimal(profile.intranet);
+  if(!byId('capacity-name').value.trim())byId('capacity-name').value=profile.label;
+  byId('capacity-count').focus();
+ };
+}
 byId('capacity-margin').oninput=renderCapacity;
 byId('capacity-form').onsubmit=event=>{
  event.preventDefault();
@@ -1932,6 +1949,7 @@ byId('capacity-form').onsubmit=event=>{
  if(!validCapacity(item)){setStatus('Confira os dados do grupo.');return;}
  (project.capacity??=[]).push(item);
  byId('capacity-form').reset();
+ byId('capacity-profile-note').textContent='';
  renderCapacity();persist();
 };
 const renderField=setupChecklist({getProject:()=>project,stored,roomLabel,render,persist,download,
