@@ -142,7 +142,7 @@
   .imp-opts { display: grid; gap: var(--sp-2); }
   .imp-opt { display: grid; justify-items: start; gap: var(--sp-1); width: 100%; min-height: 44px; padding: var(--sp-3) var(--sp-4); line-height: var(--lh-tight, 1.3); text-align: left; }
   .imp-opt__t { font-size: var(--fs-md); font-weight: var(--fw-strong); }
-  .imp-opt__d { font-size: var(--fs-sm); font-weight: var(--fw-regular, 400); color: var(--ink-2); overflow-wrap: anywhere; }
+  .imp-opt__d { line-height: 1.45; font-size: var(--fs-sm); font-weight: var(--fw-regular, 400); color: var(--ink-2); overflow-wrap: anywhere; }
   .imp-opt:is(.ds-btn--primary, .ds-btn--danger) .imp-opt__d { color: inherit; }
 
   /* Lista: linha com estado (marca e palavra), título e valor técnico. */
