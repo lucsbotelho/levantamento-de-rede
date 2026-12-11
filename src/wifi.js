@@ -67,9 +67,10 @@ export function linkBudget(start,end,barriers,ap,settings){
   const z=start[2]+t*direction[2];
   if(t<=1e-8||t>=1-1e-8||u<-1e-8||u>1+1e-8||z>wall.height+1e-8||z<0)continue;
   const point=start.slice(0,2).map((n,i)=>n+t*direction[i]);
-  const door=wall.door && z<=wall.top && (point[0]-wall.door[0][0])*(point[0]-wall.door[1][0])+
-   (point[1]-wall.door[0][1])*(point[1]-wall.door[1][1])<=1e-8;
-  hits.push({t,door:Boolean(door)});
+  // RF-08: a porta do corredor e as outras aberturas da parede (`extra`) deixam o sinal passar como porta.
+  const openings=[...(wall.door?[{door:wall.door,top:wall.top}]:[]),...(wall.extra??[])];
+  const door=openings.some(o=>z<=o.top&&(point[0]-o.door[0][0])*(point[0]-o.door[1][0])+(point[1]-o.door[0][1])*(point[1]-o.door[1][1])<=1e-8);
+  hits.push({t,door});
  }
  hits.sort((a,b)=>a.t-b.t);
  const crossings=hits.filter((hit,i)=>!i||Math.abs(hit.t-hits[i-1].t)>1e-8);
