@@ -1,6 +1,6 @@
 import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, parseDecimal, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
-import {radiusFor, apInRoom, heatLayer, linkBudget, waveRings} from "./wifi.js";
+import {radiusFor, apInRoom, heatLayer, linkBudget, waveRings,apCenter} from "./wifi.js";
 import {roomFrame, roomPreviewFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
 import {buildSceneModel} from "./scene/model.js";
 import {corridorDimensions} from "./corridor-dims.js";
@@ -998,6 +998,7 @@ document.addEventListener('visibilitychange',wfPause);
 function renderAP() {
  const map=byId('ap-map'),summary=byId('ap-summary'),scaleBox=byId('ap-scale'),points=geometry(current().measurements);
  byId('ap-save').disabled=!points;
+ byId('ap-suggest').disabled=!points;
  byId('ap-remove').disabled=!current().ap;
  byId('ap-pos').textContent=apPosition?'Marcada na planta':'Não marcada: clique ou toque na planta, ou use as setas';
  for(const [margin,text] of [[0,'Limiar'],[6,'+6 dB'],[12,'+12 dB']])byId('ap-key-'+margin).textContent=text;
@@ -1094,6 +1095,13 @@ function renderAP() {
  svg.tabIndex=0;
  svg.setAttribute('role','application');
  svg.setAttribute('aria-label','Planta do ambiente. Use as setas para mover o ponto de acesso em passos de 0,1 m; Shift move 0,5 m.');
+ byId('ap-suggest').onclick=()=>{
+  const spot=apCenter(plot);
+  if(!spot){setStatus('Não achei um ponto dentro do ambiente. Marque o AP na planta.');return;}
+  apPosition=[spot[0]/420,spot[1]/260];
+  setStatus('AP no centro do ambiente. Toque na planta para ajustar.');
+  renderAP();
+ };
  svg.onkeydown=event=>{
   const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[event.key];
   if(!dir||event.altKey||event.ctrlKey||event.metaKey)return;

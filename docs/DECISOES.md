@@ -178,6 +178,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Pendente do RF-14:** catálogo de fabricantes, que exige fonte (ficha técnica) para cada valor. Quando houver, entra como dados em `GENERIC_MODELS` com a fonte registrada.
 - **Validação:** 7 testes unitários, 3 e2e (referência preenche e salva; guardar persiste e exclui; inválido não guarda), suíte e2e completa (255). Navegador a 375 px e 1280 px: preencher, guardar, recarregar, pré-seleção, envio com campo obrigatório escondido abre o details.
 
+## 18. Sugerir a posição do AP (RF-15, ciclo B)
+
+- **Decisão:** botão **Sugerir posição (centro)** no formulário do AP: um toque coloca o AP no centro do ambiente e a mensagem diz isso; o ajuste manual (toque na planta, setas do teclado) continua valendo. Nada é salvo até "Salvar AP".
+- **Centro de quê:** o AP pertence ao ambiente (`room.ap`), então a sugestão é o centro **do ambiente**. O requisito original fala também em centro do corredor, mas o corredor não tem AP no modelo; fica fora até existir esse vínculo (RF-17).
+- **Ponto sempre dentro:** `apCenter` (`src/wifi.js`) usa a média dos vértices (a mesma da primeira seta do teclado); se o ambiente for côncavo e ela cair fora, tenta o centroide de área e o meio das diagonais; sem ponto interno devolve `null` e o app orienta a marcar na planta. 5 testes, inclusive um quadrilátero em dardo e polígono em sentido horário e anti-horário.
+- **Interface:** botão secundário (o DS permite um primário por tela e "Salvar AP" já é o primário; um e2e de DS global pegou o primeiro desenho, que usava primário). Feito pelo `frontend-specialist`.
+- **Validação:** testes unitários, 1 e2e (um toque, salvar com AP dentro do ambiente, seta move a partir do centro), suíte e2e completa (257); navegador a 375 px: antes "Não marcada", depois "Marcada na planta", AP visualmente no centro.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
