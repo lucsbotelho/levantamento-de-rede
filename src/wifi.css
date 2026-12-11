@@ -41,6 +41,22 @@
   .wf-pair .ds-field { align-content: end; }
   #ap-summary:empty { display: none; }
 
+  /* Informações técnicas recolhidas (avançado); mesmo gesto dos outros <details> do app. */
+  .wf-tech { margin: 0; }
+  .wf-tech > summary {
+    display: flex; align-items: center; gap: var(--sp-2); min-height: var(--control-h); padding: 0 var(--sp-4); border-top: 1px solid var(--line);
+    font-size: var(--fs-sm); font-weight: var(--fw-medium); color: var(--ink-2); list-style: none; cursor: pointer; border-radius: var(--r-2);
+  }
+  .wf-tech > summary::-webkit-details-marker { display: none; }
+  .wf-tech > summary::before { content: ""; flex: none; width: 6px; height: 6px; margin: 0 var(--sp-1); border: solid var(--ink-3); border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+  .wf-tech[open] > summary::before { transform: rotate(45deg); }
+  .wf-tech > summary:hover { color: var(--ink); }
+  .wf-tech > summary:focus-visible { outline-offset: -2px; }
+  .wf-tech > .ds-panel__sec { border-top: 0; padding-top: var(--sp-2); }
+  .wf-model-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+  .wf-model-actions .ds-btn { min-height: var(--control-h); }
+  .wf-form > .ds-panel__sec:last-child { border-top: 1px solid var(--line); }
+
   /* Salvar AP é o primário; Remover AP (discreto, texto --err) fica afastado, à direita. */
   .wf-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2) var(--sp-6); align-items: center; }
   /* Confirmação junto do botão; altura reservada para a planta e o painel não saltarem. */

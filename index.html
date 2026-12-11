@@ -206,6 +206,8 @@
 <div class="ds-panel__head"><h3>Configuração</h3></div>
 <div class="ds-panel__sec">
 <p class="ds-hint">Definido por você para este ambiente.</p>
+<label class="ds-field"><span class="ds-label">Modelo do equipamento</span><span class="ds-select-wrap"><select id="ap-model" class="ds-select"></select></span></label>
+<p id="ap-model-help" class="ds-hint">Escolha um modelo para preencher a EIRP e a frequência. As referências genéricas não são de fabricante: confira na ficha técnica.</p>
 <label class="ds-field"><span class="ds-label">Identificação e modelo do AP</span><input id="ap-name" class="ds-input" required maxlength="120" placeholder="Ex. AP-01 · modelo do fabricante"></label>
 <dl class="ds-props"><dt>Posição do AP</dt><dd id="ap-pos"></dd></dl>
 <div class="wf-pair">
@@ -213,13 +215,18 @@
 <label class="ds-field"><span class="ds-label">Perda adicional estimada (dB)</span><input id="ap-loss" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" value="0" required></label>
 </div>
 </div>
-<div class="ds-panel__head"><h3>Informações técnicas</h3></div>
+<details id="ap-tech" class="wf-tech">
+<summary>Informações técnicas (avançado)</summary>
 <div class="ds-panel__sec">
 <p class="ds-hint">Dados do equipamento: confira na ficha técnica do fabricante.</p>
 <div class="wf-pair">
 <label class="ds-field"><span class="ds-label">Frequência central (GHz)</span><input id="ap-frequency" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" value="5.18" required></label>
 <label class="ds-field"><span class="ds-label">EIRP (dBm)</span><input id="ap-eirp" class="ds-input ds-input--num" type="text" inputmode="text" autocomplete="off" placeholder="Ficha técnica" required></label>
 </div>
+<div class="wf-model-actions"><button id="ap-model-save" type="button" class="ds-btn ds-btn--quiet">Guardar como modelo</button><button id="ap-model-remove" type="button" class="ds-btn ds-btn--quiet ds-btn--err">Excluir modelo</button></div>
+</div>
+</details>
+<div class="ds-panel__sec">
 <div class="wf-actions"><button id="ap-save" class="ds-btn ds-btn--primary">Salvar AP</button><button id="ap-remove" type="button" class="ds-btn ds-btn--quiet ds-btn--err">Remover AP</button></div>
 <p id="ap-saved" class="wf-saved" role="status" aria-live="polite"></p>
 </div>

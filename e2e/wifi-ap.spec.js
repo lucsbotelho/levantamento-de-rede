@@ -122,6 +122,50 @@ test.describe('AP no Wi-Fi', () => {
   });
 });
 
+test.describe('Modelos de AP (RF-14)', () => {
+  test.beforeEach(async ({page}) => {
+    await abrir(page);
+    await area(page, 'Wi-Fi').click();
+    await escolherAmbiente(page, 'Quarto 101');
+  });
+
+  test('escolher uma referência preenche EIRP e frequência e o AP salvo leva esses valores', async ({page}) => {
+    await page.locator('#ap-map svg polygon:visible').first().click();
+    await page.locator('#ap-model').selectOption({label: 'Referência genérica · 2,4 GHz · EIRP 20 dBm'});
+    await expect(page.locator('#ap-tech')).not.toHaveJSProperty('open', true);
+    await digitar(page, 'ap-name', 'AP-MOD');
+    await page.locator('#ap-save').click();
+    expect(quarto(await exportado(page)).ap).toMatchObject({name: 'AP-MOD', eirp: 20, frequency: 2.437});
+  });
+
+  test('guardar como modelo persiste no aparelho e dá para excluir', async ({page}) => {
+    await page.locator('#ap-tech').evaluate(d => {d.open = true;});
+    await digitar(page, 'ap-name', 'AP meu modelo');
+    await digitar(page, 'ap-frequency', '5,2');
+    await digitar(page, 'ap-eirp', '24,5');
+    await page.locator('#ap-model-save').click();
+    await expect(page.locator('#ap-model option', {hasText: 'AP meu modelo · EIRP 24,5 dBm'})).toHaveCount(1);
+    await page.reload();
+    await abrir(page);
+    await area(page, 'Wi-Fi').click();
+    await expect(page.locator('#ap-model option', {hasText: 'AP meu modelo'})).toHaveCount(1);
+    await page.locator('#ap-model').selectOption({label: 'AP meu modelo · EIRP 24,5 dBm'});
+    await page.locator('#ap-tech').evaluate(d => {d.open = true;});
+    page.once('dialog', d => d.accept());
+    await page.locator('#ap-model-remove').click();
+    await expect(page.locator('#ap-model option', {hasText: 'AP meu modelo'})).toHaveCount(0);
+  });
+
+  test('modelo inválido não é guardado', async ({page}) => {
+    await page.locator('#ap-tech').evaluate(d => {d.open = true;});
+    await digitar(page, 'ap-name', 'AP ruim');
+    await digitar(page, 'ap-eirp', '99');
+    await page.locator('#ap-model-save').click();
+    await expect(page.getByRole('status').filter({hasText: /Confira o nome, a EIRP/})).toBeVisible();
+    await expect(page.locator('#ap-model option', {hasText: 'AP ruim'})).toHaveCount(0);
+  });
+});
+
 test.describe('Capacidade: campos decimais', () => {
   test.beforeEach(async ({page}) => { await abrir(page); await area(page, 'Capacidade').click(); });
 

@@ -16,6 +16,7 @@ import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
 import {stepStatus} from "./steps.js";
 import {createUndo} from "./undo.js";
+import {GENERIC_MODELS, MODELS_KEY, parseModels, upsertModel, removeModel, modelOf} from "./ap-models.js";
 import {completedNames, backupName} from "./backup.js";
 import {mergeRooms, classifyIncoming} from "./import-merge.js";
 import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
@@ -901,6 +902,57 @@ function distanceDrawing(item) {
   '<text x="60" y="101">Origem</text><text x="360" y="101">Destino</text></g>';
  return drawing;
 }
+/** RF-14: modelos de AP (referências genéricas e os guardados neste aparelho). */
+let apModels=[];
+try{apModels=parseModels(localStorage.getItem(MODELS_KEY));}catch{}
+function saveModels(){
+ try{localStorage.setItem(MODELS_KEY,JSON.stringify(apModels));}
+ catch{setStatus('O navegador não guardou o modelo neste aparelho.');}
+}
+const decimal=value=>String(value).replace('.',',');
+function renderModels(selected=''){
+ const select=byId('ap-model');
+ const group=(label,list,prefix)=>{
+  const optgroup=document.createElement('optgroup');optgroup.label=label;
+  list.forEach((m,i)=>optgroup.append(new Option(m.name+' · EIRP '+decimal(m.eirp)+' dBm',prefix+i)));
+  return optgroup;
+ };
+ select.replaceChildren(new Option('Escolher o modelo…',''),group('Referências genéricas',GENERIC_MODELS,'g'),
+  ...(apModels.length?[group('Meus modelos',apModels,'u')]:[]),new Option('Outro (preencher à mão)','other'));
+ select.value=selected;
+ byId('ap-model-remove').disabled=!select.value.startsWith('u');
+}
+const chosenModel=()=>{
+ const value=byId('ap-model').value;
+ return value[0]==='g'?GENERIC_MODELS[Number(value.slice(1))]:value[0]==='u'?apModels[Number(value.slice(1))]:null;
+};
+byId('ap-model').onchange=()=>{
+ const model=chosenModel();
+ if(model){
+  byId('ap-eirp').value=decimal(model.eirp);
+  byId('ap-frequency').value=decimal(model.frequency);
+  if(!byId('ap-name').value.trim())byId('ap-name').value=model.name;
+ }
+ byId('ap-tech').open=!model;
+ byId('ap-model-remove').disabled=!byId('ap-model').value.startsWith('u');
+};
+// Campos obrigatórios dentro de um <details> fechado: abre para o navegador poder focar o que falta.
+byId('ap-form').addEventListener('invalid',()=>{byId('ap-tech').open=true;},true);
+byId('ap-model-save').onclick=()=>{
+ const candidate={name:byId('ap-name').value.trim(),eirp:parseDecimal(byId('ap-eirp').value)??NaN,frequency:parseDecimal(byId('ap-frequency').value)??NaN};
+ const next=upsertModel(apModels,candidate);
+ if(next===apModels){setStatus('Confira o nome, a EIRP e a frequência antes de guardar o modelo.');return;}
+ apModels=next;saveModels();
+ renderModels('u'+apModels.findIndex(m=>m.name.toLowerCase()===candidate.name.toLowerCase()));
+ setStatus('Modelo "'+candidate.name+'" guardado neste aparelho.');
+};
+byId('ap-model-remove').onclick=()=>{
+ const model=chosenModel();
+ if(!model||byId('ap-model').value[0]!=='u'||!confirm('Excluir o modelo "'+model.name+'" deste aparelho? Os APs já salvos não mudam.'))return;
+ apModels=removeModel(apModels,model.name);saveModels();
+ renderModels('');
+ setStatus('Modelo excluído.');
+};
 function loadAP() {
  const ap=current().ap;
  apPosition=ap ? [ap.x,ap.y] : null;
@@ -908,6 +960,10 @@ function loadAP() {
  for(const [id,key,fallback] of [['frequency','frequency',5.18],['eirp','eirp',''],['target','target',-67],['loss','loss',0]]) {
   byId('ap-'+id).value=String(ap?.[key]??fallback).replace('.',',');
  }
+ const known=modelOf(apModels,ap);
+ const generic=known?GENERIC_MODELS.indexOf(known):-1;
+ renderModels(known?(generic>=0?'g'+generic:'u'+apModels.indexOf(known)):ap?'other':'');
+ byId('ap-tech').open=!known;
  renderAP();
 }
 function readAP() {
