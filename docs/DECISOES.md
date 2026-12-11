@@ -204,6 +204,15 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Etapas:** C1 modelo e regras (este PR); C2 Medir; C3 desenho (croqui, planta, 3D); C4 Wi-Fi; C5 demo e fechamento.
 - **Validação do C1:** 13 testes novos em `openings.test.js` (dentro, no limite e fora da tolerância; sobreposição; paredes diferentes; porta do corredor; o que falta medir; limite de quantidade; ida e volta do JSON; todos os demos válidos; importação). Sem tela. Suíte e2e completa passa (261).
 
+## 21. Medir outras portas e aberturas (RF-08, C2)
+
+- **Onde:** no painel **Revisão**, ao fim do ambiente, a seção **Outras portas e aberturas** (opcional): lista com estado, botão **Adicionar outra porta ou abertura**, e um formulário com Parede, Posição, Largura e Altura (mesmas regras de digitação das cotas: vírgula, cm).
+- **Um formulário, não três passos:** o plano falava em uma cota por vez; como a abertura é um conjunto curto de três números e a parede, um formulário só é mais rápido em campo. A dica sob os campos diz de qual canto a posição conta.
+- **Conflito avisa, não impede:** se não cabe ou se sobrepõe, a mensagem explica e diz que pode salvar (fica "Revisar"), igual às cotas. Valor não lido (texto) não salva.
+- **Opcional de verdade:** abertura extra não entra na conta de "9 de 9 cotas", então não deixa o ambiente pendente. Entra no **CSV do checklist** (3 linhas por abertura, só quando existem).
+- **Excluir:** o Desfazer global fica inerte com o diálogo aberto, então a seção tem o seu (aparece após excluir, some ao adicionar ou salvar).
+- **Validação:** 4 testes novos (`openings.js`, CSV), 4 e2e novos (adicionar/editar, valor inválido e sobreposição, excluir e desfazer, CSV); suíte completa 269; navegador a 375 e 1280 px, sem rolagem horizontal.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
