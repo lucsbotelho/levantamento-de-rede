@@ -213,6 +213,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Excluir:** o Desfazer global fica inerte com o diálogo aberto, então a seção tem o seu (aparece após excluir, some ao adicionar ou salvar).
 - **Validação:** 4 testes novos (`openings.js`, CSV), 4 e2e novos (adicionar/editar, valor inválido e sobreposição, excluir e desfazer, CSV); suíte completa 269; navegador a 375 e 1280 px, sem rolagem horizontal.
 
+## 22. Desenho das aberturas extras (RF-08, C3)
+
+- **Onde aparecem:** croqui do Medir (traço verde na parede, como a porta do corredor), pavimento e vista 3D do ambiente (vão real na parede, com verga acima). Cotas escritas (largura/altura em texto) seguem só para a porta do corredor, para não poluir o desenho.
+- **Como:** `roomFrame`/`roomPreviewFrame` devolvem `openings` já em coordenadas da cena; `buildSceneModel` divide cada parede em trecho cheio, vão e verga (`room.doors` junta a porta do corredor e as extras; `doorOutlines` e o 3D usam essa lista). A barreira de cada parede guarda as extras em `extra`, para o Wi-Fi (C4) usar.
+- **Casos de borda:** abertura que passa do fim é cortada no canto; sem a parede medida não há como situá-la e ela não é desenhada; altura limitada ao pé-direito; aberturas sobrepostas (cota marcada para revisar) não geram trecho negativo: vale a primeira.
+- **Nada muda sem aberturas:** o oráculo de cena congelado (`scene-model.test.js`) continua passando sem alteração, e há teste de que lista vazia = sem campo, no croqui e na cena.
+- **Validação:** 8 testes novos (`scene-openings.test.js`), suíte e2e completa (269, incluindo paridade de projeção do 3D), navegador: croqui e 3D com três aberturas.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
