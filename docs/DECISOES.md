@@ -186,6 +186,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Interface:** botão secundário (o DS permite um primário por tela e "Salvar AP" já é o primário; um e2e de DS global pegou o primeiro desenho, que usava primário). Feito pelo `frontend-specialist`.
 - **Validação:** testes unitários, 1 e2e (um toque, salvar com AP dentro do ambiente, seta move a partir do centro), suíte e2e completa (257); navegador a 375 px: antes "Não marcada", depois "Marcada na planta", AP visualmente no centro.
 
+## 19. Perfis prontos de capacidade (RF-16, ciclo B)
+
+- **Decisão:** o formulário de grupo ganha **Perfil de uso (opcional)** com Paciente, Enfermagem, Médico, Administrativo e Visitante. Escolher um perfil preenche pico, internet e intranet (todos editáveis), preenche o nome se estiver vazio, mostra uma frase sobre o perfil e leva o foco à **quantidade de dispositivos**, a única informação que só o técnico sabe. Cada campo numérico tem uma frase de ajuda na língua do local (ligada por `aria-describedby`).
+- **Os números são estimativas, não norma nem medição.** Pico: 30 a 70 %; internet 1 a 3 Mb/s; intranet 0 a 3 Mb/s por aparelho ativo (tabela em `src/capacity-profiles.js`). A tela diz "pontos de partida: ajuste ao setor real". Ajustar os valores com dados de campo é só trocar a tabela.
+- **Lógica pura** em `src/capacity-profiles.js`; 4 testes (cinco perfis pedidos, cada um vira grupo válido, uma frase por campo). Interface pelo `frontend-specialist`.
+- **Fora do escopo:** perfis próprios do usuário; vincular grupo a ambiente (RF-17, P2).
+- **Validação:** testes unitários, 2 e2e (perfil preenche e o grupo salvo leva os valores editados; ajuda ligada a cada campo), suíte e2e completa (261); navegador a 375 px: perfil, foco na quantidade, grade em duas colunas alinhada, formulário limpo depois de adicionar.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

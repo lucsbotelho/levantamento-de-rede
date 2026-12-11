@@ -54,6 +54,7 @@ Detalhes e validações em [DECISOES.md](DECISOES.md).
 | RF-13 botão até o campo faltante | Feito (item 12 de DECISOES.md). Avisos do Pavimento e do modelo 3D com ação direta. |
 | RF-14 modelos de AP | **Parcial** (item 17 de DECISOES.md). Seletor com referências genéricas e modelos próprios; **sem modelos de fabricante** (ver decisão). |
 | RF-15 sugerir posição do AP | Feito (item 18 de DECISOES.md). Botão "Sugerir posição (centro)"; o AP é do ambiente, então não há centro de corredor. |
+| RF-16 perfis de capacidade | Feito (item 19 de DECISOES.md). Cinco perfis com valores iniciais **estimados** e uma frase por campo. |
 | RF-21 auto-backup | **Parcial** (item 16 de DECISOES.md). Baixa um JSON datado ao concluir cada ambiente, opcional. Falta salvar em pasta escolhida (File System Access API). |
 | RF-19 importar sem duplicar | Feito (PR #1 e item 15 de DECISOES.md). Mesmo nome com medidas diferentes: mesclar, substituir ou ignorar. |
 | RF-20 novo projeto | Feito (PR #1). |
