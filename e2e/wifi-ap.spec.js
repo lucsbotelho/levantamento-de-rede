@@ -166,6 +166,32 @@ test.describe('Modelos de AP (RF-14)', () => {
   });
 });
 
+test.describe('Sugerir posição do AP (RF-15)', () => {
+  test.beforeEach(async ({page}) => {
+    await abrir(page);
+    await area(page, 'Wi-Fi').click();
+    await escolherAmbiente(page, 'Quarto 101');
+  });
+
+  test('um toque coloca o AP no centro, dá para salvar e ajustar depois', async ({page}) => {
+    await expect(page.locator('#ap-pos')).toContainText('Não marcada');
+    await page.locator('#ap-suggest').click();
+    await expect(page.locator('#ap-pos')).toHaveText('Marcada na planta');
+    await expect(page.getByRole('status').filter({hasText: 'AP no centro do ambiente'})).toBeVisible();
+    await digitar(page, 'ap-name', 'AP-CENTRO');
+    await page.locator('#ap-model').selectOption({label: 'Referência genérica · 5 GHz · EIRP 23 dBm'});
+    await page.locator('#ap-save').click();
+    const ap = quarto(await exportado(page)).ap;
+    expect(ap.x).toBeGreaterThan(0.1); expect(ap.x).toBeLessThan(0.9);
+    expect(ap.y).toBeGreaterThan(0.1); expect(ap.y).toBeLessThan(0.9);
+    // ajuste manual continua valendo: uma seta move o AP a partir do centro sugerido
+    await page.locator('#ap-map svg').focus();
+    await page.keyboard.press('ArrowRight');
+    await page.locator('#ap-save').click();
+    expect(quarto(await exportado(page)).ap.x).toBeGreaterThan(ap.x);
+  });
+});
+
 test.describe('Capacidade: campos decimais', () => {
   test.beforeEach(async ({page}) => { await abrir(page); await area(page, 'Capacidade').click(); });
 

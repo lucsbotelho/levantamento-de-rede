@@ -1,9 +1,30 @@
 // Cálculos de Wi-Fi: alcance teórico do AP, camada de calor e orçamento de enlace entre um AP e um ponto.
 import {validAP} from "./project.ts";
-import {cross} from "./geometry.js";
+import {cross,containsPoint} from "./geometry.js";
 
 export function radiusFor(ap,margin=0) {
  return 10**((ap.eirp-ap.loss-ap.target-margin-32.45-20*Math.log10(ap.frequency*1000))/20)*1000;
+}
+/**
+ * RF-15: ponto sugerido para o AP, dentro do polígono (coordenadas da planta). Prefere a média dos vértices
+ * (igual à primeira seta do teclado); se cair fora (ambiente côncavo), tenta o centroide de área e depois
+ * o meio das diagonais. Sem ponto interno (degenerado), devolve null.
+ */
+export function apCenter(plot){
+ if(!Array.isArray(plot)||plot.length<3)return null;
+ const mean=plot.reduce((m,p)=>[m[0]+p[0]/plot.length,m[1]+p[1]/plot.length],[0,0]);
+ let area=0,cx=0,cy=0;
+ plot.forEach(([ax,ay],i)=>{
+  const [bx,by]=plot[(i+1)%plot.length],k=ax*by-bx*ay;
+  area+=k;cx+=(ax+bx)*k;cy+=(ay+by)*k;
+ });
+ const candidates=[mean];
+ if(Math.abs(area)>1e-9)candidates.push([cx/(3*area),cy/(3*area)]);
+ for(let i=0;i<plot.length/2;i++){
+  const a=plot[i],b=plot[(i+2)%plot.length];
+  candidates.push([(a[0]+b[0])/2,(a[1]+b[1])/2]);
+ }
+ return candidates.find(p=>containsPoint(plot,p))??null;
 }
 export function apInRoom(corners,ap){
  if(!ap)return null;
