@@ -194,6 +194,16 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Fora do escopo:** perfis próprios do usuário; vincular grupo a ambiente (RF-17, P2).
 - **Validação:** testes unitários, 2 e2e (perfil preenche e o grupo salvo leva os valores editados; ajuda ligada a cada campo), suíte e2e completa (261); navegador a 375 px: perfil, foco na quantidade, grade em duas colunas alinhada, formulário limpo depois de adicionar.
 
+## 20. Várias portas e aberturas por ambiente: modelo aditivo (RF-08, ciclo C)
+
+- **Decisão:** a porta do corredor continua nas três cotas de sempre (`offset`, `door`, `doorHeight`, parede A–B, é ela que encaixa o ambiente no corredor). As **outras** portas e aberturas ficam num campo opcional novo, `room.openings`: `{wall: 'ab'|'bc'|'cd'|'da', offset, width, height}`, cada cota no mesmo formato das demais (`{metres, method}`, mesma tolerância de 2 cm).
+- **Por que aditivo e não formato v2:** a migração só se justifica quando um dado antigo não cabe no modelo novo; aqui cabe. Ambiente sem `openings` desenha, calcula e exporta exatamente como antes, **`version` segue 1** e os demos abrem sem migrar. Evita tocar 13 arquivos de lógica e todos os testes de porta no meio da entrega. **RNF-06 fica parcial de propósito**; reavaliar se um dado futuro não couber.
+- **Regras** (`openingError`, em `project.ts`): cabe no comprimento da parede (com tolerância); altura até o pé-direito (com tolerância); **não se sobrepõe** a outra abertura da mesma parede, **inclusive à porta do corredor** na A–B (bordas coladas ou invasão até a tolerância não contam); o que ainda não foi medido (parede, pé-direito) não gera erro. Mensagens em linguagem simples, com o máximo possível. Até `MAX_OPENINGS` (20) por ambiente, validado ao importar.
+- **Importar:** `openings` entra na identidade do ambiente (`import-merge.js`): ambiente com aberturas diferentes não é tratado como "igual" em silêncio; lista vazia equivale a ausente.
+- **Fora do escopo do ciclo C:** janelas (sinal diferente, não vou fingir que atenuam como porta); escolher qual abertura liga ao corredor (exigiria girar o ambiente no pavimento); ligar dois ambientes por uma porta; ambientes não quadriláteros (RF-09).
+- **Etapas:** C1 modelo e regras (este PR); C2 Medir; C3 desenho (croqui, planta, 3D); C4 Wi-Fi; C5 demo e fechamento.
+- **Validação do C1:** 13 testes novos em `openings.test.js` (dentro, no limite e fora da tolerância; sobreposição; paredes diferentes; porta do corredor; o que falta medir; limite de quantidade; ida e volta do JSON; todos os demos válidos; importação). Sem tela. Suíte e2e completa passa (261).
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

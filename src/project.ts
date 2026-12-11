@@ -13,6 +13,15 @@ export const steps = [
 export const featureNames={corredor:'Corredor',parede:'Parede',espaco:'Espaço aberto',porta:'Porta de outro ambiente'};
 
 export type MeasurementKey = typeof steps[number][0];
+
+/** RF-08: paredes que podem ter outras aberturas, na ordem do contorno A→B→C→D. */
+export const openingWalls = [['ab','Parede A → B'],['bc','Parede B → C'],['cd','Parede C → D'],['da','Parede D → A']] as const;
+export type OpeningWall = typeof openingWalls[number][0];
+type Metre = {metres: number; method: 'trena'};
+/** Outra porta ou abertura (além da porta do corredor, que segue nas cotas `offset`, `door` e `doorHeight`). */
+export interface Opening { wall: OpeningWall; offset: Metre; width: Metre; height: Metre }
+/** Limite de aberturas extras por ambiente (protege o JSON importado). */
+export const MAX_OPENINGS = 20;
 export type Measurements = Partial<Record<MeasurementKey, {metres: number; method: 'trena'} | null>>;
 /**
  * Um ambiente encaixado no corredor.
@@ -32,7 +41,7 @@ export interface Corridor { name?: string; width: number | null; height: number 
 
 export interface SurveyProject {
  version: 1;
- rooms: Array<{name: string; measurements: Measurements; notes?: string; ap?: unknown}>;
+ rooms: Array<{name: string; measurements: Measurements; openings?: Opening[]; notes?: string; ap?: unknown}>;
  distances?: unknown[];
  /** Tolerância das cotas de encaixe (porta na parede, porta no pé-direito), em metros. Padrão: `DEFAULT_TOLERANCE`. */
  tolerance?: number;
@@ -66,6 +75,7 @@ export function valid(project: any): project is SurveyProject {
   project.distances.every((item: unknown)=>validDistance(item,project.rooms.length))) &&
  project.rooms.every((room: any) => (room?.ap===undefined || validAP(room.ap)) && typeof room?.name === 'string' && room.name.trim() &&
  (room.notes===undefined || typeof room.notes==='string' && room.notes.length<=1000) &&
+ (room.openings===undefined || Array.isArray(room.openings) && room.openings.length<=MAX_OPENINGS && room.openings.every(validOpening)) &&
  steps.every(([key]) => {
   const m = room.measurements?.[key];
   return m === null || m === undefined ||
@@ -169,6 +179,41 @@ export function measurementError(m: Measurements, key: MeasurementKey, tolerance
     'O forro deve ter pelo menos '+format(top)+' para comportar a altura da porta.';
   }
  }
+ return '';
+}
+
+/** Forma de uma abertura extra: parede conhecida e três cotas em metros (posição ≥ 0; largura e altura > 0). */
+export function validOpening(opening: any) {
+ const metre=(value: any,min: number,strict: boolean)=>Boolean(value)&&Number.isFinite(value.metres)&&value.metres<=1000&&
+  (strict?value.metres>min:value.metres>=min)&&value.method==='trena';
+ return Boolean(opening)&&openingWalls.some(([key])=>key===opening.wall)&&
+  metre(opening.offset,0,false)&&metre(opening.width,0,true)&&metre(opening.height,0,true);
+}
+
+/**
+ * Por que uma abertura extra não cabe, em linguagem simples; vazio se está compatível.
+ * Mesmas regras da porta do corredor: cabe na parede e no pé-direito (com a tolerância) e não pode
+ * se sobrepor a outra abertura da mesma parede, inclusive a porta do corredor (parede A–B).
+ * O que ainda não foi medido (parede, pé-direito) não gera erro.
+ */
+export function openingError(m: Measurements, openings: Opening[], index: number, tolerance = DEFAULT_TOLERANCE) {
+ const item=openings[index];
+ if(!validOpening(item))return 'Abertura incompleta: informe a parede, a posição, a largura e a altura.';
+ const format=(value: number)=>Number(value.toFixed(8)).toLocaleString('pt-BR',{maximumFractionDigits:8})+' m';
+ const label=openingWalls.find(([key])=>key===item.wall)![1];
+ const start=item.offset.metres,end=start+item.width.metres;
+ const wall=m[item.wall]?.metres;
+ if(wall!==undefined&&end>wall+tolerance+1e-9)
+  return 'A abertura passa do fim da '+label+' ('+format(wall)+'). O máximo para a largura aqui é '+format(Math.max(0,wall-start))+'.';
+ const ceiling=m.height?.metres;
+ if(ceiling!==undefined&&item.height.metres>ceiling+tolerance+1e-9)
+  return 'A altura da abertura deve ser de até '+format(ceiling)+' (o pé-direito).';
+ const others: [number,number,string][]=openings.flatMap((other,i)=>i!==index&&validOpening(other)&&other.wall===item.wall?
+  [[other.offset.metres,other.offset.metres+other.width.metres,'outra abertura']] as [number,number,string][]:[]);
+ const door=m.offset&&m.door;
+ if(item.wall==='ab'&&door)others.push([m.offset!.metres,m.offset!.metres+m.door!.metres,'a porta do corredor']);
+ for(const [from,to,name] of others)
+  if(start<to-tolerance-1e-9&&from<end-tolerance-1e-9)return 'A abertura se sobrepõe a '+name+' na '+label+'.';
  return '';
 }
 

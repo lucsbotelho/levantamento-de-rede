@@ -1,6 +1,6 @@
 /** RF-19: junta os ambientes de um arquivo importado ao projeto, sem mutar nada. */
 
-const roomKey = r => JSON.stringify([r.name, r.measurements, r.notes, r.ap]);
+const roomKey = r => JSON.stringify([r.name, r.measurements, r.openings?.length ? r.openings : null, r.notes, r.ap]);
 const nameKey = r => String(r.name).trim().toLowerCase();
 
 /** Ambientes do arquivo: iguais (já no projeto), conflitantes (mesmo nome, dados diferentes) ou novos. */
