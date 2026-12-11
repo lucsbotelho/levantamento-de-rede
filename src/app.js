@@ -15,6 +15,7 @@ import {nextAction} from "./home.js";
 import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
 import {stepStatus} from "./steps.js";
+import {createUndo} from "./undo.js";
 import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
 import {createPrancheta, cotaRows, cotaSummary, cotasHtml, progressHtml, legendHtml, formatMetres} from "./prancheta.js";
 'use strict';
@@ -84,7 +85,26 @@ function setRoomMore(open){roomMore.setAttribute('aria-expanded',String(open));r
 roomMore.onclick=()=>setRoomMore(roomMore.getAttribute('aria-expanded')!=='true');
 roomMoreMenu.addEventListener('click',event=>{if(event.target.closest('button'))setRoomMore(false);});
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&roomMoreMenu.classList.contains('is-open')){setRoomMore(false);roomMore.focus();}});
+const undo=createUndo();
+function hideUndo(){byId('undo-button').hidden=true;}
+/** Guarda o estado de antes da exclusão; chame depois de persist(), que descarta qualquer ponto anterior. */
+function offerUndo(before,message){
+ undo.offer(before,hideUndo);
+ byId('undo-button').hidden=false;
+ setStatus(message+' Você pode desfazer por alguns segundos.');
+}
+function undoPoint(){return {project:structuredClone(project),selected,exampleRoom,corridorIndex};}
+byId('undo-button').onclick=()=>{
+ const before=undo.take();hideUndo();
+ if(!before)return;
+ project=before.project;selected=before.selected;exampleRoom=before.exampleRoom;corridorIndex=before.corridorIndex;
+ guidedCursor=null;linkPoint=null;
+ step=current().measurements.ab?steps.length:0;
+ render();persist();
+ setStatus('Exclusão desfeita.');
+};
 function persist() {
+ undo.clear();hideUndo();
  renderSteps();
  try {
   localStorage.setItem(storageKey, JSON.stringify(stored()));
@@ -664,14 +684,16 @@ byId('room-details').onsubmit=event=>{
 byId('room').onchange=()=>{selected=Number(byId('room').value);step=current().measurements.ab ? steps.length : 0;render();};
 byId('new-project').onclick=()=>{
  if(!confirm('Começar um projeto novo? O atual será apagado deste navegador. Exporte antes para guardá-lo.'))return;
+ const before=undoPoint();
  project={version:1,rooms:[newRoom('Ambiente 1')]};
  selected=step=0;
  guidedCursor=reviewEdit=exampleRoom=apPosition=linkPoint=null;
  render();persist();
- setStatus('Projeto novo criado.');
+ offerUndo(before,'Projeto novo criado.');
 };
 byId('delete-room').onclick=()=>{
- if(!confirm('Excluir "'+roomLabel(selected)+'" e as ligações dele? Não dá para desfazer.'))return;
+ if(!confirm('Excluir "'+roomLabel(selected)+'" e as ligações dele?'))return;
+ const before=undoPoint();
  const i=selected,shift=n=>n>i?n-1:n;
  if(project.rooms.length===1)project={version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity,tolerance:project.tolerance};
  else{
@@ -681,13 +703,14 @@ byId('delete-room').onclick=()=>{
  guidedCursor=null;
  step=current().measurements.ab?steps.length:0;
  render();persist();
- setStatus('Ambiente excluído.');
+ offerUndo(before,'Ambiente excluído.');
 };
 byId('ap-remove').onclick=()=>{
  if(!current().ap||!confirm('Remover o AP deste ambiente?'))return;
+ const before=undoPoint();
  delete current().ap;
  render();persist();
- setStatus('AP removido.');
+ offerUndo(before,'AP removido.');
 };
 byId('save').onclick=()=>download('Rede-projeto.json',serializeProject(stored()),'application/json');
 byId('open').onclick=()=>byId('file').click();
@@ -1074,9 +1097,10 @@ function renderDistances() {
   const position=button('Encaixar no corredor',()=>openDistanceLayout(item));
   const remove=button('Excluir',()=>{
    if(!confirm('Excluir a ligação '+title.textContent+'?'))return;
+   const before=undoPoint();
    project.distances.splice(index,1);
    clearDistanceForm();persist();
-   setStatus('Ligação excluída.');
+   offerUndo(before,'Ligação excluída.');
   },'ds-btn ds-btn--quiet ds-btn--err');
   const actions=document.createElement('div');
   actions.className='distance-card__actions';
@@ -1255,11 +1279,12 @@ byId('corridor-new').onclick=()=>{
 byId('corridor-delete').onclick=()=>{
  const corridor=currentCorridor();
  if(!corridor||!confirm('Excluir "'+(corridor.name??'este corredor')+'"? Os ambientes continuam no projeto, só saem do corredor.'))return;
+ const before=undoPoint();
  project.corridors.splice(corridorIndex,1);
  if(!project.corridors.length)delete project.corridors;
  linkPoint=null;
  loadLayout();persist();
- setStatus('Corredor excluído.');
+ offerUndo(before,'Corredor excluído.');
 };
 byId('corridor-name').oninput=()=>{
  const name=byId('corridor-name').value.trim(),corridor=ensureCorridor();
@@ -1776,7 +1801,7 @@ function renderCapacity(){
   const card=node('li',undefined,'cp-group'),name=node('div',undefined,'cp-group__name');
   const remove=node('button','Remover','ds-btn ds-btn--quiet ds-btn--err');remove.type='button';
   remove.setAttribute('aria-label','Remover '+item.name);
-  remove.onclick=()=>{if(!confirm('Remover o grupo "'+item.name+'"? Não dá para desfazer.'))return;rows.splice(index,1);renderCapacity();persist();};
+  remove.onclick=()=>{if(!confirm('Remover o grupo "'+item.name+'"?'))return;const before=undoPoint();rows.splice(index,1);renderCapacity();persist();offerUndo(before,'Grupo removido.');};
   name.append(node('h4',item.name,'ds-row__title'),node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
   card.append(name,cell('Internet',wan,''),cell('Intranet',lan,'is-neutral'),remove);list.append(card);
  });
