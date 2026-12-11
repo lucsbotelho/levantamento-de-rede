@@ -331,4 +331,17 @@
 <button type="button" class="ds-tab" data-area="capacity"><span class="step-name">Capacidade</span><span class="step-state"><span class="step-word"></span><span class="step-detail"></span></span></button>
 </nav>
 </dialog>
+<dialog id="import-dialog" class="ds-dialog imp-dialog" aria-labelledby="import-title">
+<div class="ds-dialog__head"><h2 id="import-title">Esses ambientes já existem</h2></div>
+<div class="ds-dialog__body">
+<p id="import-summary"></p>
+<div class="imp-opts">
+<button type="button" class="ds-btn ds-btn--primary imp-opt" data-import-mode="merge" autofocus><span class="imp-opt__t">Manter os dois</span><span class="imp-opt__d">O do arquivo entra com o nome "… (importado)".</span></button>
+<button type="button" class="ds-btn ds-btn--danger imp-opt" data-import-mode="replace"><span class="imp-opt__t">Substituir pelos do arquivo</span><span class="imp-opt__d">Troca as medidas, na mesma posição. Ligações e corredores seguem valendo.</span></button>
+<button type="button" class="ds-btn imp-opt" data-import-mode="ignore"><span class="imp-opt__t">Manter os que estão aqui</span><span class="imp-opt__d">Acrescenta só o que é novo.</span></button>
+<button type="button" class="ds-btn ds-btn--quiet imp-opt" data-import-mode="cancel"><span class="imp-opt__t">Cancelar</span><span class="imp-opt__d">Nada é alterado.</span></button>
+</div>
+<p class="ds-hint">Depois de importar, dá para desfazer por 10 segundos.</p>
+</div>
+</dialog>
 <script type="module" src="/src/app.js"></script></html>
