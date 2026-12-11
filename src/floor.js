@@ -1,8 +1,24 @@
 // Pavimento: posiciona um ambiente no corredor (`roomFrame`) e monta a cena 3D (`floorScene`).
-import {geometry} from "./project.ts";
+import {geometry, validOpening, openingWalls} from "./project.ts";
 import {apInRoom} from "./wifi.js";
 import {buildSceneModel,facePolygons,doorOutlines} from "./scene/model.js";
 
+/**
+ * RF-08: outras aberturas já em coordenadas da cena. `points` são os 4 cantos (A,B,C,D) no mesmo referencial do quadro;
+ * a posição vem do canto inicial da parede, na escala da cota medida (sem parede medida, não há como situar a abertura).
+ * Só aberturas válidas e dentro da parede (largura cortada no canto) entram; as que não cabem somem do desenho.
+ */
+export function openingSegments(points,m,openings,height){
+ return (openings??[]).flatMap(item=>{
+  if(!validOpening(item))return [];
+  const wall=openingWalls.findIndex(([key])=>key===item.wall),length=m[item.wall]?.metres;
+  if(!length)return [];
+  const from=Math.min(1,item.offset.metres/length),to=Math.min(1,(item.offset.metres+item.width.metres)/length);
+  if(to-from<=1e-9)return [];
+  const [p,q]=[points[wall],points[(wall+1)%4]],at=t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+  return [{wall,start:at(from),end:at(to),top:Math.min(height,item.height.metres)}];
+ });
+}
 export function roomFrame(room,side,centre,face){
  const corners=geometry(room.measurements);
  const m=room.measurements;
@@ -21,7 +37,8 @@ export function roomFrame(room,side,centre,face){
  const door=[offset,offset+width].map(d=>place([a[0]+ux*d,a[1]+uy*d]));
  const ap=room.ap, local=apInRoom(corners,ap);
  const apPoint=local?place(local):null;
- return {points:corners.map(place),door,height,top,apPoint,ap,apName:ap?.name,name:room.name,measurements:m};
+ const points=corners.map(place);
+ return {points,door,height,top,apPoint,ap,apName:ap?.name,name:room.name,measurements:m,openings:openingSegments(points,m,room.openings,height)};
 }
 /** Cena do pavimento no formato do renderizador SVG: faces com cor pastel como chave, derivadas de `buildSceneModel`. */
 export function floorScene(frames,item){
@@ -36,7 +53,7 @@ export function floorScene(frames,item){
  * Ambiente isolado, para o 3D do Medir: mesma geometria de `roomFrame`, mas a porta é opcional (o levantamento pode estar no meio)
  * e o ambiente fica na origem, sem corredor. `null` enquanto faltarem paredes, diagonal ou altura do forro.
  */
-export function roomPreviewFrame(measurements,name,ap){
+export function roomPreviewFrame(measurements,name,ap,openings){
  const corners=geometry(measurements);
  const height=measurements.height?.metres;
  if(!corners||!height)return null;
@@ -45,7 +62,7 @@ export function roomPreviewFrame(measurements,name,ap){
  const doorReady=offset!==undefined&&width!==undefined&&top!==undefined&&offset+width<=length+1e-9&&top<=height+1e-9;
  const along=d=>a.map((v,i)=>v+(b[i]-v)*Math.min(length,d)/length);
  const local=apInRoom(corners,ap);
- return {points:corners,door:doorReady?[along(offset),along(offset+width)]:null,height,top:doorReady?top:null,apPoint:local,ap,apName:ap?.name,name,measurements:m,side:-1,entry:null};
+ return {points:corners,door:doorReady?[along(offset),along(offset+width)]:null,height,top:doorReady?top:null,apPoint:local,ap,apName:ap?.name,name,measurements:m,side:-1,entry:null,openings:openingSegments(corners,m,openings,height)};
 }
 
 /** Faixa que o ambiente ocupa ao longo do corredor, em metros: `[mínimo, máximo]`. `null` se ele ainda não pode ser desenhado. */
