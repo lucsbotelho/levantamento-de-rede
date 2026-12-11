@@ -132,6 +132,36 @@ test.describe('navegação', () => {
   });
 });
 
+test.describe('backup automático (RF-21)', () => {
+  async function medirPosto(page) {
+    await page.getByLabel('Nome do primeiro ambiente').fill('Posto');
+    await page.getByRole('button', {name: 'Iniciar medições'}).click();
+    await medirTudo(page, ['4', '3', '4', '3', '5', '0,5', '0,9', '2,7']);
+  }
+
+  test('ligado, baixa um JSON datado ao concluir o ambiente, uma única vez', async ({page}) => {
+    await page.locator('#home-checklist').evaluate(d => {d.open = true;});
+    await page.getByText('Baixar um backup ao concluir cada ambiente').click();
+    await expect(page.getByLabel('Baixar um backup ao concluir cada ambiente')).toBeChecked();
+    await medirPosto(page);
+    const download = page.waitForEvent('download');
+    await medirTudo(page, ['2,1']);
+    const arquivo = await download;
+    expect(arquivo.suggestedFilename()).toMatch(/^Rede-projeto-\d{4}-\d{2}-\d{2}-\d{4}\.json$/);
+    const projeto = JSON.parse(fs.readFileSync(await arquivo.path(), 'utf8'));
+    expect(projeto.rooms[0].name).toBe('Posto');
+  });
+
+  test('desligado (padrão), concluir o ambiente não baixa nada', async ({page}) => {
+    let baixou = false;
+    page.on('download', () => {baixou = true;});
+    await medirPosto(page);
+    await medirTudo(page, ['2,1']);
+    await expect(page.getByRole('button', {name: 'Medir o próximo ambiente'})).toBeVisible();
+    expect(baixou).toBe(false);
+  });
+});
+
 test('continuidade entre ambientes na medição guiada', async ({page}) => {
   await page.getByLabel('Nome do primeiro ambiente').fill('Posto');
   await page.getByRole('button', {name: 'Iniciar medições'}).click();

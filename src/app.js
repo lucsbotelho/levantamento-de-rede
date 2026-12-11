@@ -16,6 +16,7 @@ import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
 import {stepStatus} from "./steps.js";
 import {createUndo} from "./undo.js";
+import {completedNames, backupName} from "./backup.js";
 import {mergeRooms, classifyIncoming} from "./import-merge.js";
 import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
 import {createPrancheta, cotaRows, cotaSummary, cotasHtml, progressHtml, legendHtml, formatMetres} from "./prancheta.js";
@@ -101,9 +102,25 @@ byId('undo-button').onclick=()=>{
  project=before.project;selected=before.selected;exampleRoom=before.exampleRoom;corridorIndex=before.corridorIndex;
  guidedCursor=null;linkPoint=null;
  step=current().measurements.ab?steps.length:0;
- render();persist();
+ render();syncBackup();persist();
  setStatus('Exclusão desfeita.');
 };
+/** RF-21: baixa um JSON datado quando um ambiente fica completo (opcional, preferência deste aparelho). */
+const backupKey=storageKey+'-backup';
+let autoBackup=false;
+try{autoBackup=localStorage.getItem(backupKey)==='1';}catch{}
+let doneBefore=new Set(completedNames(stored()));
+/** Importar, desfazer ou projeto novo mudam os completos sem o técnico ter concluído nada: não baixam backup. */
+function syncBackup(){doneBefore=new Set(completedNames(stored()));}
+const backupBox=byId('auto-backup');
+if(backupBox){
+ backupBox.checked=autoBackup;
+ backupBox.onchange=()=>{
+  autoBackup=backupBox.checked;
+  try{localStorage.setItem(backupKey,autoBackup?'1':'0');}catch{}
+  setStatus(autoBackup?'Backup automático ligado: um arquivo será baixado a cada ambiente concluído.':'Backup automático desligado.');
+ };
+}
 function persist() {
  undo.clear();hideUndo();
  renderSteps();
@@ -112,6 +129,14 @@ function persist() {
   if(guidedCursor)localStorage.setItem(guidedKey,JSON.stringify(guidedCursor));
   else localStorage.removeItem(guidedKey);
   if(guidedActive())byId('guided-storage-error').textContent='';
+  const done=completedNames(stored());
+  const fresh=done.filter(name=>!doneBefore.has(name));
+  doneBefore=new Set(done);
+  if(autoBackup&&fresh.length){
+   const name=backupName();
+   download(name,serializeProject(stored()),'application/json');
+   setStatus('Backup baixado: '+name+'.');
+  }
  }
  catch {
   const message='O navegador não salvou a sessão. Exporte o projeto para guardar as medidas.';
@@ -689,7 +714,7 @@ byId('new-project').onclick=()=>{
  project={version:1,rooms:[newRoom('Ambiente 1')]};
  selected=step=0;
  guidedCursor=reviewEdit=exampleRoom=apPosition=linkPoint=null;
- render();persist();
+ render();syncBackup();persist();
  offerUndo(before,'Projeto novo criado.');
 };
 byId('delete-room').onclick=()=>{
@@ -776,7 +801,7 @@ byId('file').onchange=async()=>{
   if(merged.replaced)parts.push(merged.replaced+' substituído(s)');
   if(merged.kept)parts.push(merged.kept+' mantido(s) como estavam');
   if(fresh.length)parts.push(fresh.length+' corredor(es) importado(s)');
-  persist();
+  syncBackup();persist();
   const message=(parts.length?parts.join(', ')+'.':'Nada novo: esses ambientes já estavam no projeto.')+(keptLayout?' Os corredores já existentes foram mantidos.':'');
   if(parts.length)offerUndo(before,message);else setStatus(message);
  } catch {setStatus('Arquivo inválido ou versão incompatível.');}
