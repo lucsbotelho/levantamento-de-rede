@@ -158,6 +158,17 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Validação:** 7 testes de `import-merge.test.js`; 3 e2e (manter, substituir com desfazer, cancelar); no navegador a 375 px e 1280 px, as quatro escolhas e o cancelamento. A mensagem de sucesso mudou ("N ambiente(s) acrescentado(s)…") e o e2e antigo foi atualizado.
 - **Fora do escopo:** escolher caso a caso; comparar corredores e ligações em conflito.
 
+## 16. Backup automático ao concluir cada ambiente (RF-21, ciclo A)
+
+- **Decisão:** opção **Baixar um backup ao concluir cada ambiente**, **desligada por padrão**, no Checklist do Início (ao lado da tolerância, que também é configuração do projeto). Ligada, cada ambiente que passa a ter as 9 cotas registradas baixa `Rede-projeto-AAAA-MM-DD-HHMM.json` (hora local), com o projeto inteiro, e a mensagem diz o nome do arquivo. É preferência **deste aparelho** (chave própria no `localStorage`), não faz parte do JSON do projeto.
+- **Quando dispara:** só quando um ambiente **fica** completo (completo = nenhuma cota pendente; a revisão continua sendo do Checklist). Editar um ambiente já completo não baixa de novo. Importar, desfazer e "Novo projeto" **não** disparam (`syncBackup`): não foi o técnico quem concluiu nada.
+- **Lógica pura** em `src/backup.js` (`completedNames`, `newlyCompleted`, `backupName`), 4 testes.
+- **Por que no Checklist e não no menu Projeto:** o controle foi feito primeiro no menu; em ≥ 1280 px o menu fica na barra superior e o controle a fez crescer (o e2e de forma da barra pegou). Configuração fica junto da tolerância.
+- **Aviso de falha ao salvar:** já existia (`persist()` mostra "O navegador não salvou a sessão" e fica visível); não foi alterado.
+- **Pendente do RF-21:** salvar numa **pasta escolhida** (File System Access API). Não existe em Chrome Android, que é o aparelho de campo, e exige permissão a cada sessão; o download datado cobre o caso do celular. Fica como evolução.
+- **Validação:** 4 testes unitários, 2 e2e (ligado baixa uma única vez com nome datado e conteúdo certo; desligado não baixa); no navegador a 375 px: marcar, preferência persiste ao recarregar, concluir o ambiente baixa um arquivo, importar ambiente completo não baixa. Suíte e2e completa passa (249).
+- **Cuidado de verificação:** o Playwright serve o `dist/`; depois de mudar o HTML é preciso `npm run build` antes de rodar os e2e (uma falha aparente de barra superior era dist velho).
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
