@@ -87,6 +87,26 @@ html.wk-open { overflow: hidden; }
 .wk .wk-passage .ds-msg:empty { display: none; }
 .wk .wk-passage__actions { display: grid; gap: var(--sp-2); }
 .wk .wk-passage__actions .ds-btn { width: 100%; }
+/* Outras portas e aberturas (RF-08): seção do painel de revisão */
+.wk .wk-openings { container-type: inline-size; display: grid; gap: var(--sp-3); margin-top: var(--sp-5); padding-top: var(--sp-4); border-top: 1px solid var(--line); }
+.wk .wk-openings h3 { margin: 0; font-size: var(--fs-lg); font-weight: var(--fw-strong); color: var(--ink); }
+.wk .wk-openings p { margin: 0; }
+.wk .wk-openings .ds-list__item { align-items: start; }
+.wk .wk-openings .ds-list__item > span { min-width: 0; overflow-wrap: anywhere; }
+.wk .wk-openings .ds-list__val { font-size: var(--fs-sm); color: var(--ink-3); text-align: right; }
+.wk .wk-openings > .ds-btn { justify-self: start; }
+.wk .wk-opening-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--sp-3); }
+.wk .wk-opening-form > * { grid-column: 1 / -1; min-width: 0; margin: 0; }
+.wk .wk-opening-form__actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.wk .wk-opening-form__actions .ds-btn { flex: 1 1 auto; min-height: var(--control-h-touch); }
+@container (min-width: 320px) {
+  .wk .wk-opening-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wk .wk-opening-form > label:nth-of-type(n+2) { grid-column: auto; }
+}
+@container (max-width: 480px) {
+  .wk .wk-openings .ds-list__item { grid-template-columns: auto minmax(0, 1fr); }
+  .wk .wk-openings .ds-list__val { grid-column: 2; text-align: left; }
+}
 .wk .tape-guide svg { display: block; width: 100%; height: 100px; }
 .tape-stroke { stroke-dasharray: 1; stroke-dashoffset: 0; animation: extend-tape 1s ease-out both; }
 @keyframes extend-tape { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, coordinateInRange, parseDecimal, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget, waveRings,apCenter} from "./wifi.js";
 import {roomFrame, roomPreviewFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -8,6 +8,7 @@ import {createView3D, wantedRenderer} from "./view3d.js";
 import {bindView3DControls, bindRoomControls} from "./view3d-controls.js";
 import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
+import {openingRows, buildOpening, canAddOpening} from "./openings.js";
 import {capacityKey} from "./capacity.js";
 import {PROFILES, FIELD_HELP, profileById} from "./capacity-profiles.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
@@ -398,6 +399,94 @@ function fitWorkspace(){
 window.visualViewport?.addEventListener('resize',fitWorkspace);
 window.visualViewport?.addEventListener('scroll',fitWorkspace);
 let opener=null;
+/** RF-08: formulário das outras portas e aberturas. null = fechado; {index} = nova (null) ou existente. */
+let openingEdit=null;
+/** O Desfazer global fica fora do diálogo (inerte); aqui o desfazer da exclusão é da própria seção. */
+let removedOpening=null;
+function openingsSection(){
+ const room=current(),rows=openingRows(room,toleranceOf(project));
+ const box=document.createElement('section');
+ box.className='wk-openings';box.setAttribute('aria-labelledby','openings-title');
+ box.innerHTML='<h3 id="openings-title">Outras portas e aberturas</h3><p class="ds-hint">A porta do corredor é a das cotas acima. As demais, em qualquer parede, entram aqui. É opcional.</p><ul id="openings-list" class="ds-list"></ul>';
+ const fmt=value=>value.toLocaleString('pt-BR')+' m';
+ for(const row of rows){
+  const button=document.createElement('button'),mark=document.createElement('span'),name=document.createElement('span'),value=document.createElement('span');
+  mark.className='ds-list__mark';mark.textContent=row.issue?'!':'\u2713';mark.dataset.state=row.issue?'warn':'ok';mark.setAttribute('aria-hidden','true');
+  name.textContent=row.label;
+  value.className='ds-list__val';
+  value.textContent='posição '+fmt(row.opening.offset.metres)+' · largura '+fmt(row.opening.width.metres)+' · altura '+fmt(row.opening.height.metres)+(row.issue?' · revisar':'');
+  button.type='button';button.className='ds-list__item';button.id='opening-edit-'+row.index;
+  if(row.issue)button.title=row.issue;
+  button.append(mark,name,value);
+  button.onclick=()=>{openingEdit={index:row.index};render();byId('opening-wall').focus();};
+  const line=document.createElement('li');line.append(button);box.querySelector('#openings-list').append(line);
+ }
+ if(removedOpening?.room===room&&!openingEdit){
+  const note=document.createElement('p'),undoButton=document.createElement('button');
+  note.className='ds-hint';note.setAttribute('role','status');note.textContent='Abertura excluída.';
+  undoButton.type='button';undoButton.id='opening-undo';undoButton.className='ds-btn ds-btn--quiet';undoButton.textContent='Desfazer';
+  undoButton.onclick=()=>{
+   const {index,opening}=removedOpening;removedOpening=null;
+   const list=[...(room.openings??[])];list.splice(index,0,opening);room.openings=list;
+   render();persist();setStatus('Abertura de volta.');byId('opening-add')?.focus();
+  };
+  box.append(note,undoButton);
+ }
+ if(!openingEdit){
+  if(!canAddOpening(room)){box.insertAdjacentHTML('beforeend','<p class="ds-hint">Limite de aberturas deste ambiente atingido.</p>');return box;}
+  const add=document.createElement('button');
+  add.type='button';add.id='opening-add';add.className='ds-btn';add.textContent='Adicionar outra porta ou abertura';
+  add.onclick=()=>{openingEdit={index:null};removedOpening=null;render();byId('opening-wall').focus();};
+  box.append(add);return box;
+ }
+ const editing=openingEdit.index!==null?room.openings[openingEdit.index]:null;
+ const form=document.createElement('form');
+ form.id='opening-form';form.className='wk-opening-form';form.noValidate=true;
+ form.innerHTML='<label class="ds-field"><span class="ds-label">Parede</span><span class="ds-select-wrap"><select id="opening-wall" class="ds-select">'+
+  openingWalls.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></span></label>'+
+  [['offset','Posição (m)'],['width','Largura (m)'],['height','Altura (m)']].map(([key,label])=>
+   '<label class="ds-field"><span class="ds-label">'+label+'</span><input id="opening-'+key+'" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off"></label>').join('')+
+  '<p id="opening-hint" class="ds-hint"></p><p id="opening-problem" class="ds-alert ds-alert--warn" role="status" hidden></p>'+
+  '<div class="wk-opening-form__actions"><button class="ds-btn ds-btn--primary">Salvar abertura</button><button type="button" id="opening-cancel" class="ds-btn">Cancelar</button>'+
+  (editing?'<button type="button" id="opening-remove" class="ds-btn ds-btn--quiet">Excluir abertura</button>':'')+'</div>';
+ box.append(form);
+ const field=id=>form.querySelector('#opening-'+id);
+ if(editing){
+  field('wall').value=editing.wall;
+  for(const key of ['offset','width','height'])field(key).value=String(editing[key].metres).replace('.',',');
+ }
+ const read=()=>buildOpening({wall:field('wall').value,
+  offset:measureInRange(field('offset').value,0,1000),width:measureInRange(field('width').value,0,1000),height:measureInRange(field('height').value,0,1000)});
+ const refresh=()=>{
+  const corner=field('wall').value.toUpperCase()[0];
+  form.querySelector('#opening-hint').textContent='Posição: do canto '+corner+' até a primeira borda. Largura: entre as duas bordas. Altura: do piso até o topo.';
+  const problem=form.querySelector('#opening-problem'),{opening}=read();
+  const list=[...(room.openings??[])];
+  if(opening){if(editing)list[openingEdit.index]=opening;else list.push(opening);}
+  const issue=opening?openingError(room.measurements,list,editing?openingEdit.index:list.length-1,toleranceOf(project)):'';
+  problem.hidden=!issue;problem.textContent=issue?issue+' Pode salvar: ela fica marcada para revisar.':'';
+ };
+ form.oninput=refresh;refresh();
+ form.onsubmit=event=>{
+  event.preventDefault();
+  const {opening,problem}=read();
+  if(!opening){const alert=form.querySelector('#opening-problem');alert.hidden=false;alert.textContent=problem;return;}
+  const list=[...(room.openings??[])];
+  if(editing)list[openingEdit.index]=opening;else list.push(opening);
+  room.openings=list;openingEdit=null;removedOpening=null;
+  render();persist();setStatus('Abertura salva.');
+  byId('opening-add')?.focus();
+ };
+ form.querySelector('#opening-cancel').onclick=()=>{openingEdit=null;render();byId('opening-add')?.focus();};
+ if(editing)form.querySelector('#opening-remove').onclick=()=>{
+  const list=room.openings.filter((_,i)=>i!==openingEdit.index);
+  removedOpening={room,index:openingEdit.index,opening:room.openings[openingEdit.index]};
+  if(list.length)room.openings=list;else delete room.openings;
+  openingEdit=null;render();persist();
+  byId('opening-undo')?.focus();
+ };
+ return box;
+}
 function openMeasurementDialog(){
  opener=document.activeElement;
  byId('guided-content').append(byId('wizard'));
@@ -513,6 +602,7 @@ function render() {
    button.onclick=()=>editReviewedMeasure(index);
    line.append(button); byId('review').append(line);
   });
+  panel.querySelector('.wk-body').append(openingsSection());
   if(guidedActive()){
    const actions=document.createElement('div');
    actions.className='room-done';

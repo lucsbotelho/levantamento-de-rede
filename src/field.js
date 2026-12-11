@@ -1,5 +1,6 @@
 // Checklist de campo: estado de cada cota e exportação em CSV.
 import {steps, measurementError, DEFAULT_TOLERANCE} from "./project.ts";
+import {openingRows} from "./openings.js";
 
 export function fieldRows(room,tolerance=DEFAULT_TOLERANCE){
  return steps.map(([key,label],index)=>{
@@ -15,8 +16,10 @@ export function fieldCSV(rooms,tolerance=DEFAULT_TOLERANCE){
   return '"'+safe.replaceAll('"','""')+'"';
  };
  const rows=[['Ambiente','Cota','Medida (m)','Estado','Inconsistência','Observações do ambiente']];
- for(const room of rooms)for(const row of fieldRows(room,tolerance)){
-  rows.push([room.name,row.label,row.value?.metres??'',row.status,row.issue,room.notes??'']);
+ for(const room of rooms){
+  for(const row of fieldRows(room,tolerance))rows.push([room.name,row.label,row.value?.metres??'',row.status,row.issue,room.notes??'']);
+  for(const row of openingRows(room,tolerance))for(const [name,key] of [['posição','offset'],['largura','width'],['altura','height']])
+   rows.push([room.name,row.label+' · '+name,row.opening[key].metres,row.status,row.issue,room.notes??'']);
  }
  return '\ufeff'+rows.map(row=>row.map(cell).join(';')).join('\r\n')+'\r\n';
 }

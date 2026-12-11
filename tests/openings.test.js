@@ -102,3 +102,41 @@ test('importação: aberturas diferentes tornam o ambiente diferente (não é "i
 test('a tolerância padrão é a de 2 cm usada acima', () => {
  assert.equal(DEFAULT_TOLERANCE, 0.02);
 });
+
+import { openingRows, buildOpening, withOpenings, canAddOpening, wallLabel } from '../src/openings.js';
+import { fieldCSV } from '../src/field.js';
+
+test('openingRows: nome, estado e problema de cada abertura', () => {
+ const room = {name: 'A', measurements: MEAS, openings: [open('bc', 0.5, 1), open('bc', 1, 1)]};
+ const rows = openingRows(room);
+ assert.equal(rows[0].label, 'Abertura 1 · Parede B → C');
+ assert.equal(rows[0].status, 'Revisar', 'a primeira também sobrepõe a segunda');
+ assert.match(rows[1].issue, /se sobrepõe/);
+ assert.deepEqual(openingRows({name: 'A', measurements: MEAS}), []);
+ assert.equal(wallLabel('da'), 'Parede D → A');
+});
+
+test('buildOpening: converte, recusa texto não lido e valores impossíveis', () => {
+ assert.equal(buildOpening({wall: 'bc', offset: 0.5, width: 1, height: 2.1}).opening.width.metres, 1);
+ assert.match(buildOpening({wall: 'bc', offset: null, width: 1, height: 2}).problem, /Informe/);
+ assert.match(buildOpening({wall: 'bc', offset: 0, width: 0, height: 2}).problem, /maiores que zero/);
+});
+
+test('withOpenings não altera o original e apaga o campo quando a lista fica vazia', () => {
+ const room = {name: 'A', measurements: MEAS};
+ const next = withOpenings(room, [open('bc', 0, 1)]);
+ assert.equal(room.openings, undefined);
+ assert.equal(next.openings.length, 1);
+ assert.equal('openings' in withOpenings(next, []), false);
+ assert.ok(canAddOpening(room));
+ assert.ok(!canAddOpening({openings: Array.from({length: MAX_OPENINGS}, () => open('bc', 0, 1))}));
+});
+
+test('CSV do checklist: sem aberturas fica igual; com aberturas ganha 3 linhas por abertura', () => {
+ const plain = {name: 'A', measurements: MEAS};
+ const base = fieldCSV([plain]).split('\r\n').length;
+ const csv = fieldCSV([{...plain, openings: [open('cd', 0.5, 1)]}]);
+ assert.equal(csv.split('\r\n').length, base + 3);
+ assert.match(csv, /Abertura 1 · Parede C → D · largura";1;|Abertura 1 · Parede C → D · largura";"1"/);
+ assert.match(csv, /"Registrada"/);
+});
