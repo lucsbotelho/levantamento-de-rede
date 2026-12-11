@@ -221,6 +221,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Nada muda sem aberturas:** o oráculo de cena congelado (`scene-model.test.js`) continua passando sem alteração, e há teste de que lista vazia = sem campo, no croqui e na cena.
 - **Validação:** 8 testes novos (`scene-openings.test.js`), suíte e2e completa (269, incluindo paridade de projeção do 3D), navegador: croqui e 3D com três aberturas.
 
+## 23. Wi-Fi com várias aberturas por parede (RF-08, C4)
+
+- **Regra:** o raio do teste de enlace que atravessa uma parede por **qualquer** abertura (a porta do corredor ou uma extra, abaixo da altura dela) paga a perda de **porta**; fora dos vãos ou acima deles paga **parede**. Antes só a porta do corredor valia.
+- **Como:** `linkBudget` junta `wall.door` e `wall.extra` (guardado pela cena, item 22). Sem extras o cálculo é o mesmo de antes (testes antigos intactos).
+- **Limite honesto:** a abertura é tratada como porta (perda de porta), mesmo que seja um vão sem folha. Não há tipo de abertura (porta de madeira, vidro, vão livre); se vier, é cota nova por abertura.
+- **Demo:** não foi criado demo novo (`demos/` segue intocado por regra do projeto); o e2e e os testes montam os casos.
+- **Validação:** 6 testes novos (`wifi-openings.test.js`: pela extra, sem extra, acima da altura, entre aberturas, porta do corredor, ponta a ponta com a cena), suíte e2e completa passa.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
