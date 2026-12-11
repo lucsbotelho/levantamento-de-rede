@@ -2,7 +2,7 @@
 
 Para quem executa: um técnico, **sem precisar do código-fonte**. Cada item tem **como fazer** e **o que deve acontecer**. Marque **Passou**, **Falhou** ou **Não testado** e anote o que viu (modelo do aparelho, navegador e versão, foto da tela se falhar). Não invente resultado: se não deu para testar, marque "Não testado" e diga por quê.
 
-**Material:** o arquivo `Levantamento-de-Rede-v1.0.0-rc.1.html` (a versão aparece no rodapé do aplicativo), o arquivo `Rede-Demo-Hospital-Completo.json` (projeto fictício), uma trena e um celular Android. O resultado vai na tabela do fim (`docs/etapa-07/RESULTADOS-CAMPO.md`, modelo no fim deste arquivo).
+**Material:** o arquivo `Levantamento-de-Rede-v1.0.0-rc.2.html` (a versão aparece no rodapé do aplicativo), o arquivo `Rede-Demo-Hospital-Completo.json` (projeto fictício), uma trena e um celular Android. O resultado vai na tabela do fim (`docs/etapa-07/RESULTADOS-CAMPO.md`, modelo no fim deste arquivo).
 
 **Regra de ouro:** exporte o JSON antes de sair de cada etapa. Nenhum dado real de paciente.
 
@@ -22,7 +22,7 @@ Aparelho: ______ Android ____ Navegador/versão: ______ Tela: ______
 | A8 | Pausa e retomada | No meio da medição toque **Pausar**, feche o navegador, abra de novo o arquivo. | Em **Retomar medição**, continua na cota onde parou, com as anteriores salvas. | |
 | A9 | Toque | Toque em botões, abas e nos nomes dos ambientes no 3D. | Cada toque acerta o alvo certo, sem toques "no vazio". | |
 | A10 | Pinça | No Pavimento (3D), faça pinça e depois arraste com dois dedos. | Aproxima e afasta; dois dedos deslocam. A página não "pula". | |
-| A11 | Rotação 3D | Arraste com um dedo sobre o 3D. | O desenho gira. Os botões **Isométrica / Superior / Frontal / Lateral** e **Enquadrar** funcionam. | |
+| A11 | Rotação 3D | Arraste com um dedo sobre o 3D (repita várias vezes: no WebKit automatizado o arraste falhou de forma intermitente). | O desenho gira. Os botões **Isométrica / Superior / Frontal / Lateral** e **Enquadrar** funcionam. | |
 | A12 | Vista ampliada | Toque **Expandir**, depois feche (botão ou tecla de voltar). | Ocupa a tela, mostra as propriedades do ambiente e fecha. | |
 | A13 | Posicionar AP | Em Wi-Fi, toque no mapa para posicionar o AP, preencha nome, EIRP e frequência e **Salvar AP**. | O AP aparece no ponto tocado e continua após reabrir. | |
 | A14 | Exportar | **Exportar JSON** (no menu Projeto, se a tela for estreita). | O arquivo é baixado/compartilhado. Anote onde foi salvo. | |

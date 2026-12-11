@@ -1,6 +1,6 @@
 # Manual de utilização: Levantamento de Rede
 
-Versão candidata 1.0.0-rc.1. Este manual explica o uso em campo e no escritório, sem precisar do código-fonte. Leia antes a seção **"Onde ficam seus dados"**: é a que evita perder trabalho.
+Versão candidata 1.0.0-rc.2. Este manual explica o uso em campo e no escritório, sem precisar do código-fonte. Leia antes a seção **"Onde ficam seus dados"**: é a que evita perder trabalho.
 
 ## Onde ficam seus dados (leia primeiro)
 
@@ -9,7 +9,7 @@ Versão candidata 1.0.0-rc.1. Este manual explica o uso em campo e no escritóri
 - Limpar os dados do navegador, trocar de navegador ou de aparelho, ou abrir o arquivo de outro endereço, **mostra um projeto vazio**. Isso não significa que o projeto foi apagado, mas ele não está visível ali.
 - **Faça backup:** use **Exportar JSON** com frequência (ao terminar cada ambiente e sempre antes de sair do local) e guarde o arquivo fora do aparelho. O JSON é a única cópia de segurança.
 - Se o navegador não conseguir salvar, o aplicativo avisa ("O navegador não salvou a sessão"). Exporte o JSON na hora.
-- Se os dados salvos estiverem ilegíveis, o aplicativo avisa e guarda uma cópia à parte. Importe o último backup para continuar.
+- Se os dados salvos estiverem ilegíveis, o aplicativo avisa e guarda uma cópia à parte (só afirma isso quando a cópia foi conferida). Se **não** conseguir guardar a cópia, ele diz isso e **pausa o salvamento automático** para não apagar os dados originais: exporte o JSON e importe o último backup (ou use Novo projeto) para continuar.
 - **Novo projeto** apaga o projeto deste navegador (com confirmação). Exporte antes.
 
 ## Como iniciar um levantamento

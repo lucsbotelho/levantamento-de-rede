@@ -12,7 +12,7 @@ Este arquivo é o roadmap **de execução** (as sete etapas da primeira versão)
 | 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Concluída e aprovada pelo usuário (PR #22) |
 | 05 | Acabamento profissional, acessibilidade e auditoria Anti-Slop | Concluída e aprovada pelo usuário (PR #23, integrada em `82144fb`) |
 | 06 | Evolução do 3D | **Concluída e aprovada pelo usuário** (PR #24, integrada em `af137a8`; [`docs/etapa-06/`](etapa-06/FASE-6A.md)). Three.js 0.187.0 (WebGL 2) como renderizador principal, SVG como contingência; câmera orbital, presets, enquadramento, seleção sincronizada com a planta 2D, rótulos com oclusão, cotas das medidas, camadas/modos, vista ampliada, ondas ilustrativas 2D e 3D, 3D do Medir. Desempenho medido só em software, sem GPU física nem celular real |
-| 07 | Homologação e preparação da V1.0 | **Automatizada concluída; homologação física pendente** ([`docs/etapa-07/HOMOLOGACAO.md`](etapa-07/HOMOLOGACAO.md)). Versão candidata 1.0.0-rc.1 em [`docs/etapa-07/candidato/`](etapa-07/candidato/LEIA-ME.md). Faltam os testes em aparelhos reais (Android e Windows), o piloto de campo e a medição de desempenho em GPU física; **a etapa não está concluída** até eles e a aprovação final |
+| 07 | Homologação e preparação da V1.0 | **Automatizada concluída; homologação física pendente** ([`docs/etapa-07/HOMOLOGACAO.md`](etapa-07/HOMOLOGACAO.md)). Versão candidata 1.0.0-rc.2 em [`docs/etapa-07/candidato/`](etapa-07/candidato/LEIA-ME.md). Faltam os testes em aparelhos reais (Android e Windows), o piloto de campo e a medição de desempenho em GPU física; **a etapa não está concluída** até eles e a aprovação final |
 
 ## Pendências
 

@@ -4,7 +4,7 @@
 
 ```
 Data:            Responsável:
-Aparelho/SO:     Navegador/versão:       Versão do app (rodapé): 1.0.0-rc.1
+Aparelho/SO:     Navegador/versão:       Versão do app (rodapé): 1.0.0-rc.2
 ```
 
 | Item | Resultado | Observações | Evidência (foto, arquivo) |

@@ -1,4 +1,4 @@
-# Limitações conhecidas (versão candidata 1.0.0-rc.1)
+# Limitações conhecidas (versão candidata 1.0.0-rc.2)
 
 Este documento é o registro honesto do que a ferramenta **não** faz ou **não foi comprovada** que faça. Ela **não substitui um levantamento profissional de radiofrequência** (site survey com equipamento de medição).
 
@@ -32,9 +32,11 @@ Este documento é o registro honesto do que a ferramenta **não** faz ou **não 
 
 ## Compatibilidade
 
-Comprovada apenas em **Chrome/Chromium 158 (automatizado, Linux)**. **Não testados:** Edge, Firefox, WebKit/Safari (automatizado ou real), Chrome em Android e em Windows, teclado virtual real, toque físico e leitores de tela. Nenhuma compatibilidade é declarada além do que consta aqui; ver o relatório de homologação e o roteiro de campo.
+Comprovada em **Chrome/Chromium 158** (suíte completa), **Firefox 159** (automatizado, sem WebGL 2: só a contingência SVG foi exercitada; a vista 3D em WebGL no Firefox **não** foi testada) e **WebKit 27.2 do Playwright** (automatizado; **não é o Safari**; dois testes de gesto/teclado instáveis só nele). **Não testados:** Edge, Safari real (macOS e iOS), Chrome em Android e em Windows, teclado virtual real, toque físico e leitores de tela. Nenhuma compatibilidade é declarada além do que consta aqui; ver o relatório de homologação e o roteiro de campo.
 
 ## Outras
+
+- Um único ambiente chamado exatamente "Ambiente 1", sem nenhuma medida, e **recarregado do armazenamento**, continua sendo tratado como o espaço reservado inicial e é substituído pela importação de um backup. Um ambiente com outro nome, com dados ou criado na sessão nunca é descartado.
 
 - Sem PWA instalável nem modo mãos ocupadas; sem fotos por ambiente; sem relatório final em PDF.
 - Sem catálogo de modelos de AP nem sugestão automática de posição ou de quantidade de APs.
