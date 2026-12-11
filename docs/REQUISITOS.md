@@ -52,7 +52,7 @@ Detalhes e validações em [DECISOES.md](DECISOES.md).
 | RF-02 navegação por etapas | Feito (item 10 de DECISOES.md). Medir, Pavimento, Wi-Fi, Capacidade com estado; Checklist dentro do Início. |
 | RF-03 ao concluir um ambiente | Feito (item 11 de DECISOES.md). Resumo honesto e "Medir o próximo ambiente" / "Ver pavimento". |
 | RF-13 botão até o campo faltante | Feito (item 12 de DECISOES.md). Avisos do Pavimento e do modelo 3D com ação direta. |
-| RF-19 importar sem duplicar | Feito (PR #1). |
+| RF-19 importar sem duplicar | Feito (PR #1 e item 15 de DECISOES.md). Mesmo nome com medidas diferentes: mesclar, substituir ou ignorar. |
 | RF-20 novo projeto | Feito (PR #1). |
 | RNF-01 uma fonte do HTML autônomo | Feito (PR #1). |
 | RNF-02 README atualizado | Feito. |

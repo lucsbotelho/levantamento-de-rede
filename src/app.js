@@ -16,6 +16,7 @@ import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
 import {stepStatus} from "./steps.js";
 import {createUndo} from "./undo.js";
+import {mergeRooms, classifyIncoming} from "./import-merge.js";
 import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
 import {createPrancheta, cotaRows, cotaSummary, cotasHtml, progressHtml, legendHtml, formatMetres} from "./prancheta.js";
 'use strict';
@@ -714,19 +715,39 @@ byId('ap-remove').onclick=()=>{
 };
 byId('save').onclick=()=>download('Rede-projeto.json',serializeProject(stored()),'application/json');
 byId('open').onclick=()=>byId('file').click();
+/** Mesmo nome e dados diferentes: o usuário escolhe uma vez para o arquivo todo. Resolve com 'merge', 'replace', 'ignore' ou null (cancelar). */
+function askImportMode(names){
+ const dialog=byId('import-dialog');
+ byId('import-summary').textContent=names.length===1
+  ? '"'+names[0]+'" já existe com medidas diferentes. O que fazer?'
+  : names.length+' ambientes já existem com medidas diferentes ('+names.slice(0,3).map(n=>'"'+n+'"').join(', ')+(names.length>3?' e outros':'')+'). O que fazer?';
+ return new Promise(resolve=>{
+  let answer=null;
+  dialog.onclick=event=>{
+   const button=event.target.closest('button[data-import-mode]');
+   if(!button)return;
+   answer=button.dataset.importMode==='cancel'?null:button.dataset.importMode;
+   dialog.close();
+  };
+  dialog.onclose=()=>{dialog.onclick=dialog.onclose=null;resolve(answer);};
+  dialog.showModal();
+ });
+}
 byId('file').onchange=async()=>{
  const file=byId('file').files[0];byId('file').value='';
  if (!file) return;
  try {
   const incoming=parseProject(await file.text());
-  const before=project.rooms.length;
-  const roomKey=r=>JSON.stringify([r.name,r.measurements,r.notes,r.ap]);
-  const known=new Map(project.rooms.map((r,i)=>[roomKey(r),i]));
-  const map=incoming.rooms.map(r=>{
-   const k=roomKey(r);
-   if(!known.has(k)){project.rooms.push(r);known.set(k,project.rooms.length-1);}
-   return known.get(k);
-  });
+  const conflicts=classifyIncoming(project.rooms,incoming.rooms).filter(i=>i.kind==='conflict').map(i=>incoming.rooms[i.index].name);
+  let mode='ignore';
+  if(conflicts.length){
+   mode=await askImportMode(conflicts);
+   if(!mode){setStatus('Importação cancelada. Nada foi alterado.');return;}
+  }
+  const before=undoPoint();
+  const merged=mergeRooms(project.rooms,incoming.rooms,mode);
+  project.rooms=merged.rooms;
+  const map=merged.map;
   selected=map[0];
   if(incoming.capacity){
    project.capacity??=[];
@@ -750,10 +771,14 @@ byId('file').onchange=async()=>{
   const keptLayout=fresh.length<mapped.length;
   step=current().measurements.ab ? steps.length : 0;
   render();
-  const added=project.rooms.length-before;
-  setStatus((added||fresh.length?added+' ambiente(s) e '+fresh.length+' corredor(es) importado(s).':'Nada novo: esses ambientes já estavam no projeto.')+
-   (keptLayout?' Os corredores já existentes foram mantidos.':''));
+  const parts=[];
+  if(merged.added)parts.push(merged.added+' ambiente(s) acrescentado(s)');
+  if(merged.replaced)parts.push(merged.replaced+' substituído(s)');
+  if(merged.kept)parts.push(merged.kept+' mantido(s) como estavam');
+  if(fresh.length)parts.push(fresh.length+' corredor(es) importado(s)');
   persist();
+  const message=(parts.length?parts.join(', ')+'.':'Nada novo: esses ambientes já estavam no projeto.')+(keptLayout?' Os corredores já existentes foram mantidos.':'');
+  if(parts.length)offerUndo(before,message);else setStatus(message);
  } catch {setStatus('Arquivo inválido ou versão incompatível.');}
 };
 byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(current().measurements,null,null,true),'image/svg+xml');

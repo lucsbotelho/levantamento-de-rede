@@ -19,7 +19,7 @@ test.describe('importação e checklist', () => {
   test('importa um demo e confere checklist e cotas de um ambiente', async ({page}) => {
     const demo = readDemo('Rede-Demo-Corredor.json');
     await importDemo(page, 'Rede-Demo-Corredor.json');
-    await expect(page.locator('#status')).toHaveText('3 ambiente(s) e 1 corredor(es) importado(s).');
+    await expect(page.locator('#status')).toContainText('3 ambiente(s) acrescentado(s), 1 corredor(es) importado(s).');
 
     // O projeto novo já traz um "Ambiente 1" vazio; os 3 do demo estão completos.
     await expect(page.getByRole('region', {name: 'Início'})).toContainText('27 de 36 cotas registradas · 3 de 4 ambientes completos');
@@ -50,6 +50,42 @@ test.describe('importação e checklist', () => {
     await expect(page.locator('#status')).toContainText('importado');
     await expect(page.getByRole('region', {name: 'Início'})).toContainText('2 de 4 ambientes completos');
     await expect(page.getByText(/Checklist de campo · [1-9]\d* para revisar/)).toBeVisible();
+  });
+});
+
+test.describe('importação com conflito (RF-19)', () => {
+  async function importarComNomeIgual(page, escolha) {
+    const demo = readDemo('Rede-Demo-Corredor.json');
+    await importDemo(page, 'Rede-Demo-Corredor.json');
+    const alterado = structuredClone(demo);
+    alterado.rooms[0].measurements.ab.metres += 1;
+    const chooser = page.waitForEvent('filechooser');
+    await (await acaoProjeto(page, 'Importar projeto')).click();
+    (await chooser).setFiles({name: 'conflito.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(alterado))});
+    const dialogo = page.getByRole('dialog', {name: 'Esses ambientes já existem'});
+    await expect(dialogo).toBeVisible();
+    await dialogo.getByRole('button', {name: escolha}).click();
+    await expect(dialogo).toBeHidden();
+    return {demo, alterado};
+  }
+  const cotasAB = page => page.evaluate(() => JSON.parse(localStorage.getItem('rede-levantamento-v1')).rooms.map(r => r.name + ':' + r.measurements.ab?.metres));
+
+  test('manter os que estão aqui não altera as medidas', async ({page}) => {
+    const {demo} = await importarComNomeIgual(page, /Manter os que estão aqui/);
+    const salvo = await cotasAB(page);
+    expect(salvo).toContain(demo.rooms[0].name + ':' + demo.rooms[0].measurements.ab.metres);
+  });
+
+  test('substituir troca as medidas e dá para desfazer', async ({page}) => {
+    const {demo, alterado} = await importarComNomeIgual(page, /Substituir pelos do arquivo/);
+    expect(await cotasAB(page)).toContain(alterado.rooms[0].name + ':' + alterado.rooms[0].measurements.ab.metres);
+    await page.getByRole('button', {name: 'Desfazer'}).click();
+    expect(await cotasAB(page)).toContain(demo.rooms[0].name + ':' + demo.rooms[0].measurements.ab.metres);
+  });
+
+  test('cancelar não muda nada', async ({page}) => {
+    const {demo} = await importarComNomeIgual(page, 'Cancelar Nada é alterado.');
+    expect(await cotasAB(page)).toContain(demo.rooms[0].name + ':' + demo.rooms[0].measurements.ab.metres);
   });
 });
 
