@@ -9,7 +9,7 @@ Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 | 03 | App Shell e unificação visual global | Concluída (PR #21) |
 | 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Concluída e aprovada pelo usuário (PR #22) |
 | 05 | Acabamento profissional, acessibilidade e auditoria Anti-Slop | Concluída e aprovada pelo usuário (PR #23, integrada em `82144fb`) |
-| 06 | Evolução do 3D | **Implementada, PR aberto aguardando aprovação** ([`docs/etapa-06/`](etapa-06/FASE-6A.md)). Three.js (WebGL 2) como renderizador principal, SVG como contingência; câmera orbital ortográfica, presets, enquadramento, seleção sincronizada com a planta 2D, rótulos com oclusão, cotas das medidas, camadas/modos, vista ampliada, ondas ilustrativas 2D e 3D, 3D do Medir. Desempenho medido só em software, sem GPU física nem celular real |
+| 06 | Evolução do 3D | **Concluída e aprovada pelo usuário** (PR #24, integrada em `af137a8`; [`docs/etapa-06/`](etapa-06/FASE-6A.md)). Three.js 0.187.0 (WebGL 2) como renderizador principal, SVG como contingência; câmera orbital, presets, enquadramento, seleção sincronizada com a planta 2D, rótulos com oclusão, cotas das medidas, camadas/modos, vista ampliada, ondas ilustrativas 2D e 3D, 3D do Medir. Desempenho medido só em software, sem GPU física nem celular real |
 | 07 | Homologação | Não iniciada |
 
 ## Pendências
@@ -31,6 +31,11 @@ Resolvidas (com evidência no PR): "Remover AP" habilitado após salvar; campos 
 Para a etapa 06 (3D): rótulos da prévia 3D ainda encostam em paredes e entre si (auditoria A8: "Quarto 102" e "Quarto 103 · isolamento" a poucos px).
 
 Para a etapa 07 (homologação): teclado virtual real (inclusive o "−" nos campos de dBm e o ± da posição da porta), toque físico, leitor de tela, Safari/Firefox, Chrome pt-BR; parada de Tab em `body` ao sair do diálogo guiado (hipótese); itens da lista lateral do diálogo não focáveis; link de pular conteúdo leva ao `main` inteiro, não ao alvo da área; o status global some visualmente em 8 s (o texto da região continua).
+
+**Para a homologação (Etapa 07), vindo da Etapa 06:**
+1. **Ondas com a camada de pisos desativada:** verificar que a animação (laço de ondas) é suspensa quando a camada de pisos dos ambientes está desligada, e que volta ao religá-la. Hoje o laço só considera a existência de APs e a cobertura ligada.
+2. **Desempenho real:** medir em GPU física e em celulares reais (as medições da Etapa 06 foram em software, sem GPU); ver `docs/etapa-06/DESEMPENHO.md`.
+3. Contraste dos novos controles do 3D e do rodapé do Wi-Fi fora da auditoria do Design System; foco por teclado e leitor de tela na vista 3D; Safari e Firefox (WebGL 2 e contingência SVG).
 
 ## Pendências anteriores (registro)
 
