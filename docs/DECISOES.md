@@ -141,6 +141,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Limites:** desempenho medido só em software (sem GPU física, sem celular real); ver [`etapa-06/DESEMPENHO.md`](etapa-06/DESEMPENHO.md). Não há Planta Geral nem obstáculos (a arquitetura os comporta). O HTML cresceu de 195 kB para ~753 kB.
 - **Validação:** testes de unidade (modelo, câmera) e e2e (`e2e/vista-3d.spec.js`: paridade de projeção WebGL × câmera pura, órbita, seleção, camadas, ondas, perda de contexto, descarte, contingência, vista ampliada); a suíte existente foi mantida e adaptada onde o SVG deixou de ser o renderizador padrão.
 
+## 14. Desfazer a exclusão (RF-04, ciclo A)
+
+- **Decisão:** toda exclusão que já pedia confirmação (ambiente, AP, ligação, corredor, grupo de capacidade) e o **Novo projeto** passam a oferecer **Desfazer por 10 s**. A confirmação continua, sem o texto "não dá para desfazer".
+- **Como:** `src/undo.js` guarda **uma** cópia do projeto de antes da exclusão (com ambiente selecionado e corredor ativo). Um novo ponto substitui o anterior, e **qualquer outra alteração salva descarta o ponto** (`persist()`), para que desfazer nunca apague trabalho feito depois. Desfazer restaura o projeto inteiro e salva.
+- **Interface:** botão `#undo-button` na barra de status (`.app-status`). Em telas até 899 px a barra sobe acima do menu inferior, para não cobrir as abas. Feito pelo `frontend-specialist`; o ajuste da barra sobre o menu foi achado na minha verificação.
+- **Fora do escopo:** desfazer em vários níveis; remover ambiente de um corredor (linha da lista) continua sem confirmação nem desfazer.
+- **Validação:** 4 testes de `undo.test.js` (uma vez só, substituição, expiração, cancelamento). No navegador a 375 px e 1280 px: excluir ambiente, desfazer (volta com a seleção), expirar em 10 s, barra sem sobrepor o menu, botão de 44 px, sem rolagem horizontal. e2e `medir-ds` passa.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
