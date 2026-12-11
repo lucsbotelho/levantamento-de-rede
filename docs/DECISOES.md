@@ -149,6 +149,15 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Fora do escopo:** desfazer em vários níveis; remover ambiente de um corredor (linha da lista) continua sem confirmação nem desfazer.
 - **Validação:** 4 testes de `undo.test.js` (uma vez só, substituição, expiração, cancelamento). No navegador a 375 px e 1280 px: excluir ambiente, desfazer (volta com a seleção), expirar em 10 s, barra sem sobrepor o menu, botão de 44 px, sem rolagem horizontal. e2e `medir-ds` passa.
 
+## 15. Importar com escolha quando há conflito (RF-19, ciclo A)
+
+- **Decisão:** ambiente do arquivo **idêntico** a um existente (nome, cotas, observações e AP) continua sendo ignorado em silêncio. Se há **mesmo nome com dados diferentes**, um diálogo pergunta uma vez para o arquivo todo: **Manter os dois** (o do arquivo entra como "Nome (importado)"), **Substituir pelos do arquivo** (troca as medidas na mesma posição, então ligações e corredores seguem valendo) ou **Manter os que estão aqui** (só acrescenta o que é novo). Cancelar (ou Esc) não altera nada.
+- **Montagem:** corredores já existentes continuam sendo mantidos, e a mensagem final avisa. Nada é sobrescrito sem aviso.
+- **Desfazer:** a importação que muda algo oferece o Desfazer do RF-04 (item 14), o que torna "Substituir" reversível.
+- **Lógica pura** em `src/import-merge.js` (`classifyIncoming`, `mergeRooms`), sem mutar a entrada; nome comparado sem diferença de maiúsculas ou espaços nas pontas. O diálogo (`#import-dialog`) é do `frontend-specialist`.
+- **Validação:** 7 testes de `import-merge.test.js`; 3 e2e (manter, substituir com desfazer, cancelar); no navegador a 375 px e 1280 px, as quatro escolhas e o cancelamento. A mensagem de sucesso mudou ("N ambiente(s) acrescentado(s)…") e o e2e antigo foi atualizado.
+- **Fora do escopo:** escolher caso a caso; comparar corredores e ligações em conflito.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
