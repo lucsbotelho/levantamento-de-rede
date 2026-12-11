@@ -169,6 +169,15 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Validação:** 4 testes unitários, 2 e2e (ligado baixa uma única vez com nome datado e conteúdo certo; desligado não baixa); no navegador a 375 px: marcar, preferência persiste ao recarregar, concluir o ambiente baixa um arquivo, importar ambiente completo não baixa. Suíte e2e completa passa (249).
 - **Cuidado de verificação:** o Playwright serve o `dist/`; depois de mudar o HTML é preciso `npm run build` antes de rodar os e2e (uma falha aparente de barra superior era dist velho).
 
+## 17. Modelos de AP (RF-14, ciclo B)
+
+- **Decisão:** no formulário do AP, o seletor **Modelo do equipamento** preenche EIRP e frequência de uma vez. As informações técnicas ficam em `Informações técnicas (avançado)`, fechadas quando há modelo escolhido; abrem sozinhas em "Outro", sem modelo, e quando a validação falha em campo escondido.
+- **Sem catálogo de fabricantes, de propósito:** não incluí modelos comerciais com EIRP "de memória", porque um valor errado entra no cálculo de cobertura como se fosse da ficha técnica. O seletor traz **duas referências genéricas** (2,4 GHz, EIRP 20 dBm; 5 GHz, EIRP 23 dBm), rotuladas como não sendo de fabricante e a conferir, e **modelos próprios**: "Guardar como modelo" a partir de um AP preenchido com a ficha técnica; "Excluir modelo" para os próprios. Quem tiver a ficha cadastra uma vez e reusa em todos os projetos.
+- **Onde ficam:** `localStorage` deste aparelho (`rede-levantamento-v1-ap-models`), compartilhados entre projetos; **não** vão no JSON do projeto, que continua em `version: 1` sem campo novo. O AP salvo já leva EIRP e frequência, então exportar e importar não perde nada.
+- **Lógica pura** em `src/ap-models.js` (mesmos limites de `validAP`; nome repetido atualiza; nome de referência genérica é recusado; `modelOf` pré-seleciona pelos dados do equipamento). 7 testes. Interface pelo `frontend-specialist`.
+- **Pendente do RF-14:** catálogo de fabricantes, que exige fonte (ficha técnica) para cada valor. Quando houver, entra como dados em `GENERIC_MODELS` com a fonte registrada.
+- **Validação:** 7 testes unitários, 3 e2e (referência preenche e salva; guardar persiste e exclui; inválido não guarda), suíte e2e completa (255). Navegador a 375 px e 1280 px: preencher, guardar, recarregar, pré-seleção, envio com campo obrigatório escondido abre o details.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
