@@ -13,13 +13,15 @@ export const readDemo = name => JSON.parse(fs.readFileSync(demo(name), 'utf8'));
  * `page` com guardas: qualquer erro de script não tratado, `console.error` ou requisição fora de file:// derruba o teste.
  * O defeito do RF-13 era desse tipo (erro de integração que só aparece no navegador).
  */
+// WebKit (motor do Safari) registra como erro a chave `interactive-widget` do meta viewport, que ele ignora. É um aviso do motor, não um defeito do aplicativo.
+const AVISO_WEBKIT_VIEWPORT = /^Viewport argument key "interactive-widget" not recognized and ignored\.$/;
 export const test = base.extend({
   // 'svg' força a contingência SVG da vista 3D (`?renderer=svg`); sem valor, vale o WebGL 2 com contingência automática.
   renderer: [undefined, {option: true}],
   page: async ({page, renderer}, use) => {
     const problems = [];
     page.on('pageerror', error => problems.push('pageerror: ' + error.message));
-    page.on('console', message => { if (message.type() === 'error') problems.push('console.error: ' + message.text()); });
+    page.on('console', message => { if (message.type() === 'error' && !AVISO_WEBKIT_VIEWPORT.test(message.text())) problems.push('console.error: ' + message.text()); });
     page.on('request', request => { if (!request.url().startsWith('file:') && !request.url().startsWith('data:') && !request.url().startsWith('blob:')) problems.push('requisição externa: ' + request.url()); });
     await page.goto(pathToFileURL(DIST).href + (renderer ? '?renderer=' + renderer : ''));
     await use(page);

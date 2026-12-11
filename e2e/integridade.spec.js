@@ -123,6 +123,45 @@ test.describe('recuperação (C.3)', () => {
     expect(await page.evaluate(([chave]) => localStorage.getItem(chave + '-ilegivel'), [STORAGE]), 'a cópia continua guardada').toContain('Sala corrompida');
   });
 
+  test('cópia não gravada: o aviso não afirma cópia, o autosave pausa e o original ilegível fica intacto', async ({page}) => {
+    const corrompido = '{"version":1,"rooms":[{"name":"Sala corrompida"}]';
+    await page.evaluate(([chave, valor]) => localStorage.setItem(chave, valor), [STORAGE, corrompido]);
+    // a gravação da cópia falha; a gravação da chave principal funcionaria
+    await page.addInitScript(() => {
+      const original = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (chave, valor) { if (String(chave).includes('ilegivel')) throw new DOMException('cheio', 'QuotaExceededError'); return original.call(this, chave, valor); };
+    });
+    await page.reload();
+    const aviso = await status(page);
+    expect(aviso).toContain('não foi possível guardar uma cópia');
+    expect(aviso, 'não pode afirmar uma cópia que não existe').not.toContain('Uma cópia foi guardada');
+    expect(await page.evaluate(([chave]) => localStorage.getItem(chave + '-ilegivel'), [STORAGE])).toBeNull();
+    // edições não sobrescrevem os dados originais
+    await page.getByRole('button', {name: /Novo ambiente|Adicionar ambiente/i}).first().click({trial: true}).catch(() => {});
+    await importar(page, {version: 1, rooms: [{name: 'x', measurements: {}}], distances: 'invalido'}); // inválido: não libera a proteção
+    expect(await page.evaluate(([chave]) => localStorage.getItem(chave), [STORAGE]), 'original intacto').toBe(corrompido);
+    // exportar continua funcionando
+    expect((await exportar(page)).version).toBe(1);
+    // importar um backup válido é a ação explícita que libera o salvamento
+    await importar(page, lerJson(HOSPITAL));
+    await expect(page.locator('#status')).toContainText('importado');
+    const salvo = JSON.parse(await page.evaluate(([chave]) => localStorage.getItem(chave), [STORAGE]));
+    expect(salvo.rooms.length).toBe(lerJson(HOSPITAL).rooms.length);
+  });
+
+  test('cópia confirmada: o aviso afirma a cópia e uma segunda corrupção não sobrescreve a anterior', async ({page}) => {
+    const primeiro = '{"version":1,"rooms":[{"name":"Primeira corrompida"}]';
+    const segundo = '{"version":1,"rooms":[{"name":"Segunda corrompida"}]';
+    await page.evaluate(([chave, valor]) => localStorage.setItem(chave, valor), [STORAGE, primeiro]);
+    await page.reload();
+    expect(await status(page)).toContain('Uma cópia foi guardada');
+    await page.evaluate(([chave, valor]) => localStorage.setItem(chave, valor), [STORAGE, segundo]);
+    await page.reload();
+    expect(await status(page)).toContain('Uma cópia foi guardada');
+    const copias = await page.evaluate(([chave]) => [localStorage.getItem(chave + '-ilegivel'), localStorage.getItem(chave + '-ilegivel-2')], [STORAGE]);
+    expect(copias).toEqual([primeiro, segundo]);
+  });
+
   test('falha ao gravar: o aviso aparece e o projeto continua exportável', async ({page}) => {
     await importar(page, lerJson(HOSPITAL));
     await page.evaluate(() => { Storage.prototype.setItem = () => { throw new DOMException('cheio', 'QuotaExceededError'); }; });
@@ -191,7 +230,8 @@ test('offline: o HTML abre e importa, calcula e exporta sem rede e sem pedir nad
   const offline = await contexto.newPage();
   const problemas = [];
   offline.on('pageerror', e => problemas.push(e.message));
-  offline.on('console', m => { if (m.type() === 'error') problemas.push(m.text()); });
+  // WebKit registra como erro a chave `interactive-widget` do meta viewport, que ele ignora: aviso do motor, não do aplicativo.
+  offline.on('console', m => { if (m.type() === 'error' && !/^Viewport argument key "interactive-widget"/.test(m.text())) problemas.push(m.text()); });
   offline.on('request', r => { if (!/^(file|data|blob):/.test(r.url())) problemas.push('requisição: ' + r.url()); });
   await offline.goto(page.url());
   await importar(offline, lerJson(HOSPITAL));
@@ -208,4 +248,33 @@ test('o HTML autônomo não referencia endereços externos (só espaços de nome
   const urls = [...new Set(html.match(/https?:\/\/[^\s"'<>)\\]+/g) ?? [])].filter(u => !/^https?:\/\/(www\.w3\.org|github\.com\/mrdoob\/three\.js)/.test(u));
   expect(urls, 'endereços externos no pacote').toEqual([]);
   expect(html).not.toMatch(/<(script|link|img)[^>]+(src|href)=["']https?:/i);
+});
+
+test.describe('ambiente inicial x ambiente cadastrado (regressão do isBlankProject)', () => {
+  test('ambiente renomeado e ainda sem medidas não é descartado por uma importação', async ({page}) => {
+    await page.reload();
+    await page.locator('#guided-name').fill('Sala RH');
+    await page.locator('#guided-start').click();
+    await page.keyboard.press('Escape'); // fecha a medição guiada; o ambiente já foi nomeado
+    await importar(page, lerJson(HOSPITAL));
+    const exportado = await exportar(page);
+    expect(exportado.rooms.map(r => r.name)).toContain('Sala RH');
+    expect(exportado.rooms.length).toBe(lerJson(HOSPITAL).rooms.length + 1);
+  });
+
+  test('ambiente renomeado e recarregado do armazenamento continua preservado na importação', async ({page}) => {
+    await page.locator('#guided-name').fill('Sala RH');
+    await page.locator('#guided-start').click();
+    await page.keyboard.press('Escape'); // fecha a medição guiada; o ambiente já foi nomeado
+    await page.reload();
+    await importar(page, lerJson(HOSPITAL));
+    expect((await exportar(page)).rooms.map(r => r.name)).toContain('Sala RH');
+  });
+
+  test('o ambiente inicial intocado continua sendo substituído pela importação', async ({page}) => {
+    await importar(page, lerJson(HOSPITAL));
+    const exportado = await exportar(page);
+    expect(exportado.rooms.length).toBe(lerJson(HOSPITAL).rooms.length);
+    expect(exportado.rooms.map(r => r.name)).not.toContain('Ambiente 1');
+  });
 });

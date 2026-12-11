@@ -21,24 +21,50 @@ import {createPrancheta, cotaRows, cotaSummary, cotasHtml, progressHtml, legendH
 const byId = id => document.getElementById(id);
 
 function newRoom(name) { return {name, measurements:{}}; }
+/** Ambientes em branco criados pelo próprio aplicativo (não pelo usuário): só estes podem ser substituídos por uma importação. */
+const placeholders = new WeakSet();
+function placeholderRoom() { const room = newRoom('Ambiente 1'); placeholders.add(room); return room; }
 const storageKey = 'rede-levantamento-v1';
 
 
 
 
-let project = {version:1, rooms:[newRoom('Ambiente 1')]};
+let project = {version:1, rooms:[placeholderRoom()]};
 /** Dados salvos que não puderam ser lidos: guardados à parte (nunca sobrescritos em silêncio) e avisados depois da inicialização. */
 const recoveryKey = storageKey + '-ilegivel';
 let recoveredNotice = '';
+/** Dados ilegíveis sem cópia de segurança: enquanto for verdade, o aplicativo não grava por cima deles. */
+let protectStorage = false;
+/** Guarda o conteúdo ilegível em uma chave livre e confirma lendo de volta. Devolve a chave ou null se não conseguiu. */
+function keepUnreadable(raw) {
+ for (let n = 1; n <= 9; n++) {
+  const key = n === 1 ? recoveryKey : recoveryKey + '-' + n;
+  try {
+   const existing = localStorage.getItem(key);
+   if (existing === raw) return key;
+   if (existing !== null) continue; // outra cópia mais antiga: nunca sobrescrever
+   localStorage.setItem(key, raw);
+   return localStorage.getItem(key) === raw ? key : null;
+  } catch { return null; }
+ }
+ return null;
+}
 try {
  const raw = localStorage.getItem(storageKey);
  if (raw !== null) {
   let saved = null;
   try { saved = JSON.parse(raw); } catch {}
-  if (valid(saved)) project = upgradeProject(saved);
-  else {
-   try { localStorage.setItem(recoveryKey, raw); } catch {}
-   recoveredNotice = 'Os dados salvos neste navegador não puderam ser lidos (arquivo corrompido ou de outra versão). Uma cópia foi guardada à parte. Importe seu último backup JSON para continuar.';
+  if (valid(saved)) {
+   project = upgradeProject(saved);
+   // Um único ambiente em branco chamado "Ambiente 1" que veio do armazenamento é o ambiente inicial do aplicativo.
+   if (project.rooms.length === 1 && project.rooms[0].name === 'Ambiente 1') placeholders.add(project.rooms[0]);
+  } else {
+   const copy = keepUnreadable(raw);
+   if (copy) recoveredNotice = 'Os dados salvos neste navegador não puderam ser lidos (corrompidos ou de outra versão). Uma cópia foi guardada à parte. Importe o último backup JSON para continuar.';
+   else {
+    protectStorage = true;
+    recoveredNotice = 'Os dados salvos neste navegador não puderam ser lidos e não foi possível guardar uma cópia. O salvamento automático ficou pausado para não apagá-los. Exporte o JSON; Novo projeto ou importar um backup substitui esses dados.';
+   }
   }
  }
 } catch {}
@@ -62,14 +88,14 @@ let exampleRoom = null;
 function stored(){
  const i=project.rooms.indexOf(exampleRoom);
  if(i<0)return project;
- return project.rooms.length===1?{version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity,tolerance:project.tolerance}:withoutRoom(project,i);
+ return project.rooms.length===1?{version:1,rooms:[placeholderRoom()],capacity:project.capacity,tolerance:project.tolerance}:withoutRoom(project,i);
 }
 let editingDistance = null;
 let apPosition = null;
 /** Projeto recém-criado e intocado: um único ambiente sem nenhuma informação. */
 function isBlankProject(){
  const [room]=project.rooms;
- return project.rooms.length===1&&!Object.values(room.measurements??{}).some(Boolean)&&!room.ap&&!room.notes&&
+ return project.rooms.length===1&&placeholders.has(room)&&room.name==='Ambiente 1'&&!Object.values(room.measurements??{}).some(Boolean)&&!room.ap&&!room.notes&&
   !(project.corridors?.length)&&!(project.distances?.length)&&!(project.capacity?.length)&&!project.layout&&!project.corridor;
 }
 function current() { return project.rooms[selected]; }
@@ -83,7 +109,7 @@ let statusTimer=0;
 function setStatus(message) {
  const box=byId('status');
  box.textContent=message;
- const warn=/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|Os dados salvos|O navegador não|Esse ambiente|Todos os ambientes)/.test(message);
+ const warn=/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|Os dados salvos|Salvamento automático|O navegador não|Esse ambiente|Todos os ambientes)/.test(message);
  box.classList.toggle('ds-alert--warn',warn); // aviso: glifo e cor além do texto
  // A mensagem flutua no pé da janela: a informativa deixa de aparecer após 8 s (o texto fica na região de leitura); o aviso fica até a próxima mensagem.
  box.classList.remove('is-quiet');
@@ -106,6 +132,7 @@ roomMoreMenu.addEventListener('click',event=>{if(event.target.closest('button'))
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&roomMoreMenu.classList.contains('is-open')){setRoomMore(false);roomMore.focus();}});
 function persist() {
  renderSteps();
+ if (protectStorage) { setStatus('Salvamento automático pausado para não apagar dados salvos ilegíveis. Exporte o JSON; Novo projeto ou importar um backup substitui esses dados.'); return; }
  try {
   localStorage.setItem(storageKey, JSON.stringify(stored()));
   if(guidedCursor)localStorage.setItem(guidedKey,JSON.stringify(guidedCursor));
@@ -346,6 +373,7 @@ function startGuide(){
     setStatus('Informe o nome do primeiro ambiente.');
     byId('guided-name').focus();return;
    }
+   placeholders.delete(current());
    current().name=name;
   }
   step=nextMeasurementStep(current().measurements);
@@ -674,6 +702,7 @@ byId('room-details').onsubmit=event=>{
  const name=byId('edit-room-name').value.trim(),notes=byId('edit-room-notes').value.trim();
  if(!name || name.length>120 || notes.length>1000){setStatus('Confira o nome e o limite das observações.');return;}
  const room=current();
+ placeholders.delete(room); // o usuário editou o ambiente: deixa de ser o espaço reservado
  room.name=name;
  if(notes)room.notes=notes;
  else delete room.notes;
@@ -684,7 +713,8 @@ byId('room-details').onsubmit=event=>{
 byId('room').onchange=()=>{selected=Number(byId('room').value);step=current().measurements.ab ? steps.length : 0;render();};
 byId('new-project').onclick=()=>{
  if(!confirm('Começar um projeto novo? O atual será apagado deste navegador. Exporte antes para guardá-lo.'))return;
- project={version:1,rooms:[newRoom('Ambiente 1')]};
+ project={version:1,rooms:[placeholderRoom()]};
+ protectStorage=false;
  selected=step=0;
  guidedCursor=reviewEdit=exampleRoom=apPosition=linkPoint=null;
  render();persist();
@@ -693,7 +723,7 @@ byId('new-project').onclick=()=>{
 byId('delete-room').onclick=()=>{
  if(!confirm('Excluir "'+roomLabel(selected)+'" e as ligações dele? Não dá para desfazer.'))return;
  const i=selected,shift=n=>n>i?n-1:n;
- if(project.rooms.length===1)project={version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity,tolerance:project.tolerance};
+ if(project.rooms.length===1)project={version:1,rooms:[placeholderRoom()],capacity:project.capacity,tolerance:project.tolerance};
  else{
   project=withoutRoom(project,i);
  }
@@ -752,6 +782,7 @@ byId('file').onchange=async()=>{
   const added=project.rooms.length-before;
   setStatus((added||fresh.length?added+' ambiente(s) e '+fresh.length+' corredor(es) importado(s).':'Nada novo: esses ambientes já estavam no projeto.')+
    (keptLayout?' Os corredores já existentes foram mantidos.':''));
+  protectStorage=false; // backup importado: passa a valer como a sessão salva
   persist();
  } catch {
   if(!project.rooms.length)project.rooms=placeholder; // falha no meio da importação: nunca deixa o projeto sem ambiente

@@ -238,10 +238,10 @@ test.describe('área ampliada', () => {
     await expect(page.locator('#fl-3d')).toHaveClass(/is-expanded/);
     await expect(page.locator('#v3-expand')).toHaveAttribute('aria-expanded', 'true');
     await expect.poll(async () => (await host(page).boundingBox()).width).toBeGreaterThan(antes.width * 1.1);
+    await expect.poll(async () => (await host(page).boundingBox()).height).toBeGreaterThan(antes.height);
     const depois = await host(page).boundingBox();
     const janela = page.viewportSize();
     expect(depois.width).toBeLessThanOrEqual(janela.width);
-    expect(depois.height).toBeGreaterThan(antes.height);
     await expect(page.locator('#v3-props')).toContainText('Quarto 101');
     await expect(page.locator('#v3-props')).toContainText('Altura do forro');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);

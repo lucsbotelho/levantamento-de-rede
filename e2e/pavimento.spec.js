@@ -80,6 +80,7 @@ test.describe('integridade do layout', () => {
     await abrir(page);
     if (testInfo.project.name === 'mobile-375') {
       for (const alvo of ['#corridor-pick', '#corridor-new', '#corridor-delete', '#corridor-name', '#corridor-width', '#corridor-height', '#corridor-add', '#floor-reset']) {
+        await page.locator(alvo).scrollIntoViewIfNeeded(); // o Firefox só informa a caixa de elementos na janela
         const caixa = await page.locator(alvo).boundingBox();
         expect(caixa.height, alvo + ': altura do alvo').toBeGreaterThanOrEqual(43.5);
       }
@@ -103,7 +104,7 @@ test.describe('escala real', () => {
       await page.setViewportSize({width: largura, height: altura});
       await expect.poll(async () => {
         const m = await medirPlanta(page);
-        return Math.abs(m.vw - m.w) < 1.5 && Math.abs(m.vh - m.h) < 1.5 && m.k > 0 && Math.abs(m.barPx - m.bar * m.k) < 1;
+        return Math.abs(m.vw - m.w) < 1.5 && Math.abs(m.vh - m.h) < 1.5 && m.k > 0 && Math.abs(m.barPx - m.bar * m.k) < 1.5; // Firefox inclui o traço de 1 px na caixa do retângulo
       }, {message: 'escala consistente em ' + largura + '×' + altura}).toBe(true);
       const m = await medirPlanta(page);
       expect(m.barTexto, 'a barra é rotulada em metros').toMatch(/\d.* m$/);
