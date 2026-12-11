@@ -134,7 +134,7 @@ export function createThreeRenderer({onLost} = {}) {
    parts[key].push(mesh, edges);
   }
   // portas: abertura em verde translúcido + contorno
-  const opening = model.rooms.filter(r => r.door).map(r => [[...r.door.start, 0], [...r.door.end, 0], [...r.door.end, r.door.top], [...r.door.start, r.door.top]]);
+  const opening = model.rooms.flatMap(r => r.doors).map(d => [[...d.start, 0], [...d.end, 0], [...d.end, d.top], [...d.start, d.top]]);
   if (opening.length) {
    const fill = new Mesh(track(quads(opening)), track(new MeshBasicMaterial({color: color(DRAW.door), transparent: true, opacity: .4, side: DoubleSide, depthWrite: false})));
    fill.renderOrder = 4;

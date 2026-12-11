@@ -13,14 +13,18 @@ export function buildSceneModel(frames, corridor) {
   door: frame.door ? {start: frame.door[0], end: frame.door[1], top: frame.top} : null, // sem porta cadastrada: parede inteira
   ap: frame.apPoint && frame.ap ? {point: frame.apPoint, name: frame.apName, config: frame.ap} : null,
   measurements: frame.measurements ?? null,
+  openings: frame.openings ?? [], // RF-08: outras aberturas {wall, start, end, top}; a porta do corredor segue em `door`
   frame,
  }));
+ for (const room of rooms) room.doors = [...(room.door ? [room.door] : []), ...room.openings];
  const walls = [], barriers = [], marks = [], floors = [];
  for (const room of rooms) {
   floors.push({kind: room.side < 0 ? 'room-top' : 'room-bottom', room: room.index, points: room.floor});
   room.floor.forEach((a, i) => {
    const b = room.floor[(i + 1) % 4], {start, end, top} = room.door ?? {};
-   barriers.push({a, b, height: room.height, door: i || !room.door ? null : [start, end], top});
+   const extra = room.openings.filter(o => o.wall === i);
+   barriers.push({a, b, height: room.height, door: i || !room.door ? null : [start, end], top, ...(extra.length ? {extra: extra.map(o => ({door: [o.start, o.end], top: o.top}))} : {})});
+   if (extra.length) { wallWithOpenings(walls, room, a, b, [...(i || !room.door ? [] : [room.door]), ...extra]); return; }
    if (i || !room.door) { walls.push({kind: 'wall', room: room.index, a, b, low: 0, high: room.height}); return; }
    walls.push({kind: 'wall', room: room.index, a, b: start, low: 0, high: room.height});
    walls.push({kind: 'wall', room: room.index, a: end, b, low: 0, high: room.height});
@@ -51,6 +55,25 @@ export function buildSceneModel(frames, corridor) {
  return {rooms, hall, floors, walls, barriers, marks, bounds};
 }
 
+/**
+ * Parede com várias aberturas: trechos cheios entre elas e uma verga acima de cada uma. Aberturas que se
+ * sobrepõem (cota marcada para revisar) não geram trecho negativo: vale a primeira, a seguinte é ignorada.
+ */
+function wallWithOpenings(walls, room, a, b, openings) {
+ const dx = b[0] - a[0], dy = b[1] - a[1], size = dx * dx + dy * dy;
+ const t = p => ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / size;
+ const spans = openings.map(o => ({...o, t0: Math.min(t(o.start), t(o.end)), t1: Math.max(t(o.start), t(o.end))})).sort((x, y) => x.t0 - y.t0);
+ const at = u => [a[0] + dx * u, a[1] + dy * u];
+ let cursor = 0;
+ for (const span of spans) {
+  if (span.t0 < cursor - 1e-9) continue;
+  if (span.t0 > cursor + 1e-9) walls.push({kind: 'wall', room: room.index, a: at(cursor), b: at(span.t0), low: 0, high: room.height});
+  walls.push({kind: 'wall', room: room.index, a: at(span.t0), b: at(span.t1), low: span.top, high: room.height, lintel: true});
+  cursor = span.t1;
+ }
+ if (cursor < 1 - 1e-9) walls.push({kind: 'wall', room: room.index, a: at(cursor), b, low: 0, high: room.height});
+}
+
 /** Representação em polígonos 3D, na ordem de emissão do renderizador SVG e com a chave semântica `kind` em vez de cor. */
 export function facePolygons(model) {
  const polygon = wall => [[...wall.a, wall.low], [...wall.b, wall.low], [...wall.b, wall.high], [...wall.a, wall.high]];
@@ -68,7 +91,7 @@ export function facePolygons(model) {
 
 /** Contornos da abertura das portas (U invertido ao nível do piso). */
 export function doorOutlines(model) {
- return model.rooms.filter(r => r.door).map(({door: {start, end, top}}) => [[...start, 0], [...start, top], [...end, top], [...end, 0]]);
+ return model.rooms.flatMap(r => r.doors).map(({start, end, top}) => [[...start, 0], [...start, top], [...end, top], [...end, 0]]);
 }
 
 /** Triângulos `[i, j, k]` de um quadrilátero (convexo ou côncavo): escolhe a diagonal que fica dentro do polígono. */

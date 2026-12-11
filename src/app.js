@@ -274,7 +274,7 @@ function drawRoomModel(draft=null){
  const active=steps[step]?.[0];
  const m=active&&draft!==null?{...current().measurements,[active]:{metres:draft}}:current().measurements;
  const view=ensureRoomView();
- const frame=view?roomPreviewFrame(m,current().name,m.ap??current().ap):null;
+ const frame=view?roomPreviewFrame(m,current().name,m.ap??current().ap,current().openings):null;
  const wrapper=byId('model').closest('.med-3d');
  if(!view||!frame){
   if(roomHost)roomHost.hidden=true;
@@ -631,7 +631,7 @@ function render() {
    const {metres:value,problem,conflict}=reviewEntry(raw,key,m,toleranceOf(project));
    const error=problem||(conflict&&conflict+' Meça de novo ou salve mesmo assim e confira depois.');
    byId('save-anyway').hidden=!conflict;
-   byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value);
+   byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value,false,current().openings);
    byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
    fitSvgText(byId('drawing'),byId('elevation'));
    drawRoomModel(value);
@@ -680,7 +680,7 @@ function render() {
  const done=steps.filter(([key])=>m[key]).length;
  byId('progress').value=done;
  byId('progress-label').textContent=done+' de '+steps.length+' medidas salvas';
- byId('drawing').innerHTML = croqui(current().measurements,steps[step]?.[0]);
+ byId('drawing').innerHTML = croqui(current().measurements,steps[step]?.[0],null,false,current().openings);
  byId('elevation').innerHTML = elevation(current().measurements,steps[step]?.[0]);
  fitSvgText(byId('drawing'),byId('elevation'));
  drawRoomModel();
@@ -898,7 +898,7 @@ byId('file').onchange=async()=>{
   if(parts.length)offerUndo(before,message);else setStatus(message);
  } catch {setStatus('Arquivo inválido ou versão incompatível.');}
 };
-byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(current().measurements,null,null,true),'image/svg+xml');
+byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(current().measurements,null,null,true,current().openings),'image/svg+xml');
 function openArea(area) {
  byId('guided-launch').hidden=area!=='rooms';
  byId('room-toolbar').hidden=!['rooms','wifi'].includes(area);

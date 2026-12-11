@@ -1,5 +1,5 @@
 // Desenhos SVG de um ambiente a partir das cotas: croqui (planta) e vista frontal. Recebem os dados, não leem a tela.
-import {steps, geometry} from "./project.ts";
+import {steps, geometry, validOpening} from "./project.ts";
 import {DRAW} from "./draw-colors.js";
 
 export function dimension(a,b,caption,offset,color=DRAW.dim) {
@@ -14,7 +14,7 @@ export function dimension(a,b,caption,offset,color=DRAW.dim) {
   segment(move(a,offset-3),move(a,offset+3))+segment(move(b,offset-3),move(b,offset+3))+
   '</g><text x="'+x+'" y="'+y+'" font-family="system-ui,sans-serif" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="'+color+'" stroke="'+DRAW.canvas+'" stroke-width="4" paint-order="stroke">'+caption+'</text>';
 }
-export function croqui(saved, activeKey, draft = null, exporting = false) {
+export function croqui(saved, activeKey, draft = null, exporting = false, openings = []) {
  const active = exporting ? null : activeKey;
  const m = draft === null || !active ? saved : {...saved, [active]:{metres:draft}};
  const points = geometry(m);
@@ -57,6 +57,13 @@ export function croqui(saved, activeKey, draft = null, exporting = false) {
   const start=along(offset);
   drawing+='<circle cx="'+start[0]+'" cy="'+start[1]+'" r="4" fill="'+DRAW.door+'"/>';
   if (door!==undefined) drawing+=line(start,along(Math.min(wall,offset+door)),active==='door'?highlight:DRAW.door,'',6);
+ }
+ for (const item of openings ?? []) {
+  const index=steps.findIndex(([key])=>key===item.wall),size=lengths[index];
+  if (index<0||index>3||!size||!validOpening(item)) continue;
+  const from=Math.min(1,item.offset.metres/size),to=Math.min(1,(item.offset.metres+item.width.metres)/size);
+  const [p,q]=[pixels[index],pixels[(index+1)%4]],at=t=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t];
+  if (to-from>1e-9) drawing+=line(at(from),at(to),DRAW.door,'',6);
  }
  drawing+=pixels.map((p,i)=>label(outward(p,18),'ABCD'[i])).join('');
  const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="28 14 364 244" role="img" aria-label="Croqui com as cotas do ambiente">'+drawing+'</svg>';
