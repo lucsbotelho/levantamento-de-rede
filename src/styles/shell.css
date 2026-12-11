@@ -181,9 +181,15 @@
 
   /* Mensagens de status: o componente de aviso do DS, flutuando no pé da janela (fora do fluxo: aparecer ou sumir não desloca o conteúdo).
      Sem eventos de ponteiro, não cobre nenhum controle ao clicar. Informativas somem (visualmente) em alguns segundos; avisos ficam até a próxima mensagem. */
-  .app-status { position: fixed; inset: auto 0 var(--sp-3) 0; z-index: var(--z-toast); pointer-events: none; }
-  .app-status:has(#status:empty), .app-status:has(#status.is-quiet) { display: none; }
-  .app-status #status { margin: 0 auto; max-width: min(40rem, calc(100% - 2 * var(--sp-4))); border: 1px solid var(--line-strong); }
+  .app-status { position: fixed; inset: auto 0 var(--sp-3) 0; z-index: var(--z-toast); pointer-events: none; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--sp-2); padding-inline: var(--sp-4); }
+  .app-status:has(#status:is(:empty, .is-quiet)):not(:has(#undo-button:not([hidden]))) { display: none; }
+  .app-status #status { margin: 0; max-width: min(40rem, 100%); border: 1px solid var(--line-strong); }
+  .app-status #status:is(:empty, .is-quiet) { display: none; }
+  /* Desfazer: acompanha a mensagem, segue clicável mesmo com o texto esmaecido (.is-quiet) e é a única parte do aviso que recebe toque. */
+  .app-status #undo-button { pointer-events: auto; min-height: var(--control-h-touch); border: 1px solid var(--line-strong); }
+  .app-status #undo-button[hidden] { display: none; }
+  /* Com o menu fixo inferior (até 899 px), a barra sobe para não cobrir as abas enquanto o Desfazer está à vista. */
+  @media (max-width: 899px) { .app-status { inset-block-end: calc(var(--nav-h-touch) + env(safe-area-inset-bottom) + var(--sp-2)); } }
 
   /* Conteúdo das áreas */
   .app-main { min-width: 0; margin: 0; width: auto; padding-block: var(--sp-4) var(--sp-8); }
