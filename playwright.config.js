@@ -5,6 +5,9 @@ import {defineConfig} from '@playwright/test';
 // Navegador: por padrão o Edge já instalado (sem download). Use PW_CHANNEL=chrome para o Chrome,
 // ou PW_CHANNEL= (vazio) para o Chromium do cache do Playwright (exige `npx playwright install chromium`).
 const channel = process.env.PW_CHANNEL ?? 'msedge';
+// Homologação em outros motores: PW_BROWSER=firefox ou PW_BROWSER=webkit (exige `npx playwright install firefox webkit`).
+// WebKit do Playwright é um motor automatizado, não o Safari real. Sem PW_BROWSER nada muda.
+const engine = process.env.PW_BROWSER;
 
 export default defineConfig({
   testDir: 'e2e',
@@ -13,7 +16,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    ...(channel ? {channel} : {}),
+    ...(engine ? {browserName: engine} : channel ? {channel} : {}),
     trace: 'retain-on-failure',
     locale: 'pt-BR',
     acceptDownloads: true,

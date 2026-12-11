@@ -238,10 +238,10 @@ test.describe('área ampliada', () => {
     await expect(page.locator('#fl-3d')).toHaveClass(/is-expanded/);
     await expect(page.locator('#v3-expand')).toHaveAttribute('aria-expanded', 'true');
     await expect.poll(async () => (await host(page).boundingBox()).width).toBeGreaterThan(antes.width * 1.1);
+    await expect.poll(async () => (await host(page).boundingBox()).height).toBeGreaterThan(antes.height);
     const depois = await host(page).boundingBox();
     const janela = page.viewportSize();
     expect(depois.width).toBeLessThanOrEqual(janela.width);
-    expect(depois.height).toBeGreaterThan(antes.height);
     await expect(page.locator('#v3-props')).toContainText('Quarto 101');
     await expect(page.locator('#v3-props')).toContainText('Altura do forro');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
@@ -303,6 +303,32 @@ test.describe('teste de sinal e animação (regressões)', () => {
     await host(page).focus(); await page.keyboard.press('Escape');
     await expect(host(page).locator('.v3-label.is-selected')).toHaveCount(0);
     await expect(host(page).locator('.v3-trace'), 'traço mantido ao limpar a seleção').toHaveCount(1);
+  });
+
+  test('o laço de animação só roda com superfície de cobertura visível e é retomado ao restabelecer as condições', async ({page}) => {
+    await page.locator('summary', {hasText: 'Camadas e ajustes'}).click();
+    await host(page).evaluate(el => el.scrollIntoView({block: 'center'}));
+    const laco = () => page.evaluate(() => document.querySelector('#floor-model').view3d.inspect().loop);
+    await expect.poll(laco, {message: 'condição inicial'}).toBe(true);
+    // camada de pisos desligada: a cobertura é pintada nos pisos, então não há o que animar
+    await page.locator('[data-v3-layer="rooms"]').uncheck();
+    await expect.poll(laco, {message: 'pisos desligados'}).toBe(false);
+    await page.locator('[data-v3-layer="rooms"]').check();
+    await expect.poll(laco, {message: 'pisos religados'}).toBe(true);
+    // cobertura desligada
+    await page.locator('[data-v3-layer="coverage"]').uncheck();
+    await expect.poll(laco, {message: 'cobertura desligada'}).toBe(false);
+    await page.locator('[data-v3-layer="coverage"]').check();
+    await expect.poll(laco, {message: 'cobertura religada'}).toBe(true);
+    // aba do navegador oculta
+    await page.evaluate(() => { Object.defineProperty(document, 'hidden', {configurable: true, get: () => true}); document.dispatchEvent(new Event('visibilitychange')); });
+    await expect.poll(laco, {message: 'aba oculta'}).toBe(false);
+    await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event('visibilitychange')); });
+    await expect.poll(laco, {message: 'aba visível de novo'}).toBe(true);
+    // vista fora da janela (rolada para longe)
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await page.locator('#floor-model').evaluate(el => el.scrollIntoView({block: 'center'}));
+    await expect.poll(laco).toBe(true);
   });
 
   test('sem APs não há laço de animação contínuo; com APs ele volta', async ({page}) => {

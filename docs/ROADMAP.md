@@ -2,6 +2,8 @@
 
 Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 
+Este arquivo é o roadmap **de execução** (as sete etapas da primeira versão). Ideias de evolução do produto ficam em [BACKLOG.md](BACKLOG.md), fora do escopo da V1.0.
+
 | Etapa | Escopo | Estado |
 |---|---|---|
 | 01 | Estabilização funcional do Pavimento | Concluída (PR #20) |
@@ -10,7 +12,7 @@ Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 | 04 | Refinamento das ferramentas técnicas (Medir, Pavimento, Wi-Fi, Capacidade) | Concluída e aprovada pelo usuário (PR #22) |
 | 05 | Acabamento profissional, acessibilidade e auditoria Anti-Slop | Concluída e aprovada pelo usuário (PR #23, integrada em `82144fb`) |
 | 06 | Evolução do 3D | **Concluída e aprovada pelo usuário** (PR #24, integrada em `af137a8`; [`docs/etapa-06/`](etapa-06/FASE-6A.md)). Three.js 0.187.0 (WebGL 2) como renderizador principal, SVG como contingência; câmera orbital, presets, enquadramento, seleção sincronizada com a planta 2D, rótulos com oclusão, cotas das medidas, camadas/modos, vista ampliada, ondas ilustrativas 2D e 3D, 3D do Medir. Desempenho medido só em software, sem GPU física nem celular real |
-| 07 | Homologação | Não iniciada |
+| 07 | Homologação e preparação da V1.0 | **Automatizada concluída; homologação física pendente** ([`docs/etapa-07/HOMOLOGACAO.md`](etapa-07/HOMOLOGACAO.md)). Versão candidata 1.0.0-rc.2 em [`docs/etapa-07/candidato/`](etapa-07/candidato/LEIA-ME.md). Faltam os testes em aparelhos reais (Android e Windows), o piloto de campo e a medição de desempenho em GPU física; **a etapa não está concluída** até eles e a aprovação final |
 
 ## Pendências
 
@@ -36,6 +38,8 @@ Para a etapa 07 (homologação): teclado virtual real (inclusive o "−" nos cam
 1. **Ondas com a camada de pisos desativada:** verificar que a animação (laço de ondas) é suspensa quando a camada de pisos dos ambientes está desligada, e que volta ao religá-la. Hoje o laço só considera a existência de APs e a cobertura ligada.
 2. **Desempenho real:** medir em GPU física e em celulares reais (as medições da Etapa 06 foram em software, sem GPU); ver `docs/etapa-06/DESEMPENHO.md`.
 3. Contraste dos novos controles do 3D e do rodapé do Wi-Fi fora da auditoria do Design System; foco por teclado e leitor de tela na vista 3D; Safari e Firefox (WebGL 2 e contingência SVG).
+
+**Adiado para depois da homologação (decidido com o usuário):** nível Pavimento/Bloco com posição e cota de piso, vista do edifício com andares empilhados e elemento Divisória entre ambientes. Reabre o modelo de dados; precisa de proposta e decisão registrada em `DECISOES.md`.
 
 ## Pendências anteriores (registro)
 

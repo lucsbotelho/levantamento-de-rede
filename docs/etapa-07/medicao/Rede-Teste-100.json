@@ -1,0 +1,5523 @@
+{
+ "version": 1,
+ "rooms": [
+  {
+   "name": "Sala 1",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-1",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 2",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-2",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 3",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-3",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 4",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-4",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 5",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-5",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 6",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-6",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 7",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-7",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 8",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-8",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 9",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-9",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 10",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-10",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 11",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-11",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 12",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-12",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 13",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-13",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 14",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-14",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 15",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-15",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 16",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-16",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 17",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-17",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 18",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-18",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 19",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-19",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 20",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-20",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 21",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-21",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 22",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-22",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 23",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-23",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 24",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-24",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 25",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-25",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 26",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-26",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 27",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-27",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 28",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-28",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 29",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-29",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 30",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-30",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 31",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-31",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 32",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-32",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 33",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-33",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 34",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-34",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 35",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-35",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 36",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-36",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 37",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-37",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 38",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-38",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 39",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-39",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 40",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-40",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 41",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-41",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 42",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-42",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 43",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-43",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 44",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-44",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 45",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-45",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 46",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-46",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 47",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-47",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 48",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-48",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 49",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-49",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 50",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-50",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 51",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-51",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 52",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-52",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 53",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-53",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 54",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-54",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 55",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-55",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 56",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-56",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 57",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-57",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 58",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-58",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 59",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-59",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 60",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-60",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 61",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-61",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 62",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-62",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 63",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-63",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 64",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-64",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 65",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-65",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 66",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-66",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 67",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-67",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 68",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-68",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 69",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-69",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 70",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-70",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 71",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-71",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 72",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-72",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 73",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-73",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 74",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-74",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 75",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-75",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 76",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-76",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 77",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-77",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 78",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-78",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 79",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-79",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 80",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-80",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 81",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-81",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 82",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-82",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 83",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-83",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 84",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-84",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 85",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-85",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 86",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-86",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 87",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-87",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 88",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-88",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 89",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-89",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 90",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-90",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 91",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-91",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 92",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-92",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 93",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-93",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 94",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-94",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 95",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-95",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 96",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-96",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 97",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-97",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 98",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-98",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 99",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-99",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  },
+  {
+   "name": "Sala 100",
+   "measurements": {
+    "ab": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "bc": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "cd": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "da": {
+     "metres": 3.6,
+     "method": "trena"
+    },
+    "ac": {
+     "metres": 5.091,
+     "method": "trena"
+    },
+    "offset": {
+     "metres": 1.3,
+     "method": "trena"
+    },
+    "door": {
+     "metres": 1,
+     "method": "trena"
+    },
+    "height": {
+     "metres": 2.7,
+     "method": "trena"
+    },
+    "doorHeight": {
+     "metres": 2.1,
+     "method": "trena"
+    }
+   },
+   "ap": {
+    "name": "AP-100",
+    "frequency": 5.18,
+    "eirp": 17,
+    "target": -67,
+    "loss": 12,
+    "x": 0.5,
+    "y": 0.5
+   }
+  }
+ ],
+ "corridors": [
+  {
+   "name": "Corredor de teste",
+   "width": 2.4,
+   "height": 2.8,
+   "rooms": [
+    {
+     "room": 0,
+     "side": -1,
+     "at": 2
+    },
+    {
+     "room": 1,
+     "side": -1,
+     "at": 5.8
+    },
+    {
+     "room": 2,
+     "side": -1,
+     "at": 9.6
+    },
+    {
+     "room": 3,
+     "side": -1,
+     "at": 13.399999999999999
+    },
+    {
+     "room": 4,
+     "side": -1,
+     "at": 17.2
+    },
+    {
+     "room": 5,
+     "side": -1,
+     "at": 21
+    },
+    {
+     "room": 6,
+     "side": -1,
+     "at": 24.799999999999997
+    },
+    {
+     "room": 7,
+     "side": -1,
+     "at": 28.599999999999998
+    },
+    {
+     "room": 8,
+     "side": -1,
+     "at": 32.4
+    },
+    {
+     "room": 9,
+     "side": -1,
+     "at": 36.199999999999996
+    },
+    {
+     "room": 10,
+     "side": -1,
+     "at": 40
+    },
+    {
+     "room": 11,
+     "side": -1,
+     "at": 43.8
+    },
+    {
+     "room": 12,
+     "side": -1,
+     "at": 47.599999999999994
+    },
+    {
+     "room": 13,
+     "side": -1,
+     "at": 51.4
+    },
+    {
+     "room": 14,
+     "side": -1,
+     "at": 55.199999999999996
+    },
+    {
+     "room": 15,
+     "side": -1,
+     "at": 59
+    },
+    {
+     "room": 16,
+     "side": -1,
+     "at": 62.8
+    },
+    {
+     "room": 17,
+     "side": -1,
+     "at": 66.6
+    },
+    {
+     "room": 18,
+     "side": -1,
+     "at": 70.39999999999999
+    },
+    {
+     "room": 19,
+     "side": -1,
+     "at": 74.2
+    },
+    {
+     "room": 20,
+     "side": -1,
+     "at": 78
+    },
+    {
+     "room": 21,
+     "side": -1,
+     "at": 81.8
+    },
+    {
+     "room": 22,
+     "side": -1,
+     "at": 85.6
+    },
+    {
+     "room": 23,
+     "side": -1,
+     "at": 89.39999999999999
+    },
+    {
+     "room": 24,
+     "side": -1,
+     "at": 93.19999999999999
+    },
+    {
+     "room": 25,
+     "side": -1,
+     "at": 97
+    },
+    {
+     "room": 26,
+     "side": -1,
+     "at": 100.8
+    },
+    {
+     "room": 27,
+     "side": -1,
+     "at": 104.6
+    },
+    {
+     "room": 28,
+     "side": -1,
+     "at": 108.39999999999999
+    },
+    {
+     "room": 29,
+     "side": -1,
+     "at": 112.19999999999999
+    },
+    {
+     "room": 30,
+     "side": -1,
+     "at": 116
+    },
+    {
+     "room": 31,
+     "side": -1,
+     "at": 119.8
+    },
+    {
+     "room": 32,
+     "side": -1,
+     "at": 123.6
+    },
+    {
+     "room": 33,
+     "side": -1,
+     "at": 127.39999999999999
+    },
+    {
+     "room": 34,
+     "side": -1,
+     "at": 131.2
+    },
+    {
+     "room": 35,
+     "side": -1,
+     "at": 135
+    },
+    {
+     "room": 36,
+     "side": -1,
+     "at": 138.79999999999998
+    },
+    {
+     "room": 37,
+     "side": -1,
+     "at": 142.6
+    },
+    {
+     "room": 38,
+     "side": -1,
+     "at": 146.4
+    },
+    {
+     "room": 39,
+     "side": -1,
+     "at": 150.2
+    },
+    {
+     "room": 40,
+     "side": -1,
+     "at": 154
+    },
+    {
+     "room": 41,
+     "side": -1,
+     "at": 157.79999999999998
+    },
+    {
+     "room": 42,
+     "side": -1,
+     "at": 161.6
+    },
+    {
+     "room": 43,
+     "side": -1,
+     "at": 165.4
+    },
+    {
+     "room": 44,
+     "side": -1,
+     "at": 169.2
+    },
+    {
+     "room": 45,
+     "side": -1,
+     "at": 173
+    },
+    {
+     "room": 46,
+     "side": -1,
+     "at": 176.79999999999998
+    },
+    {
+     "room": 47,
+     "side": -1,
+     "at": 180.6
+    },
+    {
+     "room": 48,
+     "side": -1,
+     "at": 184.39999999999998
+    },
+    {
+     "room": 49,
+     "side": -1,
+     "at": 188.2
+    },
+    {
+     "room": 50,
+     "side": 1,
+     "at": 2
+    },
+    {
+     "room": 51,
+     "side": 1,
+     "at": 5.8
+    },
+    {
+     "room": 52,
+     "side": 1,
+     "at": 9.6
+    },
+    {
+     "room": 53,
+     "side": 1,
+     "at": 13.399999999999999
+    },
+    {
+     "room": 54,
+     "side": 1,
+     "at": 17.2
+    },
+    {
+     "room": 55,
+     "side": 1,
+     "at": 21
+    },
+    {
+     "room": 56,
+     "side": 1,
+     "at": 24.799999999999997
+    },
+    {
+     "room": 57,
+     "side": 1,
+     "at": 28.599999999999998
+    },
+    {
+     "room": 58,
+     "side": 1,
+     "at": 32.4
+    },
+    {
+     "room": 59,
+     "side": 1,
+     "at": 36.199999999999996
+    },
+    {
+     "room": 60,
+     "side": 1,
+     "at": 40
+    },
+    {
+     "room": 61,
+     "side": 1,
+     "at": 43.8
+    },
+    {
+     "room": 62,
+     "side": 1,
+     "at": 47.599999999999994
+    },
+    {
+     "room": 63,
+     "side": 1,
+     "at": 51.4
+    },
+    {
+     "room": 64,
+     "side": 1,
+     "at": 55.199999999999996
+    },
+    {
+     "room": 65,
+     "side": 1,
+     "at": 59
+    },
+    {
+     "room": 66,
+     "side": 1,
+     "at": 62.8
+    },
+    {
+     "room": 67,
+     "side": 1,
+     "at": 66.6
+    },
+    {
+     "room": 68,
+     "side": 1,
+     "at": 70.39999999999999
+    },
+    {
+     "room": 69,
+     "side": 1,
+     "at": 74.2
+    },
+    {
+     "room": 70,
+     "side": 1,
+     "at": 78
+    },
+    {
+     "room": 71,
+     "side": 1,
+     "at": 81.8
+    },
+    {
+     "room": 72,
+     "side": 1,
+     "at": 85.6
+    },
+    {
+     "room": 73,
+     "side": 1,
+     "at": 89.39999999999999
+    },
+    {
+     "room": 74,
+     "side": 1,
+     "at": 93.19999999999999
+    },
+    {
+     "room": 75,
+     "side": 1,
+     "at": 97
+    },
+    {
+     "room": 76,
+     "side": 1,
+     "at": 100.8
+    },
+    {
+     "room": 77,
+     "side": 1,
+     "at": 104.6
+    },
+    {
+     "room": 78,
+     "side": 1,
+     "at": 108.39999999999999
+    },
+    {
+     "room": 79,
+     "side": 1,
+     "at": 112.19999999999999
+    },
+    {
+     "room": 80,
+     "side": 1,
+     "at": 116
+    },
+    {
+     "room": 81,
+     "side": 1,
+     "at": 119.8
+    },
+    {
+     "room": 82,
+     "side": 1,
+     "at": 123.6
+    },
+    {
+     "room": 83,
+     "side": 1,
+     "at": 127.39999999999999
+    },
+    {
+     "room": 84,
+     "side": 1,
+     "at": 131.2
+    },
+    {
+     "room": 85,
+     "side": 1,
+     "at": 135
+    },
+    {
+     "room": 86,
+     "side": 1,
+     "at": 138.79999999999998
+    },
+    {
+     "room": 87,
+     "side": 1,
+     "at": 142.6
+    },
+    {
+     "room": 88,
+     "side": 1,
+     "at": 146.4
+    },
+    {
+     "room": 89,
+     "side": 1,
+     "at": 150.2
+    },
+    {
+     "room": 90,
+     "side": 1,
+     "at": 154
+    },
+    {
+     "room": 91,
+     "side": 1,
+     "at": 157.79999999999998
+    },
+    {
+     "room": 92,
+     "side": 1,
+     "at": 161.6
+    },
+    {
+     "room": 93,
+     "side": 1,
+     "at": 165.4
+    },
+    {
+     "room": 94,
+     "side": 1,
+     "at": 169.2
+    },
+    {
+     "room": 95,
+     "side": 1,
+     "at": 173
+    },
+    {
+     "room": 96,
+     "side": 1,
+     "at": 176.79999999999998
+    },
+    {
+     "room": 97,
+     "side": 1,
+     "at": 180.6
+    },
+    {
+     "room": 98,
+     "side": 1,
+     "at": 184.39999999999998
+    },
+    {
+     "room": 99,
+     "side": 1,
+     "at": 188.2
+    }
+   ]
+  }
+ ],
+ "capacity": [
+  {
+   "name": "Grupo de teste",
+   "count": 20,
+   "peak": 50,
+   "internet": 1,
+   "intranet": 1
+  }
+ ]
+}

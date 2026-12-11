@@ -48,6 +48,12 @@ async function preparar(page, area) {
   if (await nome.isVisible()) await nome.fill('Quarto 01'); // sem ambiente medido, a medição guiada pede o nome do primeiro
   await page.evaluate(() => (document.getElementById('home-action') ?? document.getElementById('guided-start'))?.click());
   await page.waitForTimeout(400);
+  // Projeto com todos os ambientes medidos: "Continuar" leva ao Pavimento. A janela de medição abre então pela edição de uma cota já registrada.
+  if (!(await page.locator('#measurement-dialog').evaluate(d => d.open))) {
+    await aba(page, 'show-rooms');
+    await page.evaluate(() => document.querySelector('#home-checklist li button')?.click());
+    await page.waitForTimeout(400);
+  }
   return {raiz: '#measurement-dialog', contextos: ['.wk-right', '.wk-top']};
 }
 
