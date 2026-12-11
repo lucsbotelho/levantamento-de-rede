@@ -1,6 +1,6 @@
 # Etapa 07: plano da homologação
 
-Estado: **proposta aguardando aprovação**. Nada foi implementado. A homologação confirma que o que foi construído nas etapas 01 a 06 funciona fora do ambiente de desenvolvimento (outros navegadores, aparelhos reais, uso real), sem acrescentar funcionalidade.
+Estado: **superado** pela execução descrita em [HOMOLOGACAO.md](HOMOLOGACAO.md). Mantido como registro do plano inicial. A homologação confirma que o que foi construído nas etapas 01 a 06 funciona fora do ambiente de desenvolvimento (outros navegadores, aparelhos reais, uso real), sem acrescentar funcionalidade.
 
 ## Fora do escopo (decidido com o usuário)
 
