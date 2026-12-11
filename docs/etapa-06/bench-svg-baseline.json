@@ -1,0 +1,62 @@
+[
+ {
+  "rooms": 3,
+  "openMs": 78,
+  "svgNodes": 67,
+  "renderMsPerFrame": 3.3,
+  "dragMsFor60Moves": 1017,
+  "frames": {
+   "frames": 61,
+   "median": 16.599999999976717,
+   "p95": 19.800000000046566,
+   "max": 21.5
+  },
+  "heapMB": 9.5,
+  "errs": 0
+ },
+ {
+  "rooms": 10,
+  "openMs": 77,
+  "svgNodes": 206,
+  "renderMsPerFrame": 5.2,
+  "dragMsFor60Moves": 998,
+  "frames": {
+   "frames": 60,
+   "median": 16.699999999953434,
+   "p95": 17,
+   "max": 17.900000000023283
+  },
+  "heapMB": 9.5,
+  "errs": 0
+ },
+ {
+  "rooms": 30,
+  "openMs": 109,
+  "svgNodes": 565,
+  "renderMsPerFrame": 14.5,
+  "dragMsFor60Moves": 997,
+  "frames": {
+   "frames": 60,
+   "median": 16.699999999953434,
+   "p95": 17,
+   "max": 17.099999999976717
+  },
+  "heapMB": 12.8,
+  "errs": 0
+ },
+ {
+  "rooms": 100,
+  "openMs": 546,
+  "svgNodes": 1830,
+  "renderMsPerFrame": 25.9,
+  "dragMsFor60Moves": 988,
+  "frames": {
+   "frames": 60,
+   "median": 16.699999999953434,
+   "p95": 17.400000000023283,
+   "max": 21.20000000006985
+  },
+  "heapMB": 31.6,
+  "errs": 0
+ }
+]

@@ -107,18 +107,50 @@
 <aside class="fl-right" aria-label="Avisos, propriedades e prévia 3D">
 <div class="fl-sec fl-sec--note"><div class="ds-panel__head"><h3>Avisos</h3><span id="floor-state" class="ds-list__state"></span></div><div class="fl-sec__body"><div id="floor-note" class="ds-alert" role="status"></div></div></div>
 <div class="fl-sec fl-sec--props"><div class="ds-panel__head"><h3>Ambiente selecionado</h3></div><div class="fl-sec__body"><div id="floor-props"></div></div></div>
-<details class="ds-disclosure fl-disc fl-disc--3d" open><summary>Prévia 3D</summary>
-<div id="floor-model" class="ds-viewport"></div>
-<p class="ds-hint">Arraste para girar e role para aproximar.</p>
-</details>
-<details class="ds-disclosure fl-disc"><summary>Ajustes da vista</summary>
-<div class="fl-controls floor-controls">
-<label class="ds-field"><span class="ds-label">Inclinação</span><input id="floor-x" class="ds-range" type="range" min="-180" max="180" value="55"></label>
-<label class="ds-field"><span class="ds-label">Inclinação lateral</span><input id="floor-y" class="ds-range" type="range" min="-180" max="180" value="0"></label>
-<label class="ds-field"><span class="ds-label">Giro</span><input id="floor-z" class="ds-range" type="range" min="-180" max="180" value="-25"></label>
+<section id="fl-3d" class="fl-3d" aria-labelledby="v3-title">
+<div class="fl-3d__bar" role="toolbar" aria-label="Controles da vista 3D">
+<h3 id="v3-title" class="fl-3d__title">Vista 3D</h3>
+<div class="fl-3d__views" role="group" aria-label="Vistas predefinidas">
+<button type="button" class="ds-btn ds-btn--quiet" data-v3-preset="iso" aria-pressed="false">Isométrica</button>
+<button type="button" class="ds-btn ds-btn--quiet" data-v3-preset="top" aria-pressed="false">Superior</button>
+<button type="button" class="ds-btn ds-btn--quiet" data-v3-preset="front" aria-pressed="false">Frontal</button>
+<button type="button" class="ds-btn ds-btn--quiet" data-v3-preset="side" aria-pressed="false">Lateral</button>
 </div>
-<label class="ds-check"><input id="floor-heat" class="ds-check__box" type="checkbox" checked>Mostrar cobertura Wi-Fi no piso</label>
-<p class="ds-hint" id="floor-heat-note">Estimativa por ambiente. Âmbar: limiar; azul claro e azul: +6 e +12 dB.</p>
+<button id="v3-fit" class="ds-btn ds-btn--quiet" type="button">Enquadrar</button>
+<button id="v3-expand" class="ds-btn" type="button" aria-expanded="false" aria-controls="fl-3d">Expandir</button>
+</div>
+<div class="fl-3d__body">
+<div id="floor-model" class="ds-viewport" role="group" aria-roledescription="vista tridimensional" aria-label="Vista 3D do pavimento" aria-describedby="v3-hint"></div>
+<aside id="v3-props" class="fl-3d__props" aria-label="Propriedades do ambiente selecionado"></aside>
+</div>
+<p id="v3-hint" class="ds-hint">Arraste para girar; Shift ou botão direito desloca; role ou use dois dedos para aproximar. Teclado: setas giram, Shift+setas deslocam, + e − aproximam, 0 enquadra, 1 a 4 trocam de vista.</p>
+<p id="v3-renderer" class="ds-alert ds-alert--warn" role="status" hidden></p>
+</section>
+<details class="ds-disclosure fl-disc"><summary>Camadas e ajustes da vista</summary>
+<fieldset class="fl-group v3-modes"><legend>Modo</legend>
+<label class="ds-check"><input class="ds-check__box" type="radio" name="v3-mode" value="all" checked>Completo</label>
+<label class="ds-check"><input class="ds-check__box" type="radio" name="v3-mode" value="arch">Arquitetônico</label>
+<label class="ds-check"><input class="ds-check__box" type="radio" name="v3-mode" value="infra">Infraestrutura</label>
+<label class="ds-check"><input class="ds-check__box" type="radio" name="v3-mode" value="tech">Técnico</label>
+</fieldset>
+<fieldset class="fl-group v3-layers"><legend>Camadas</legend>
+<label class="ds-check"><input class="ds-check__box" type="checkbox" data-v3-layer="rooms" checked>Ambientes</label>
+<label class="ds-check"><input class="ds-check__box" type="checkbox" data-v3-layer="hall" checked>Corredor</label>
+<label class="ds-check"><input class="ds-check__box" type="checkbox" data-v3-layer="walls" checked>Paredes</label>
+<label class="ds-check"><input class="ds-check__box" type="checkbox" data-v3-layer="doors" checked>Portas</label>
+<label class="ds-check"><input class="ds-check__box" type="checkbox" data-v3-layer="aps" checked>APs</label>
+<label class="ds-check"><input id="floor-heat" class="ds-check__box" type="checkbox" data-v3-layer="coverage" checked>Cobertura Wi-Fi (estimativa)</label>
+<label class="ds-check"><input class="ds-check__box" type="checkbox" data-v3-layer="names" checked>Nomes</label>
+<label class="ds-check"><input class="ds-check__box" type="checkbox" data-v3-layer="dims">Cotas (ambiente selecionado e corredor)</label>
+<label class="ds-check"><input class="ds-check__box" type="checkbox" data-v3-layer="ceiling">Forro (convenção gráfica)</label>
+</fieldset>
+<label class="ds-check"><input id="v3-waves" class="ds-check__box" type="checkbox" checked>Ondas ilustrativas dos APs</label>
+<p class="ds-hint" id="v3-waves-note">Animação apenas ilustrativa: não simula a propagação do sinal.</p>
+<p class="ds-hint" id="floor-heat-note">Cobertura: estimativa teórica por ambiente, sem considerar paredes. Âmbar: limiar; azul claro e azul: +6 e +12 dB. Forro e translucidez das paredes são convenções gráficas.</p>
+<div class="fl-controls floor-controls">
+<label class="ds-field"><span class="ds-label">Inclinação (0° de cima, 90° de lado)</span><input id="floor-x" class="ds-range" type="range" min="0" max="90" value="55"></label>
+<label class="ds-field"><span class="ds-label">Giro</span><input id="floor-z" class="ds-range" type="range" min="-180" max="180" value="-35"></label>
+</div>
 <div><button id="floor-reset" class="ds-btn" type="button">Restaurar vista</button></div>
 </details>
 <details class="ds-disclosure fl-disc"><summary>Teste de sinal Wi-Fi</summary><fieldset class="fl-group fl-link"><legend>Orçamento de enlace</legend>
@@ -165,7 +197,7 @@
 <div class="ds-split">
 <div class="ds-split__main wf-sheet" role="group" aria-label="Planta do ambiente">
 <div id="ap-map" class="wf-plan"></div>
-<div class="wf-sheet-f"><span class="wf-key-t">Sinal estimado</span><span class="wf-key"><i class="wf-sw wf-sw--0" aria-hidden="true"></i><span id="ap-key-0">Limiar</span></span><span class="wf-key"><i class="wf-sw wf-sw--6" aria-hidden="true"></i><span id="ap-key-6">+6 dB</span></span><span class="wf-key"><i class="wf-sw wf-sw--12" aria-hidden="true"></i><span id="ap-key-12">+12 dB</span></span><span class="wf-key"><i class="wf-ap" aria-hidden="true"></i>AP</span><span id="ap-scale" class="wf-key wf-scale ds-num"></span></div>
+<div class="wf-sheet-f"><span class="wf-key-t">Sinal estimado</span><span class="wf-key"><i class="wf-sw wf-sw--0" aria-hidden="true"></i><span id="ap-key-0">Limiar</span></span><span class="wf-key"><i class="wf-sw wf-sw--6" aria-hidden="true"></i><span id="ap-key-6">+6 dB</span></span><span class="wf-key"><i class="wf-sw wf-sw--12" aria-hidden="true"></i><span id="ap-key-12">+12 dB</span></span><span class="wf-key"><i class="wf-ap" aria-hidden="true"></i>AP</span><span id="ap-scale" class="wf-key wf-scale ds-num"></span><label class="ds-check wf-waves"><input id="wf-waves" class="ds-check__box" type="checkbox" checked aria-describedby="wf-waves-note">Ondas ilustrativas</label><span id="wf-waves-note" class="wf-hint">Só ilustram a emissão do AP; não simulam a propagação.</span></div>
 </div>
 <div class="ds-split__side ds-panel ds-panel--groups">
 <form id="ap-form" class="wf-form">
@@ -218,10 +250,16 @@
 </form>
 </section>
 <div id="room-views" class="med-views"><div id="wizard-home" class="med-zone"><div id="wizard" class="med-wizard"></div></div><div class="med-zone med-sheet"><div class="med-head"><h2>Croqui do ambiente</h2><div class="med-progress"><label id="progress-label" class="ds-label" for="progress"></label><progress id="progress" class="ds-progress" max="9"></progress></div></div><div id="drawing" class="med-drawing"></div><details class="ds-disclosure"><summary>Vista frontal</summary><div id="elevation" class="med-drawing"></div></details><details class="ds-disclosure"><summary>Vista 3D do ambiente</summary><div class="med-3d"><div id="model" class="ds-viewport"></div>
-<p class="med-3d__help ds-hint">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar.</p>
+<p class="med-3d__help ds-hint">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar. Teclado: setas orbitam, + e − aproximam, 0 enquadra.</p>
+<div class="med-3d__views" role="group" aria-label="Vistas do ambiente">
+<button type="button" class="ds-btn ds-btn--quiet" data-m3-preset="iso" aria-pressed="false">Isométrica</button>
+<button type="button" class="ds-btn ds-btn--quiet" data-m3-preset="top" aria-pressed="false">Cima</button>
+<button type="button" class="ds-btn ds-btn--quiet" data-m3-preset="front" aria-pressed="false">Frente</button>
+<button type="button" class="ds-btn ds-btn--quiet" data-m3-preset="side" aria-pressed="false">Lado</button>
+</div>
 <div class="med-3d__controls">
 <label class="ds-field"><span class="ds-label">Eixo X · inclinação</span><input id="angle-x" class="ds-range" type="range" min="-180" max="180" value="29"></label>
-<label class="ds-field"><span class="ds-label">Eixo Y · inclinação lateral</span><input id="angle-y" class="ds-range" type="range" min="-180" max="180" value="0"></label>
+<span data-svg-only><label class="ds-field"><span class="ds-label">Eixo Y · inclinação lateral</span><input id="angle-y" class="ds-range" type="range" min="-180" max="180" value="0"></label></span>
 <label class="ds-field"><span class="ds-label">Eixo Z · giro horizontal</span><input id="angle" class="ds-range" type="range" min="-180" max="180" value="-32"></label>
 </div>
 <div class="ds-cluster"><button id="reset-angles" class="ds-btn" type="button">Restaurar vista</button><label class="ds-check"><input id="room-heat" class="ds-check__box" type="checkbox" checked>Mostrar cobertura Wi-Fi no piso</label></div></div></details><div class="med-export"><button id="svg" class="ds-btn" type="button">Exportar croqui SVG</button></div></div></div>

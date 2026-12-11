@@ -168,4 +168,67 @@
   .connection-form__grid { grid-template-columns: minmax(0, 1fr); }
   .connection-form .ds-cluster .ds-btn { flex: 1 1 auto; }
 }
+
+/* Vista 3D: seção na coluna direita; expandida ocupa a janela. Palco, rótulos e cotas são desenhados pelo script (src/view3d*.js). */
+.fl-3d { display: grid; gap: var(--sp-3); padding: var(--sp-3) var(--sp-4) var(--sp-4); border-top: 1px solid var(--line); }
+.fl-3d__bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.fl-3d__title { flex: 1 1 auto; margin: 0; font-size: var(--fs-md); }
+.fl-3d__views { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+.fl-3d__views .ds-btn { flex: 1 1 auto; padding-inline: var(--sp-2); }
+.fl-3d__views .ds-btn[aria-pressed="true"] { font-weight: var(--fw-strong); box-shadow: inset 0 -2px 0 var(--accent); }
+.fl-3d__bar > .ds-btn { flex: 1 1 auto; }
+.fl-3d #floor-model { height: clamp(280px, 44dvh, 480px); }
+.fl-3d #floor-model:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: -2px; }
+@media (max-width: 999px) { .fl-3d #floor-model { height: clamp(240px, 36dvh, 320px); } }
+.fl-3d__props { display: none; }
+.fl-3d__props:empty { display: none !important; }
+.fl-3d__props h4 { margin: 0 0 var(--sp-3); overflow-wrap: anywhere; }
+.fl-3d__props .ds-hint { margin: 0 0 var(--sp-3); }
+.fl-3d .ds-hint, .fl-3d .ds-alert { margin: 0; }
+#v3-renderer[hidden] { display: none; }
+
+html.v3-lock, html.v3-lock body { overflow: hidden; }
+.fl-3d.is-expanded {
+  position: fixed; inset: 0; z-index: var(--z-dialog); display: flex; flex-direction: column; gap: 0; padding: 0;
+  border: 0; background: var(--bg-canvas);
+}
+.fl-3d.is-expanded .fl-3d__bar { flex: none; padding: var(--sp-2) var(--sp-3); border-bottom: 1px solid var(--line); background: var(--bg-panel); }
+.fl-3d.is-expanded .fl-3d__body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.fl-3d.is-expanded #floor-model { height: auto; min-height: 0; border-radius: 0; }
+.fl-3d.is-expanded .fl-3d__props { display: block; max-height: 32dvh; overflow: auto; padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); background: var(--bg-panel); }
+.fl-3d.is-expanded #v3-hint { flex: none; padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); font-size: var(--fs-xs); }
+.fl-3d.is-expanded #v3-renderer { flex: none; border-radius: 0; }
+@media (min-width: 700px) {
+  .fl-3d.is-expanded .fl-3d__bar { flex-wrap: nowrap; }
+  .fl-3d.is-expanded .fl-3d__title { flex: 0 0 auto; margin-right: var(--sp-3); }
+  .fl-3d.is-expanded .fl-3d__views { flex: 0 1 auto; flex-wrap: nowrap; }
+  .fl-3d.is-expanded .fl-3d__bar > .ds-btn { flex: 0 0 auto; }
+  .fl-3d.is-expanded #v3-fit { margin-left: auto; }
+  .fl-3d.is-expanded .fl-3d__body { grid-template-columns: minmax(0, 1fr) clamp(280px, 26vw, 320px); grid-template-rows: minmax(0, 1fr); }
+  .fl-3d.is-expanded .fl-3d__props { max-height: none; border-top: 0; border-left: 1px solid var(--line); }
+}
+
+/* Palco 3D: canvas (ou SVG de contingência), linhas e rótulos se sobrepõem; só os botões de rótulo recebem clique. */
+.v3-stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+.v3-stage > .v3-canvas, .v3-stage > .v3-svg, .v3-stage > .v3-lines { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.v3-stage > .v3-lines, .v3-names { pointer-events: none; }
+.v3-names { position: absolute; inset: 0; overflow: hidden; }
+.v3-label {
+  position: absolute; margin: 0; padding: 0 var(--sp-1); border: 0; background: none; transform: translateX(-50%); white-space: nowrap;
+  font: var(--fw-strong) 13px/17px var(--ui); color: var(--ink); -webkit-text-stroke: 3px var(--bg-canvas); paint-order: stroke fill; text-shadow: none;
+}
+.v3-label--room { appearance: none; pointer-events: auto; cursor: pointer; border-radius: var(--r-1); }
+.v3-label--room::after { content: ""; position: absolute; inset: -4px -2px; }
+.v3-label--room.is-selected { color: var(--accent); font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.v3-label--room:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: 1px; background: var(--bg-canvas); -webkit-text-stroke: 0; }
+.v3-label--ap { color: var(--accent); }
+.v3-label--hall { color: var(--ink-3); font-weight: var(--fw-medium); }
+#floor-model svg text.v3-dim { font: var(--fw-medium) 12px var(--mono); font-variant-numeric: tabular-nums; stroke: var(--bg-canvas); stroke-width: 3px; stroke-linejoin: round; paint-order: stroke fill; }
+@media (pointer: coarse) { .v3-label--room::after { inset: -14px -6px; } }
+
+/* Camadas e ajustes: duas colunas compactas; alvos de 44 px no toque vêm de --control-h */
+.v3-modes, .v3-layers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--sp-4); align-items: start; }
+.v3-modes legend, .v3-layers legend { grid-column: 1 / -1; float: none; }
+.fl-disc .v3-modes .ds-check, .fl-disc .v3-layers .ds-check { align-items: center; }
+.fl-disc legend { padding: 0; font-size: var(--fs-sm); font-weight: var(--fw-strong); color: var(--ink-2); }
 }

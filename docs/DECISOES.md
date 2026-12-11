@@ -132,6 +132,15 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Validação:** 20 testes novos (`missing.test.js`: ambiente vazio, sem porta, sem forro, completo, inconsistente com tolerância, geometria impossível, lista do corredor, sobreposição não listada, exemplo ignorado, sem mutar o projeto, e a guarda do `roomModel`). No navegador, a 375 px e 1280 px, sem rolagem horizontal: botões de 44 px; "Medir: Parede C → D" abre a cota certa do Quarto B, salva e o aviso avança sozinho (21 ms) até zerar; largura, altura e posição focam o campo certo; preenchê-los faz o aviso sumir e desenhar os 3 ambientes com as cotas preservadas; a mensagem do modelo 3D abre a cota que falta e o 3D aparece ao salvar; o arraste do 3D gira o modelo; sem erros novos no console.
 - **Fora do escopo:** auto-posicionar o ambiente no corredor; dica no botão de exportar SVG.
 
+## 13. Three.js como renderizador do 3D, SVG como contingência (Etapa 06)
+
+- **Decisão:** a vista 3D do Pavimento e do Medir passa a usar Three.js 0.187.0 (devDependency, versão exata, embutido no HTML único), com WebGL 2. O SVG fica como contingência (sem WebGL 2, perda de contexto, `?renderer=svg`).
+- **Por quê:** o algoritmo do pintor em SVG errava oclusão e não escalava (redesenho de 25,9 ms com 100 ambientes, contra 8,5 ms). Alternativas em [`etapa-06/FASE-6A.md`](etapa-06/FASE-6A.md).
+- **Arquitetura:** modelo semântico (`src/scene/model.js`) → câmera pura (`camera.js`) → renderizadores com a mesma interface (`render-three.js`, `render-svg.js`) → camada 2D compartilhada (`overlay.js`: rótulos, cotas, APs) → `src/view3d.js` + `view3d-controls.js`. As regras (câmera, oclusão, rótulos, cotas) existem uma vez só, fora dos renderizadores. Mantidos: fórmulas Wi-Fi/Capacidade, JSON `version: 1`, HTML autônomo e offline, `demos/`.
+- **Ondas Wi-Fi:** ilustrativas; nenhuma fórmula, EIRP, raio ou dBm foi alterada.
+- **Limites:** desempenho medido só em software (sem GPU física, sem celular real); ver [`etapa-06/DESEMPENHO.md`](etapa-06/DESEMPENHO.md). Não há Planta Geral nem obstáculos (a arquitetura os comporta). O HTML cresceu de 195 kB para ~753 kB.
+- **Validação:** testes de unidade (modelo, câmera) e e2e (`e2e/vista-3d.spec.js`: paridade de projeção WebGL × câmera pura, órbita, seleção, camadas, ondas, perda de contexto, descarte, contingência, vista ampliada); a suíte existente foi mantida e adaptada onde o SVG deixou de ser o renderizador padrão.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

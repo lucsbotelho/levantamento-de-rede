@@ -213,18 +213,19 @@ test('vistas 2D e 3D do pavimento e do ambiente renderizam', async ({page}) => {
   const planta = page.getByRole('img', {name: /Vista de cima do corredor/});
   await expect(planta).toBeVisible();
   await expect(planta.locator('[data-n]')).toHaveCount(3);
-  const maquete = page.getByRole('img', {name: /Maquete tridimensional dos ambientes/});
+  const maquete = page.getByRole('group', {name: 'Vista 3D do pavimento'});
   await expect(maquete).toBeVisible();
   expect((await maquete.boundingBox()).height).toBeGreaterThan(100);
-  expect(await maquete.locator('polygon, path').count()).toBeGreaterThan(10);
+  await expect(maquete.locator('canvas.v3-canvas')).toBeVisible();
+  expect(await page.evaluate(() => document.querySelector('#floor-model').view3d.kind), 'WebGL 2 ativo').toBe('three');
 
   await area(page, 'Medir').click();
   await escolherAmbiente(page, 'Quarto 01 · demo');
   await expect(page.getByRole('img', {name: /Planta|Croqui|Ambiente/}).first()).toBeAttached();
   await page.getByText('Vista 3D do ambiente').click();
-  const modelo = page.getByRole('img', {name: 'Modelo tridimensional do ambiente'});
-  await expect(modelo).toBeVisible();
-  expect(await modelo.locator('polygon, path').count()).toBeGreaterThan(5);
+  const modelo = page.locator('#model-3d');
+  await expect(modelo.locator('canvas.v3-canvas')).toBeVisible();
+  expect((await modelo.boundingBox()).height).toBeGreaterThan(100);
 });
 
 test('sem rolagem horizontal nas 4 áreas', async ({page}) => {

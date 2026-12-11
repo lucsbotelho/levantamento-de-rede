@@ -98,6 +98,17 @@
   #model.ds-viewport > p { margin: 0; padding: var(--sp-3) var(--sp-4) 0; font-size: var(--fs-sm); color: var(--ink-2); }
   #model.ds-viewport > .ds-btn { margin: var(--sp-2) var(--sp-4) var(--sp-3); }
   #model.ds-viewport small { display: block; padding: 0 var(--sp-4) var(--sp-3); }
+  #model-3d { position: relative; height: clamp(240px, 40dvh, 420px); border: 0; border-radius: var(--r-3); background: var(--bg-canvas); }
+  #model-3d[hidden] { display: none; }
+  #model-3d:focus-visible { outline: var(--focus-w) solid var(--focus-color); outline-offset: -2px; }
+  @media (max-width: 999px) { #model-3d { height: clamp(220px, 36dvh, 320px); } }
+  .med-3d.is-webgl #model.ds-viewport { border: 0; background: none; }
+  .med-3d.is-webgl #model.ds-viewport small { padding: 0 var(--sp-4) var(--sp-3); }
+  .med-3d.is-webgl [data-svg-only] { display: none; }
+  .med-3d__views { display: flex; flex-wrap: wrap; gap: var(--sp-1); }
+  .med-3d__views .ds-btn { flex: 1 1 auto; padding-inline: var(--sp-2); }
+  .med-3d__views .ds-btn[aria-pressed="true"] { font-weight: var(--fw-strong); box-shadow: inset 0 -2px 0 var(--accent); }
+  @media (max-width: 899px) { .med-3d__views .ds-btn { min-height: 44px; } }
   .med-3d__help { margin: 0; }
   .med-3d__controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: var(--sp-1) var(--sp-4); }
   .med-export { margin-top: var(--sp-3); padding-top: var(--sp-3); border-top: 1px solid var(--line); }
