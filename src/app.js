@@ -27,7 +27,21 @@ const storageKey = 'rede-levantamento-v1';
 
 
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
-try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgradeProject(saved); } catch {}
+/** Dados salvos que não puderam ser lidos: guardados à parte (nunca sobrescritos em silêncio) e avisados depois da inicialização. */
+const recoveryKey = storageKey + '-ilegivel';
+let recoveredNotice = '';
+try {
+ const raw = localStorage.getItem(storageKey);
+ if (raw !== null) {
+  let saved = null;
+  try { saved = JSON.parse(raw); } catch {}
+  if (valid(saved)) project = upgradeProject(saved);
+  else {
+   try { localStorage.setItem(recoveryKey, raw); } catch {}
+   recoveredNotice = 'Os dados salvos neste navegador não puderam ser lidos (arquivo corrompido ou de outra versão). Uma cópia foi guardada à parte. Importe seu último backup JSON para continuar.';
+  }
+ }
+} catch {}
 let corridorIndex = 0;
 let flBetween = false, flSelected = null, flView = {frames: [], corridor: null, pending: 0, blockers: []}, floorBoxes = '';
 let selected = 0;
@@ -52,6 +66,12 @@ function stored(){
 }
 let editingDistance = null;
 let apPosition = null;
+/** Projeto recém-criado e intocado: um único ambiente sem nenhuma informação. */
+function isBlankProject(){
+ const [room]=project.rooms;
+ return project.rooms.length===1&&!Object.values(room.measurements??{}).some(Boolean)&&!room.ap&&!room.notes&&
+  !(project.corridors?.length)&&!(project.distances?.length)&&!(project.capacity?.length)&&!project.layout&&!project.corridor;
+}
 function current() { return project.rooms[selected]; }
 function roomLabel(index){
  const name=project.rooms[index].name;
@@ -63,7 +83,7 @@ let statusTimer=0;
 function setStatus(message) {
  const box=byId('status');
  box.textContent=message;
- const warn=/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|O navegador não|Esse ambiente|Todos os ambientes)/.test(message);
+ const warn=/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|Os dados salvos|O navegador não|Esse ambiente|Todos os ambientes)/.test(message);
  box.classList.toggle('ds-alert--warn',warn); // aviso: glifo e cor além do texto
  // A mensagem flutua no pé da janela: a informativa deixa de aparecer após 8 s (o texto fica na região de leitura); o aviso fica até a próxima mensagem.
  box.classList.remove('is-quiet');
@@ -694,8 +714,10 @@ byId('open').onclick=()=>byId('file').click();
 byId('file').onchange=async()=>{
  const file=byId('file').files[0];byId('file').value='';
  if (!file) return;
+ const placeholder=project.rooms;
  try {
   const incoming=parseProject(await file.text());
+  if(isBlankProject()){project.rooms=[];selected=0;} // projeto novo e vazio: o importado ocupa o lugar do ambiente em branco
   const before=project.rooms.length;
   const roomKey=r=>JSON.stringify([r.name,r.measurements,r.notes,r.ap]);
   const known=new Map(project.rooms.map((r,i)=>[roomKey(r),i]));
@@ -731,7 +753,10 @@ byId('file').onchange=async()=>{
   setStatus((added||fresh.length?added+' ambiente(s) e '+fresh.length+' corredor(es) importado(s).':'Nada novo: esses ambientes já estavam no projeto.')+
    (keptLayout?' Os corredores já existentes foram mantidos.':''));
   persist();
- } catch {setStatus('Arquivo inválido ou versão incompatível.');}
+ } catch {
+  if(!project.rooms.length)project.rooms=placeholder; // falha no meio da importação: nunca deixa o projeto sem ambiente
+  setStatus('Arquivo inválido ou versão incompatível.');
+ }
 };
 byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(current().measurements,null,null,true),'image/svg+xml');
 function openArea(area) {
@@ -1798,3 +1823,4 @@ byId('capacity-form').onsubmit=event=>{
 const renderField=setupChecklist({getProject:()=>project,stored,roomLabel,render,persist,download,
  editMeasure:(room,index)=>{selected=room;step=steps.length;openArea('rooms');editReviewedMeasure(index);}});
 render();
+if(recoveredNotice)setStatus(recoveredNotice);

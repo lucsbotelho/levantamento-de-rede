@@ -54,7 +54,8 @@ export function createView3D({host, onSelect = () => {}, onFloorPoint = () => {}
  const motionAllowed = () => !reducedMotion();
  const wavesOn = () => wavesWanted && layers.waves && layers.coverage && motionAllowed();
  // Só há o que animar se existir ao menos um AP com cobertura desenhada; sem isso, nada de laço contínuo.
- const animated = () => wavesOn() && Boolean(model?.rooms.some(room => room.ap));
+ // A cobertura é pintada nos pisos dos ambientes: com a camada de pisos desligada não há superfície animada.
+ const animated = () => wavesOn() && layers.rooms !== false && Boolean(model?.rooms.some(room => room.ap));
 
  function paintOverlay() {
   const labels = layers.names || layers.aps ? placeLabels({model, camera, viewport, selected, layers}) : [];
@@ -228,7 +229,7 @@ export function createView3D({host, onSelect = () => {}, onFloorPoint = () => {}
   model: () => model,
   redraw, invalidate,
   /** Para testes e diagnóstico. */
-  inspect: () => ({kind: renderer.kind, stats: renderer.stats?.(), labels: labelNodes.size, viewport, waves: wavesOn(), loop: Boolean(loop)}),
+  inspect: () => ({animated: animated(), kind: renderer.kind, stats: renderer.stats?.(), labels: labelNodes.size, viewport, waves: wavesOn(), loop: Boolean(loop)}),
   renderer: () => renderer,
   destroy() {
    destroyed = true; stopLoop(); if (frame) cancelAnimationFrame(frame);

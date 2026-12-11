@@ -21,10 +21,10 @@ test.describe('importação e checklist', () => {
     await importDemo(page, 'Rede-Demo-Corredor.json');
     await expect(page.locator('#status')).toHaveText('3 ambiente(s) e 1 corredor(es) importado(s).');
 
-    // O projeto novo já traz um "Ambiente 1" vazio; os 3 do demo estão completos.
-    await expect(page.getByRole('region', {name: 'Início'})).toContainText('27 de 36 cotas registradas · 3 de 4 ambientes completos');
+    // Importar em um projeto novo e vazio substitui o "Ambiente 1" em branco: só existem os 3 do demo, todos completos.
+    await expect(page.getByRole('region', {name: 'Início'})).toContainText('27 de 27 cotas registradas · 3 de 3 ambientes completos');
     await page.getByText('Checklist de campo', {exact: false}).first().click();
-    await expect(page.getByText('9 cotas pendentes · 0 para revisar.')).toBeVisible();
+    await expect(page.getByText('Todas as cotas registradas e sem inconsistências.')).toBeVisible();
     await page.getByText('Ambientes completos (3)').click();
     for (const room of demo.rooms) await expect(page.getByText(room.name).first()).toBeAttached();
 
@@ -41,6 +41,18 @@ test.describe('importação e checklist', () => {
     await expect(page.locator('#status')).toContainText('Nada novo');
   });
 
+  test('cotas ausentes de um ambiente importado entram no checklist como pendentes', async ({page}) => {
+    const demo = readDemo('Rede-Demo-Corredor.json');
+    delete demo.rooms[0].measurements.height; delete demo.rooms[0].measurements.doorHeight; // 2 cotas a menos
+    const chooser = page.waitForEvent('filechooser');
+    await (await acaoProjeto(page, 'Importar projeto')).click();
+    (await chooser).setFiles({name: 'incompleto.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(demo))});
+    await expect(page.locator('#status')).toContainText('importado');
+    await expect(page.getByRole('region', {name: 'Início'})).toContainText('25 de 27 cotas registradas · 2 de 3 ambientes completos');
+    await page.getByText('Checklist de campo', {exact: false}).first().click();
+    await expect(page.getByText(/2 cotas pendentes · 0 para revisar/)).toBeVisible();
+  });
+
   test('uma cota inconsistente aparece como "para revisar" no checklist', async ({page}) => {
     const demo = readDemo('Rede-Demo-Corredor.json');
     demo.rooms[0].measurements.door.metres = demo.rooms[0].measurements.ab.metres + 1; // porta maior que a parede
@@ -48,7 +60,7 @@ test.describe('importação e checklist', () => {
     await (await acaoProjeto(page, 'Importar projeto')).click();
     (await chooser).setFiles({name: 'inconsistente.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(demo))});
     await expect(page.locator('#status')).toContainText('importado');
-    await expect(page.getByRole('region', {name: 'Início'})).toContainText('2 de 4 ambientes completos');
+    await expect(page.getByRole('region', {name: 'Início'})).toContainText('2 de 3 ambientes completos');
     await expect(page.getByText(/Checklist de campo · [1-9]\d* para revisar/)).toBeVisible();
   });
 });
@@ -156,7 +168,7 @@ test('arrastar um ambiente na vista de cima atualiza a posição', async ({page}
   expect(depois).toBeGreaterThan(antes);
   // Persistido no projeto exportado.
   const project = await exportar(page);
-  const corredor = project.corridors[0].rooms.find(e => e.room === 2);
+  const corredor = project.corridors[0].rooms.find(e => e.room === 1);
   expect(corredor.at).toBeCloseTo(depois, 2);
 });
 

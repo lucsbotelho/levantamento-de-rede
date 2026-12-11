@@ -13,5 +13,12 @@ const licencaThree = () => ({
   }],
 });
 
+// Identificação da versão: vem de package.json e vai para o rodapé (%APP_VERSION%) e para <meta name="application-version">.
+const {version} = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'));
+const identificarVersao = () => ({
+  name: 'identificar-versao',
+  transformIndexHtml: {order: 'pre', handler: html => html.replaceAll('%APP_VERSION%', version).replace('<title>', `<meta name="application-version" content="${version}">\n<title>`)},
+});
+
 // Gera dist/index.html autônomo, que abre direto no navegador (file://).
-export default defineConfig({ base: './', plugins: [licencaThree(), viteSingleFile()] });
+export default defineConfig({ base: './', plugins: [identificarVersao(), licencaThree(), viteSingleFile()] });
