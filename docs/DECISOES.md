@@ -238,6 +238,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Fora:** desenho do pavimento e do Wi-Fi em SVG (RF-23); fotos (RF-10).
 - **Validação:** 12 testes em `tests/report.test.js` (escape, duplicados, exemplo, APs, capacidade, corredor, autonomia). Verificado no build com `Rede-Demo-Corredor.json`: baixa, abre e imprime sem erro de console.
 
+## 25. PWA instalável e offline (RF-24, ciclo D)
+
+- **Limite que molda tudo:** o Chrome Android não registra service worker nem instala PWA a partir de `file://`. O arquivo único continua abrindo offline por `file://`, como sempre; o **modo instalável só existe quando o app é servido por HTTPS** (ou localhost). Até haver um endereço HTTPS, o RF-24 fica **parcial**.
+- **Decisão:** acréscimo, sem tocar o arquivo único. `public/manifest.webmanifest`, `public/sw.js` e ícones (SVG de origem e PNG 192, 512 e maskable) vão para `dist/` ao lado do `index.html`. `src/pwa.js` (`setupPwa`) liga o manifest e o ícone e registra o service worker **só** em https ou localhost; em `file://` não faz nada (os guardas do e2e proíbem erro de console e requisição fora de `file://`).
+- **Estratégia do service worker:** rede primeiro com limite de 4 s, cache como reserva; assim o técnico recebe a versão nova quando há sinal e o app abre sem rede. Só GET da mesma origem. Não lê nem guarda dados do projeto (ficam no armazenamento local do navegador).
+- **Validação:** 6 testes em `tests/pwa.test.js` (origem segura, `file://` inerte, registro que falha não derruba o app, manifest com ícones nos tamanhos declarados, pré-cache cobre o manifest, `index.html` sem `<link rel="manifest">` fixo). Verificado no build servido em localhost: o service worker assume a página, o pré-cache tem os 7 arquivos, recarregar **sem rede** abre o app, sem erro de console; `file://` sem manifest e sem erro.
+- **Pendente:** (1) hospedar o `dist/` em HTTPS (por exemplo GitHub Pages; decisão do dono do projeto, pois publica o app); (2) testar a instalação e o uso offline num Android real (etapa 07); (3) aviso na tela de "atualização disponível" fica fora: a versão nova entra na abertura seguinte com sinal.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

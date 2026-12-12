@@ -57,6 +57,7 @@ Detalhes e validações em [DECISOES.md](DECISOES.md).
 | RF-16 perfis de capacidade | Feito (item 19 de DECISOES.md). Cinco perfis com valores iniciais **estimados** e uma frase por campo. |
 | RF-08 várias portas por ambiente | Feito (ciclo C, itens 20 a 23 de DECISOES.md): modelo aditivo, medir, desenho e Wi-Fi. Fora: janelas, escolher a porta do corredor, ligar dois ambientes. RNF-06 (formato v2) fica parcial de propósito. |
 | RF-22 relatório final | Feito (ciclo D, item 24 de DECISOES.md). HTML imprimível com ambientes, pavimento (tabelas), APs e capacidade. Sem desenho do pavimento (RF-23). |
+| RF-24 PWA instalável e offline | **Parcial** (ciclo D, item 25 de DECISOES.md). Manifest, service worker e ícones prontos e testados em localhost; falta hospedar em HTTPS e testar num Android real. O arquivo único por `file://` não é instalável. |
 | RF-21 auto-backup | **Parcial** (item 16 de DECISOES.md). Baixa um JSON datado ao concluir cada ambiente, opcional. Falta salvar em pasta escolhida (File System Access API). |
 | RF-19 importar sem duplicar | Feito (PR #1 e item 15 de DECISOES.md). Mesmo nome com medidas diferentes: mesclar, substituir ou ignorar. |
 | RF-20 novo projeto | Feito (PR #1). |

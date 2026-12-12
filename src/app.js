@@ -21,6 +21,7 @@ import {createUndo} from "./undo.js";
 import {GENERIC_MODELS, MODELS_KEY, parseModels, upsertModel, removeModel, modelOf} from "./ap-models.js";
 import {completedNames, backupName} from "./backup.js";
 import {buildReport, reportName} from "./report.js";
+import {setupPwa} from "./pwa.js";
 import {mergeRooms, classifyIncoming} from "./import-merge.js";
 import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
 import {createPrancheta, cotaRows, cotaSummary, cotasHtml, progressHtml, legendHtml, formatMetres} from "./prancheta.js";
@@ -2052,3 +2053,4 @@ byId('capacity-form').onsubmit=event=>{
 const renderField=setupChecklist({getProject:()=>project,stored,roomLabel,render,persist,download,
  editMeasure:(room,index)=>{selected=room;step=steps.length;openArea('rooms');editReviewedMeasure(index);}});
 render();
+setupPwa();
