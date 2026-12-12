@@ -52,6 +52,8 @@ export interface SurveyProject {
  /** Corredores do projeto. Um ambiente pertence a no máximo um deles. */
  corridors?: Corridor[];
  capacity?: unknown[];
+ /** Premissas da conta de APs e do link (RF-17). Estimativas editáveis; ausente = valores iniciais. */
+ capacityPlan?: {clientsPerAp?: number; apMbps?: number; linkMbps?: number | null};
 }
 
 export function parseProject(raw: string): SurveyProject {
@@ -66,7 +68,8 @@ export function serializeProject(project: SurveyProject): string {
 
 export function valid(project: any): project is SurveyProject {
  return project?.version === 1 && Array.isArray(project.rooms) && project.rooms.length > 0 &&
- (project.capacity===undefined || Array.isArray(project.capacity) && project.capacity.every(validCapacity)) &&
+ (project.capacity===undefined || Array.isArray(project.capacity) && project.capacity.every((item: any)=>validCapacity(item) && (item.room===undefined || Number.isInteger(item.room) && item.room>=0 && item.room<project.rooms.length))) &&
+ (project.capacityPlan===undefined || validCapacityPlan(project.capacityPlan)) &&
  (project.layout===undefined || validLayout(project.layout,project.rooms.length)) &&
  (project.corridor===undefined || validCorridor(project.corridor,project.rooms.length)) &&
  (project.tolerance===undefined || Number.isFinite(project.tolerance) && project.tolerance>=0 && project.tolerance<=MAX_TOLERANCE) &&
@@ -312,6 +315,11 @@ export function withoutRoom<T extends SurveyProject>(project: T, index: number):
   .map(d=>({...d,from:shift(d.from),to:shift(d.to)}));
  if(project.corridors)copy.corridors=project.corridors.map(c=>({...c,
   rooms:c.rooms.filter(e=>e.room!==index).map(e=>({...e,room:shift(e.room)}))}));
+ if(project.capacity)copy.capacity=(project.capacity as any[]).map(g=>{
+  if(g.room===undefined)return g;
+  const {room,...rest}=g;
+  return room===index?rest:{...rest,room:shift(room)};
+ });
  return copy;
 }
 
@@ -344,6 +352,12 @@ export function layoutToCorridor(layout: {first: number; second: number|null; ga
  const rooms: CorridorRoom[]=[{room:layout.first,side:-1,at:0}];
  if(layout.second!==null&&layout.shift!==null)rooms.push({room:layout.second,side:1,at:layout.shift});
  return {width:layout.gap,height:layout.height,rooms};
+}
+
+export function validCapacityPlan(plan: any){
+ const range=(value: unknown,min: number,max: number)=>value===undefined||typeof value==='number'&&Number.isFinite(value)&&value>=min&&value<=max;
+ return Boolean(plan&&typeof plan==='object'&&!Array.isArray(plan)&&range(plan.clientsPerAp,1,500)&&Number.isInteger(plan.clientsPerAp??1)&&
+  range(plan.apMbps,1,100000)&&(plan.linkMbps===undefined||plan.linkMbps===null||range(plan.linkMbps,1,1000000)));
 }
 
 export function validCapacity(item: any){

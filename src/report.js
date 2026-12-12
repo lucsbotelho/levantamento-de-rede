@@ -6,6 +6,7 @@ import {openingRows} from "./openings.js";
 import {croqui} from "./room-drawings.js";
 import {radiusFor} from "./wifi.js";
 import {stepStatus} from "./steps.js";
+import {capacityReport} from "./capacity-plan.js";
 
 const ESCAPES = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
@@ -82,14 +83,14 @@ function wifiSection(project, labels) {
  const aps = project.rooms.flatMap((room, i) => room.ap && validAP(room.ap) ? [{room: labels[i], ap: room.ap}] : []);
  let html = '<section><h2>Wi-Fi</h2>';
  if (!aps.length) return html + '<p>Nenhum ponto de acesso (AP) cadastrado.</p></section>';
- html += table(['Ambiente', 'AP', 'Frequência', 'EIRP', 'Perda', 'Limiar', 'Alcance no limiar', 'Alcance +6 dB', 'Alcance +12 dB'],
+ html += table(['Ambiente', 'AP', 'Frequência', 'EIRP', 'Perda', 'Limiar', 'Alcance, sinal Fraco ou melhor', 'Alcance, sinal Bom ou melhor', 'Alcance, sinal Muito bom'],
   aps.map(({room, ap}) => [room, ap.name, num(ap.frequency, 3) + ' GHz', num(ap.eirp) + ' dBm', num(ap.loss) + ' dB', num(ap.target) + ' dBm',
    num(radiusFor(ap, 0), 1) + ' m', num(radiusFor(ap, 6), 1) + ' m', num(radiusFor(ap, 12), 1) + ' m']),
   'Inventário de APs');
- return html + '<p class="note">Alcance teórico em espaço livre, sem paredes nem móveis. É uma estimativa, não uma medição de sinal; confira em campo.</p></section>';
+ return html + '<p class="note">Alcance teórico em espaço livre, sem paredes nem móveis. As faixas Fraco, Bom e Muito bom são relativas ao limiar de cada AP (limiar, +6 e +12 dB). É uma estimativa, não uma medição de sinal; confira em campo.</p></section>';
 }
 
-function capacitySection(project, margin) {
+function capacitySection(project, margin, labels, ignoreRoomIndex) {
  const groups = project.capacity ?? [];
  let html = '<section><h2>Capacidade</h2>';
  if (!groups.length) return html + '<p>Nenhum grupo de uso cadastrado.</p></section>';
@@ -106,6 +107,11 @@ function capacitySection(project, margin) {
   lines.splice(1, 0, ['Internet com margem de ' + num(margin) + '%', num(sum('wan') * (1 + margin / 100)) + ' Mb/s']);
  }
  html += '<dl class="totals">' + lines.map(([k, v]) => '<div><dt>' + esc(k) + '</dt><dd>' + esc(v) + '</dd></div>').join('') + '</dl>';
+ const plan = capacityReport(project, {labels, ignoreRoomIndex, margin});
+ const sentences = [...plan.rooms.map(r => r.text), ...(plan.unlinked ? [plan.unlinked.text] : []), plan.link.text];
+ html += '<h3>Em palavras</h3><ul>' + sentences.map(t => '<li>' + esc(t) + '</li>').join('') + '</ul>' +
+  '<p class="note">Estimativa com ' + esc(num(plan.plan.clientsPerAp)) + ' dispositivos e ' + esc(num(plan.plan.apMbps)) +
+  ' Mb/s por AP (premissas do projeto, editáveis). "Pelo menos" é um piso, não um projeto de rede.</p>';
  return html + '<p class="note">Cenário com picos simultâneos entre todos os grupos. Os valores por perfil são estimativas iniciais, editáveis; confirme com a operação do local.</p></section>';
 }
 
@@ -144,7 +150,7 @@ export function buildReport(project, {date = '', ignoreRoomIndex = -1, margin = 
   table(['Etapa', 'Estado', 'Detalhe'], status.map(s => [s.label, STATE[s.state] ?? s.state, s.detail ?? '']), 'Etapas do trabalho') +
   '<p class="note">"Registrada" significa que a cota foi anotada, não que foi conferida em campo.</p></section>';
  body += '<section><h2>Ambientes</h2>' + (kept.length ? kept.map(i => roomSection(project.rooms[i], labels[i], tolerance)).join('') : '<p>Nenhum ambiente medido.</p>') + '</section>';
- body += corridorSection(project, labels) + wifiSection(project, labels) + capacitySection(project, margin);
+ body += corridorSection(project, labels) + wifiSection(project, labels) + capacitySection(project, margin, labels, ignoreRoomIndex);
 
  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
   '<title>' + esc(title) + '</title><style>' + STYLE + '</style></head><body>' + body + '</body></html>';

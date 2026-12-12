@@ -83,3 +83,14 @@ test('reportName usa a data local', () => {
 test('o botão existe no menu do projeto', () => {
  assert.ok(readFileSync(new URL('../index.html', import.meta.url), 'utf8').includes('id="report"'));
 });
+
+test('capacidade em palavras: APs por ambiente e link no relatório', () => {
+ const p = project([{name: 'Internação', measurements: FULL, ap: AP}], {
+  capacity: [{name: 'Pacientes', count: 100, peak: 50, internet: 2, intranet: 1, room: 0}],
+  capacityPlan: {linkMbps: 50},
+ });
+ const html = buildReport(p, {margin: 0});
+ assert.ok(html.includes('Internação precisa de pelo menos 2 APs'));
+ assert.ok(html.includes('não comporta'));
+ assert.ok(html.includes('"Pelo menos" é um piso'));
+});

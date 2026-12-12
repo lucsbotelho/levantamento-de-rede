@@ -9,7 +9,7 @@ import {bindView3DControls, bindRoomControls} from "./view3d-controls.js";
 import {enablePlanDrag} from "./plan-drag.js";
 import {fieldRows, fieldCSV} from "./field.js";
 import {openingRows, buildOpening, canAddOpening} from "./openings.js";
-import {capacityKey} from "./capacity.js";
+import {capacityKey, mergeCapacity} from "./capacity.js";
 import {PROFILES, FIELD_HELP, profileById} from "./capacity-profiles.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
 import {DRAW} from "./draw-colors.js";
@@ -22,6 +22,7 @@ import {GENERIC_MODELS, MODELS_KEY, parseModels, upsertModel, removeModel, model
 import {completedNames, backupName} from "./backup.js";
 import {buildReport, reportName} from "./report.js";
 import {setupPwa} from "./pwa.js";
+import {signalLabel, ringLabel} from "./signal.js";
 import {mergeRooms, classifyIncoming} from "./import-merge.js";
 import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
 import {createPrancheta, cotaRows, cotaSummary, cotasHtml, progressHtml, legendHtml, formatMetres} from "./prancheta.js";
@@ -874,14 +875,8 @@ byId('file').onchange=async()=>{
   project.rooms=merged.rooms;
   const map=merged.map;
   selected=map[0];
-  if(incoming.capacity){
-   project.capacity??=[];
-   const seen=new Set(project.capacity.map(capacityKey));
-   for(const item of incoming.capacity){
-    const key=capacityKey(item);
-    if(!seen.has(key)){project.capacity.push(item);seen.add(key);}
-   }
-  }
+  if(incoming.capacity)project.capacity=mergeCapacity(project.capacity??[],incoming.capacity,map);
+  if(incoming.capacityPlan&&!project.capacityPlan)project.capacityPlan=incoming.capacityPlan;
   project.distances??=[];
   const seenDistance=new Set(project.distances.map(d=>JSON.stringify(d)));
   for(const item of incoming.distances??[]){
@@ -1168,11 +1163,11 @@ function renderAP() {
   scaleBox.innerHTML='<i class="wf-bar" style="width:'+Math.round(metres*scale*k)+'px"></i>'+wfNum(metres)+' m';
  }
  if(configured){
-  byId('ap-key-0').textContent=wfNum(ap.target)+' dBm (limiar)';
-  byId('ap-key-6').textContent=wfNum(ap.target+6)+' dBm (+6 dB)';
-  byId('ap-key-12').textContent=wfNum(ap.target+12)+' dBm (+12 dB)';
+  byId('ap-key-0').textContent=ringLabel(0)+' · '+wfNum(ap.target)+' dBm (limiar)';
+  byId('ap-key-6').textContent=ringLabel(6)+' · '+wfNum(ap.target+6)+' dBm (+6 dB)';
+  byId('ap-key-12').textContent=ringLabel(12)+' · '+wfNum(ap.target+12)+' dBm (+12 dB)';
   summary.innerHTML='<dl class="ds-props">'+[[0,' (limiar)'],[6,' (+6 dB)'],[12,' (+12 dB)']].map(([margin,tag])=>
-   '<dt>Sinal ≥ '+wfNum(ap.target+margin)+' dBm'+tag+'</dt><dd class="ds-num">até '+wfNum(radiusFor(ap,margin))+' m</dd>').join('')+'</dl>';
+   '<dt>'+ringLabel(margin)+' · sinal ≥ '+wfNum(ap.target+margin)+' dBm'+tag+'</dt><dd class="ds-num">até '+wfNum(radiusFor(ap,margin))+' m</dd>').join('')+'</dl>';
  } else summary.innerHTML='<p class="ds-hint">Marque a posição e preencha os dados do AP para ver a cobertura.</p>';
  const svg=map.querySelector('svg');
  // Placas atrás dos rótulos (apresentação): uma para o bloco nome + frequência do AP e uma por valor de dBm, medidas pelo texto já desenhado.
@@ -1922,7 +1917,7 @@ function renderLink(scene){
  const start=[...room.apPoint,room.height],end=[...linkPoint,height];
  const result=linkBudget(start,end,scene.barriers,room.ap,{gain,wall,door});
  const fmt=n=>n.toLocaleString('pt-BR',{maximumFractionDigits:1});
- output.textContent=fmt(result.rx)+' dBm estimados · margem '+fmt(result.margin)+' dB até '+fmt(room.ap.target)+' dBm · '+fmt(result.distance)+' m em 3D. EIRP '+fmt(room.ap.eirp)+' dBm; receptor '+fmt(gain)+' dBi; espaço livre '+fmt(result.fspl)+' dB'+(result.distance<1?' (piso de 1 m no modelo)':'')+'; '+result.walls+' parede(s) × '+fmt(wall)+' dB; '+result.doors+' porta(s) × '+fmt(door)+' dB; outras perdas '+fmt(room.ap.loss)+' dB.';
+ output.textContent=(signalLabel(result.margin)??'—')+' · '+fmt(result.rx)+' dBm estimados · margem '+fmt(result.margin)+' dB até '+fmt(room.ap.target)+' dBm · '+fmt(result.distance)+' m em 3D. EIRP '+fmt(room.ap.eirp)+' dBm; receptor '+fmt(gain)+' dBi; espaço livre '+fmt(result.fspl)+' dB'+(result.distance<1?' (piso de 1 m no modelo)':'')+'; '+result.walls+' parede(s) × '+fmt(wall)+' dB; '+result.doors+' porta(s) × '+fmt(door)+' dB; outras perdas '+fmt(room.ap.loss)+' dB.';
  return [start,end];
 }
 byId('link-pick').onclick=()=>setPick(!pickLink);
