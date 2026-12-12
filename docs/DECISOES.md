@@ -247,6 +247,27 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Hospedagem:** `.github/workflows/pages.yml` publica o `dist/` no GitHub Pages a cada push na `main` (após `npm test` e build). Aprovado pelo dono do projeto; o repositório já é público e nada além do build é publicado. Ativação manual única: Settings → Pages → Source: **GitHub Actions**.
 - **Pendente:** (1) ativar o Pages e conferir a URL publicada; (2) testar a instalação e o uso offline num Android real (etapa 07); (3) aviso na tela de "atualização disponível" fica fora: a versão nova entra na abertura seguinte com sinal.
 
+## 26. Faixas de sinal em palavras (RF-18, ciclo E)
+
+- **Decisão:** o sinal ganha rótulo junto do dBm: **Sem sinal** (abaixo do limiar do AP), **Fraco** (0 a 6 dB acima), **Bom** (6 a 12) e **Muito bom** (12 ou mais). Aparece na legenda e no resumo de alcance da cobertura, no resultado do enlace e no relatório.
+- **Limite dito em voz alta:** as faixas são **relativas ao limiar que o técnico configurou no AP** (os anéis limiar, +6 e +12 dB), não uma classificação absoluta em dBm. O valor em dBm continua visível.
+- **Como:** `signalLabel`/`ringLabel` em `src/signal.js` (pura; margem inválida devolve `null`, nunca um rótulo inventado). 4 testes.
+
+## 27. Capacidade em linguagem simples (RF-17, ciclo E)
+
+- **Decisão:** o grupo de capacidade pode ser ligado a um **ambiente** (`room`, opcional); como o AP já pertence ao ambiente, isso o liga ao AP. A tela e o relatório dizem "Ambiente X precisa de pelo menos 2 APs… Há 1 cadastrado: faltam 1" e "O link de N Mb/s comporta / não comporta a demanda de M Mb/s", cada frase com o estado também em texto.
+- **Premissas são estimativas e editáveis** (`capacityPlan`: dispositivos por AP, Mb/s por AP, link contratado). Valores iniciais 25 dispositivos e 200 Mb/s por AP; link vazio = "Informe o link". Internet e intranet somam na conta por AP (passam pelo Wi-Fi). "Pelo menos" é um piso, não um projeto de rede; nenhum dado de fabricante.
+- **Formato:** aditivo, **`version` segue 1**; arquivos antigos abrem iguais. `room` é validado (inteiro dentro dos ambientes); excluir um ambiente **mantém o grupo**, sem vínculo, e desloca os índices; importar remapeia o vínculo pelo resultado de `mergeRooms` (`mergeCapacity`) e a chave de duplicidade considera o ambiente. O ambiente de exemplo não é listado nem entra na conta.
+- **Fora:** vários APs por ambiente (o modelo guarda um por ambiente, então "faltam N" é dito, não resolvido); vínculo de grupo a AP específico.
+- **Validação:** `tests/capacity-plan.test.js` (piso de APs por dispositivos e por tráfego, link, margem inválida, exemplo, exclusão, importação, formato antigo) e verificação no navegador a 375 e 1440 px.
+
+## 28. Exportar planta e inventário de APs (RF-23, ciclo E)
+
+- **Decisão:** em **Pavimento**, "Exportar planta (SVG)" baixa a vista de cima como SVG autônomo (sem atributos de arrastar, com namespace e fonte própria). Em **Wi-Fi**, "Exportar inventário de APs (CSV)" baixa uma linha por AP: frequência, EIRP, perda, limiar, alcances por faixa, posição no ambiente e APs pedidos pela capacidade. CSV no padrão do checklist (BOM, `;`, vírgula decimal, proteção contra fórmula).
+- **PDF:** não há gerador próprio; o relatório (item 24) imprime em PDF pelo navegador.
+- **Fora:** a planta não desenha os APs (a vista de cima não os mostra hoje) e não entra no relatório; ficam como evolução.
+- **Como:** `apInventoryCSV` e `standalonePlanSvg` em `src/inventory.js` (puras, 6 testes); `csvCell` extraída de `field.js` e reutilizada.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

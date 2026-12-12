@@ -57,6 +57,7 @@
 .fl-sheet-f { min-height: var(--control-h); padding-block: var(--sp-2); border-top: 1px solid var(--line); }
 .fl-hint { margin-left: auto; text-align: right; }
 .fl-between { margin-left: auto; }
+.fl-export { display: flex; padding: var(--sp-2) var(--sp-4); border-top: 1px solid var(--line); }
 .fl-between { flex: none; white-space: nowrap; }
 @media (max-width: 559px) { #fl-sheet-sub:not([data-pending="true"]) { display: none; } } /* a opção de cotas precisa de espaço; o estado pendente continua visível */
 .fl-hint + .fl-hint { margin-left: var(--sp-4); }
