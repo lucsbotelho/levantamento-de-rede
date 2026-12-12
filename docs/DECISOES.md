@@ -229,6 +229,15 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Demo:** não foi criado demo novo (`demos/` segue intocado por regra do projeto); o e2e e os testes montam os casos.
 - **Validação:** 6 testes novos (`wifi-openings.test.js`: pela extra, sem extra, acima da altura, entre aberturas, porta do corredor, ponta a ponta com a cena), suíte e2e completa passa.
 
+## 24. Relatório final imprimível (RF-22, ciclo D)
+
+- **Decisão:** o botão **Relatório** (menu do projeto) baixa `Rede-relatorio-AAAA-MM-DD.html`: um HTML autônomo, sem script nem recurso externo além de um botão "Imprimir ou salvar em PDF". Seções: estado das etapas, um bloco por ambiente (croqui, cotas com estado em texto, aberturas, observações), pavimento (corredores, posições, distâncias), inventário de APs e capacidade (com margem se informada).
+- **Por quê HTML e não PDF gerado:** funciona offline, sem biblioteca; o navegador salva em PDF (A4, quebras de página tratadas em `@media print`).
+- **Honestidade:** "Registrada" não é "validada"; alcance de Wi-Fi é dito estimativa teórica; valores de perfil de capacidade, estimativas iniciais. O ambiente de exemplo não entra.
+- **Como:** `buildReport` em `src/report.js` (pura; reaproveita `fieldRows`, `openingRows`, `croqui`, `radiusFor`, `stepStatus`). Todo texto do usuário passa por `esc`.
+- **Fora:** desenho do pavimento e do Wi-Fi em SVG (RF-23); fotos (RF-10).
+- **Validação:** 12 testes em `tests/report.test.js` (escape, duplicados, exemplo, APs, capacidade, corredor, autonomia). Verificado no build com `Rede-Demo-Corredor.json`: baixa, abre e imprime sem erro de console.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

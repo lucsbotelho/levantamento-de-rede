@@ -20,6 +20,7 @@ import {stepStatus} from "./steps.js";
 import {createUndo} from "./undo.js";
 import {GENERIC_MODELS, MODELS_KEY, parseModels, upsertModel, removeModel, modelOf} from "./ap-models.js";
 import {completedNames, backupName} from "./backup.js";
+import {buildReport, reportName} from "./report.js";
 import {mergeRooms, classifyIncoming} from "./import-merge.js";
 import {roomBlocker, floorBlockers, renderBlockers, MODEL_KEYS} from "./missing.js";
 import {createPrancheta, cotaRows, cotaSummary, cotasHtml, progressHtml, legendHtml, formatMetres} from "./prancheta.js";
@@ -831,6 +832,12 @@ byId('ap-remove').onclick=()=>{
  offerUndo(before,'AP removido.');
 };
 byId('save').onclick=()=>download('Rede-projeto.json',serializeProject(stored()),'application/json');
+byId('report').onclick=()=>{
+ const margin=parseDecimal(byId('capacity-margin').value)??NaN;
+ const now=new Date();
+ download(reportName(now),buildReport(project,{date:now.toLocaleDateString('pt-BR'),ignoreRoomIndex:project.rooms.indexOf(exampleRoom),margin}),'text/html');
+ setStatus('Relatório baixado. Abra o arquivo e use "Imprimir ou salvar em PDF".');
+};
 byId('open').onclick=()=>byId('file').click();
 /** Mesmo nome e dados diferentes: o usuário escolhe uma vez para o arquivo todo. Resolve com 'merge', 'replace', 'ignore' ou null (cancelar). */
 function askImportMode(names){
