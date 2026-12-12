@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCapacityPlan, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget, waveRings,apCenter} from "./wifi.js";
 import {roomFrame, roomPreviewFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -11,6 +11,8 @@ import {fieldRows, fieldCSV} from "./field.js";
 import {openingRows, buildOpening, canAddOpening} from "./openings.js";
 import {capacityKey, mergeCapacity} from "./capacity.js";
 import {PROFILES, FIELD_HELP, profileById} from "./capacity-profiles.js";
+import {capacityReport, planOf} from "./capacity-plan.js";
+import {apInventoryCSV, standalonePlanSvg, planName, inventoryName} from "./inventory.js";
 import {dimension, croqui, elevation} from "./room-drawings.js";
 import {DRAW} from "./draw-colors.js";
 import {nextAction} from "./home.js";
@@ -57,7 +59,7 @@ let exampleRoom = null;
 function stored(){
  const i=project.rooms.indexOf(exampleRoom);
  if(i<0)return project;
- return project.rooms.length===1?{version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity,tolerance:project.tolerance}:withoutRoom(project,i);
+ return project.rooms.length===1?{version:1,rooms:[newRoom('Ambiente 1')],capacity:project.capacity?.map(({room,...rest})=>rest),capacityPlan:project.capacityPlan,tolerance:project.tolerance}:withoutRoom(project,i);
 }
 let editingDistance = null;
 let apPosition = null;
@@ -72,7 +74,7 @@ let statusTimer=0;
 function setStatus(message) {
  const box=byId('status');
  box.textContent=message;
- const warn=/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|O navegador não|Esse ambiente|Todos os ambientes)/.test(message);
+ const warn=/^(Informe|Confira|Escolha|Marque|Incline|Selecione|Arquivo inválido|O navegador não|Esse ambiente|Todos os ambientes|Monte o corredor|Nenhum AP)/.test(message);
  box.classList.toggle('ds-alert--warn',warn); // aviso: glifo e cor além do texto
  // A mensagem flutua no pé da janela: a informativa deixa de aparecer após 8 s (o texto fica na região de leitura); o aviso fica até a próxima mensagem.
  box.classList.remove('is-quiet');
@@ -839,6 +841,19 @@ byId('report').onclick=()=>{
  const now=new Date();
  download(reportName(now),buildReport(project,{date:now.toLocaleDateString('pt-BR'),ignoreRoomIndex:project.rooms.indexOf(exampleRoom),margin}),'text/html');
  setStatus('Relatório baixado. Abra o arquivo e use "Imprimir ou salvar em PDF".');
+};
+byId('plan-export').onclick=()=>{
+ const svg=byId('floor-plan-2d').querySelector('svg');
+ if(!svg){setStatus('Monte o corredor com ao menos um ambiente posicionado para exportar a planta.');return;}
+ download(planName(),standalonePlanSvg(svg.outerHTML),'image/svg+xml');
+ setStatus('Planta baixada.');
+};
+byId('inventory-export').onclick=()=>{
+ const ignoreRoomIndex=project.rooms.indexOf(exampleRoom);
+ if(!project.rooms.some((room,i)=>i!==ignoreRoomIndex&&room.ap&&validAP(room.ap))){setStatus('Nenhum AP cadastrado para exportar.');return;}
+ const margin=parseDecimal(byId('capacity-margin').value)??NaN;
+ download(inventoryName(),apInventoryCSV(project,{ignoreRoomIndex,margin}),'text/csv;charset=utf-8');
+ setStatus('Inventário baixado.');
 };
 byId('open').onclick=()=>byId('file').click();
 /** Mesmo nome e dados diferentes: o usuário escolhe uma vez para o arquivo todo. Resolve com 'merge', 'replace', 'ignore' ou null (cancelar). */
@@ -1954,6 +1969,18 @@ function renderCapacity(){
   stat.append(node('dt',label),node('dd',value,'ds-stat__v ds-num'),node('dd',detail,'ds-stat__d'));stats.append(stat);
  }
  out.append(stats);
+ syncCapacityRooms();syncCapacityPlan();
+ if(rows.length){
+  const report=capacityReport(project,{labels:project.rooms.map((_,i)=>roomLabel(i)),ignoreRoomIndex:project.rooms.indexOf(exampleRoom),margin});
+  const tags={ok:'Basta',short:'Faltam APs',noap:'Sem AP',fits:'Link comporta',exceeds:'Link não comporta',unknown:'Informe o link'};
+  const words=node('div',undefined,'cp-block'),lines=node('ul',undefined,'cp-words');
+  words.append(node('h3','Em palavras'));
+  const line=(tag,text)=>{const li=node('li',undefined,'cp-words__item');li.append(node('strong',tag+':','cp-words__tag'),node('span',text));lines.append(li);};
+  for(const room of report.rooms)line(tags[room.verdict],room.text);
+  if(report.unlinked)line('Sem ambiente',report.unlinked.text);
+  line(tags[report.link.verdict],report.link.text);
+  words.append(lines,node('p','Estimativa, um piso: não substitui o projeto de rede.','ds-hint'));out.append(words);
+ }
  if(!rows.length){
   const empty=node('div',undefined,'ds-empty'),add=node('button','Adicionar grupo','ds-btn');
   add.type='button';
@@ -2011,6 +2038,7 @@ function renderCapacity(){
   remove.setAttribute('aria-label','Remover '+item.name);
   remove.onclick=()=>{if(!confirm('Remover o grupo "'+item.name+'"?'))return;const before=undoPoint();rows.splice(index,1);renderCapacity();persist();offerUndo(before,'Grupo removido.');};
   name.append(node('h4',item.name,'ds-row__title'),node('p',fmt(active)+' de '+fmt(item.count)+' ativos · '+fmt(item.peak)+'% no pico','ds-row__meta'));
+  if(Number.isInteger(item.room)&&project.rooms[item.room]&&project.rooms[item.room]!==exampleRoom)name.append(node('p','Ambiente: '+roomLabel(item.room),'ds-row__meta cp-group__room'));
   card.append(name,cell('Internet',wan,''),cell('Intranet',lan,'is-neutral'),remove);list.append(card);
  });
  groups.append(list);out.append(groups);
@@ -2033,9 +2061,44 @@ byId('show-capacity').onclick=()=>openArea('capacity');
  };
 }
 byId('capacity-margin').oninput=renderCapacity;
+/** Opções de ambiente do formulário (sem o exemplo); mantém a escolha atual quando ela ainda existe. */
+function syncCapacityRooms(){
+ const select=byId('capacity-room'),previous=select.value;
+ select.replaceChildren(new Option('Sem ambiente',''),...project.rooms.flatMap((room,i)=>room===exampleRoom?[]:[new Option(roomLabel(i),String(i))]));
+ select.value=[...select.options].some(option=>option.value===previous)?previous:'';
+}
+/** Premissas da conta de APs: mostra o plano atual, exceto no campo que a pessoa está editando. */
+const PLAN_FIELDS=[['clients','clientsPerAp'],['apmbps','apMbps'],['link','linkMbps']];
+function syncCapacityPlan(){
+ const plan=planOf(project);
+ for(const [id,key] of PLAN_FIELDS){
+  const input=byId('capacity-'+id);
+  if(document.activeElement===input)continue;
+  input.value=plan[key]===null||plan[key]===undefined?'':decimal(plan[key]);
+  input.removeAttribute('aria-invalid');
+ }
+ byId('capacity-plan-err').textContent='';
+}
+function editCapacityPlan(){
+ const next={};
+ for(const [id,key] of PLAN_FIELDS){
+  const text=byId('capacity-'+id).value.trim();
+  next[key]=text===''&&id==='link'?null:parseDecimal(text)??NaN;
+ }
+ const bad=PLAN_FIELDS.filter(([id,key])=>!validCapacityPlan({[key]:next[key]})||next[key]===undefined||Number.isNaN(next[key]));
+ for(const [id] of PLAN_FIELDS){const input=byId('capacity-'+id);if(bad.some(([b])=>b===id))input.setAttribute('aria-invalid','true');else input.removeAttribute('aria-invalid');}
+ const help={clients:'Dispositivos por AP: número inteiro de 1 a 500.',apmbps:'Mb/s por AP: número de 1 a 100000.',link:'Link contratado: número de 1 a 1000000, ou deixe vazio se não souber.'};
+ byId('capacity-plan-err').textContent=bad.length?'Confira: '+bad.map(([id])=>help[id]).join(' '):'';
+ if(bad.length||!validCapacityPlan(next))return;
+ project.capacityPlan=next;
+ persist();renderCapacity();
+}
+for(const [id] of PLAN_FIELDS)byId('capacity-'+id).oninput=editCapacityPlan;
+for(const [id] of PLAN_FIELDS)byId('capacity-'+id).onblur=syncCapacityPlan;
 byId('capacity-form').onsubmit=event=>{
  event.preventDefault();
  const item={name:byId('capacity-name').value.trim()};
+ if(byId('capacity-room').value!=='')item.room=Number(byId('capacity-room').value);
  for(const key of ['count','peak','internet','intranet']){
   item[key]=(key==='count'?Number(byId('capacity-count').value||NaN):parseDecimal(byId('capacity-'+key).value))??NaN;
  }

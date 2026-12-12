@@ -58,6 +58,9 @@ Detalhes e validações em [DECISOES.md](DECISOES.md).
 | RF-08 várias portas por ambiente | Feito (ciclo C, itens 20 a 23 de DECISOES.md): modelo aditivo, medir, desenho e Wi-Fi. Fora: janelas, escolher a porta do corredor, ligar dois ambientes. RNF-06 (formato v2) fica parcial de propósito. |
 | RF-22 relatório final | Feito (ciclo D, item 24 de DECISOES.md). HTML imprimível com ambientes, pavimento (tabelas), APs e capacidade. Sem desenho do pavimento (RF-23). |
 | RF-24 PWA instalável e offline | **Parcial** (ciclo D, item 25 de DECISOES.md). Manifest, service worker e ícones prontos e testados em localhost; falta hospedar em HTTPS e testar num Android real. O arquivo único por `file://` não é instalável. |
+| RF-17 capacidade em linguagem simples | Feito (ciclo E, item 27 de DECISOES.md). Grupo ligado ao ambiente; "precisa de pelo menos N APs" e "o link comporta / não comporta", com premissas estimadas e editáveis. Fora: vários APs por ambiente. |
+| RF-18 rótulos de sinal | Feito (ciclo E, item 26 de DECISOES.md). Sem sinal / Fraco / Bom / Muito bom, relativos ao limiar do AP. |
+| RF-23 exportar inventário e planta | Feito (ciclo E, item 28 de DECISOES.md). CSV do inventário de APs e SVG da planta; PDF pelo relatório. A planta não desenha APs. |
 | RF-21 auto-backup | **Parcial** (item 16 de DECISOES.md). Baixa um JSON datado ao concluir cada ambiente, opcional. Falta salvar em pasta escolhida (File System Access API). |
 | RF-19 importar sem duplicar | Feito (PR #1 e item 15 de DECISOES.md). Mesmo nome com medidas diferentes: mesclar, substituir ou ignorar. |
 | RF-20 novo projeto | Feito (PR #1). |

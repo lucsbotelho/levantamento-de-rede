@@ -64,7 +64,7 @@ export function capacityReport(project, {labels = [], ignoreRoomIndex = -1, marg
  link = {...link, wanWithMargin, linkMbps: plan.linkMbps > 0 ? plan.linkMbps : null};
 
  const unlinked = loose.length ? {groups: loose.length, ...sumDemand(loose),
-  text: loose.length + (loose.length === 1 ? ' grupo não está' : ' grupos não estão') + ' ligado(s) a um ambiente: ficam fora da conta de APs por ambiente, mas entram na do link.'} : null;
+  text: (loose.length === 1 ? '1 grupo não está ligado a um ambiente: fica' : loose.length + ' grupos não estão ligados a um ambiente: ficam') + ' fora da conta de APs por ambiente, mas entra' + (loose.length === 1 ? '' : 'm') + ' na do link.'} : null;
 
  return {plan, rooms, unlinked, link, needed: rooms.reduce((n, r) => n + r.needed, 0), have: rooms.reduce((n, r) => n + r.have, 0)};
 }

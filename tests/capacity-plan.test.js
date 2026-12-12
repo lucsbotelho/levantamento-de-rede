@@ -138,3 +138,11 @@ test('chave do grupo distingue o mesmo perfil em ambientes diferentes', () => {
  assert.notEqual(capacityKey(group('G', 1, {room: 0})), capacityKey(group('G', 1, {room: 1})));
  assert.equal(capacityKey(group('G', 1)), capacityKey(group('G', 1)));
 });
+
+test('frase dos grupos soltos concorda em número', () => {
+ const one = capacityReport(base([room('A')], [group('G', 1)])).unlinked.text;
+ const two = capacityReport(base([room('A')], [group('G', 1), group('H', 1)])).unlinked.text;
+ assert.match(one, /^1 grupo não está ligado .* fica fora .* entra na do link\.$/);
+ assert.match(two, /^2 grupos não estão ligados .* ficam fora .* entram na do link\.$/);
+ assert.ok(!/\(s\)/.test(one + two));
+});

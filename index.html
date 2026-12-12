@@ -104,6 +104,7 @@
 <div class="fl-sheet" role="group" aria-label="Prancheta do pavimento">
 <div class="fl-sheet-h"><h3>Vista de cima</h3><span id="fl-sheet-sub"></span><label class="ds-check fl-between"><input id="fl-between" class="ds-check__box" type="checkbox" aria-describedby="fl-between-note">Cotas entre ambientes</label></div>
 <div class="fl-plan"><div id="floor-plan-2d"></div></div>
+<div class="fl-export"><button id="plan-export" class="ds-btn" type="button">Exportar planta (SVG)</button></div>
 <div class="fl-sheet-f"><span class="fl-key fl-key--door"><svg viewBox="0 0 28 10" aria-hidden="true" focusable="false"><path d="M2 5H26" stroke="currentColor" stroke-width="5"/></svg>Porta</span><span class="fl-key" id="fl-grid-key"></span><span class="fl-hint">Arraste um ambiente para mudar a posição ou o lado do corredor. Ele encaixa nos vizinhos e nas portas em frente.</span><span class="fl-hint" id="fl-between-note" hidden>Entre portas: distância longitudinal entre centros de portas do mesmo lado, não é o percurso. Intervalo: espaço geométrico entre ambientes consecutivos, não caracterizado (pode ser parede, pilar ou outro ambiente). Valores que não cabem no desenho estão nas propriedades.</span></div>
 </div>
 <aside class="fl-right" aria-label="Avisos, propriedades e prévia 3D">
@@ -179,6 +180,8 @@
 <p id="capacity-profile-note" class="ds-hint" aria-live="polite"></p>
 <p class="ds-hint">Os valores do perfil são pontos de partida: ajuste ao setor real.</p>
 <label class="ds-field"><span class="ds-label">Setor ou perfil de uso</span><input id="capacity-name" class="ds-input" required maxlength="120" placeholder="Ex. Internação · pacientes"></label>
+<label class="ds-field"><span class="ds-label">Ambiente (opcional)</span><span class="ds-select-wrap"><select id="capacity-room" class="ds-select" aria-describedby="capacity-room-help"></select></span></label>
+<p id="capacity-room-help" class="ds-hint">Ligue o grupo a um ambiente para comparar com o AP cadastrado nele.</p>
 <div class="cp-form__grid">
 <div class="cp-form__cell"><label class="ds-field"><span class="ds-label">Dispositivos</span><input id="capacity-count" aria-describedby="capacity-count-help" class="ds-input ds-input--num" type="number" inputmode="numeric" min="1" max="100000" required></label><p id="capacity-count-help" class="ds-hint"></p></div>
 <div class="cp-form__cell"><label class="ds-field"><span class="ds-label">Simultâneos no pico (%)</span><input id="capacity-peak" aria-describedby="capacity-peak-help" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" required></label><p id="capacity-peak-help" class="ds-hint"></p></div>
@@ -191,6 +194,14 @@
 <div class="ds-panel__head"><h3>Reserva do link</h3></div>
 <div class="ds-panel__sec">
 <label class="ds-field"><span class="ds-label">Margem de internet (%)</span><input id="capacity-margin" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" value="25"></label>
+</div>
+<div class="ds-panel__head"><h3>Premissas da conta de APs</h3></div>
+<div class="ds-panel__sec" id="capacity-plan">
+<label class="ds-field"><span class="ds-label">Dispositivos por AP</span><input id="capacity-clients" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" aria-describedby="capacity-plan-err capacity-plan-note"></label>
+<label class="ds-field"><span class="ds-label">Mb/s por AP</span><input id="capacity-apmbps" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" aria-describedby="capacity-plan-err capacity-plan-note"></label>
+<label class="ds-field"><span class="ds-label">Link contratado (Mb/s)</span><input id="capacity-link" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Não informado" aria-describedby="capacity-plan-err capacity-plan-note"></label>
+<p id="capacity-plan-err" class="ds-hint cp-plan__err" role="status"></p>
+<p id="capacity-plan-note" class="ds-hint">Valores iniciais estimados: ajuste pela ficha técnica do AP e pelo contrato do link.</p>
 </div>
 </div>
 </div>
@@ -239,6 +250,7 @@
 <p class="ds-hint">Calculados a partir dos valores acima. Estimativa teórica, não é medição de campo.</p>
 <div id="ap-summary"></div>
 <p class="ds-hint">Espaço livre com margem fixa: paredes, antena, cliente e medição no setor devem ser avaliados à parte.</p>
+<div><button id="inventory-export" class="ds-btn" type="button">Exportar inventário de APs (CSV)</button></div>
 </div>
 </div>
 </div>
