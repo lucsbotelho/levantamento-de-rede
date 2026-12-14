@@ -1,5 +1,5 @@
 // Desenhos SVG de um ambiente a partir das cotas: croqui (planta) e vista frontal. Recebem os dados, não leem a tela.
-import {steps, geometry, validOpening} from "./project.ts";
+import {steps, geometry, validOpening, diagonalOf, doorOffset} from "./project.ts";
 import {DRAW} from "./draw-colors.js";
 
 export function dimension(a,b,caption,offset,color=DRAW.dim) {
@@ -44,12 +44,14 @@ export function croqui(saved, activeKey, draft = null, exporting = false, openin
    label(outward(midpoint(p,next),21),lengths[i]?fmt(lengths[i]):key[0].toUpperCase()+'–'+key[1].toUpperCase(),hot?highlight:DRAW.dim);
  }).join('');
  const [a,b,c]=pixels;
- if (m.ac || active==='ac') {
+ const diagonal=diagonalOf(m);
+ if (diagonal || active==='ac') {
   drawing+=line(a,c,active==='ac'?highlight:DRAW.guide,'5 5',2);
-  drawing+=label(midpoint(a,c),m.ac?fmt(m.ac.metres):'A–C',active==='ac'?highlight:DRAW.dim);
+  drawing+=label(midpoint(a,c),diagonal?fmt(diagonal.metres)+(diagonal.derived?' (calc.)':''):'A–C',active==='ac'?highlight:DRAW.dim);
  }
  const wall=m.ab?.metres;
- const offset=m.offset?.metres;
+ const doorAt=doorOffset(m);
+ const offset=doorAt?.metres;
  const door=m.door?.metres;
  const overflow=wall!==undefined && offset!==undefined && offset+(door??0)>wall+1e-9;
  if (wall && offset!==undefined && !overflow) {
@@ -73,7 +75,7 @@ export function croqui(saved, activeKey, draft = null, exporting = false, openin
  return '<p class="med-state">'+(points?'Contorno calculado pelas cotas':points===false?'Cotas incompatíveis. Confira as paredes e a diagonal.':'Croqui provisório · posições aproximadas até medir paredes e diagonal')+'</p>'+svg+
   '<div class="med-keys">'+keys+'</div>'+
   (overflow?'<p>A posição ou a largura da porta ultrapassa a parede A–B.</p>':'')+
-  '<div class="plan-details"><span>Distância até a porta <strong>'+(offset!==undefined?fmt(offset):'—')+'</strong></span><span>Abertura <strong>'+(door!==undefined?fmt(door):'—')+'</strong></span><span>Forro <strong>'+(m.height?fmt(m.height.metres):'—')+'</strong></span></div>';
+  '<div class="plan-details"><span>Distância até a porta <strong>'+(offset!==undefined?fmt(offset)+(doorAt.presumed?' (no meio, presumida)':''):'—')+'</strong></span><span>Abertura <strong>'+(door!==undefined?fmt(door):'—')+'</strong></span><span>Forro <strong>'+(m.height?fmt(m.height.metres):'—')+'</strong></span></div>';
 }
 export function elevation(m, active, draft = null) {
  const value = key => key===active && draft!==null ? draft : m[key]?.metres;

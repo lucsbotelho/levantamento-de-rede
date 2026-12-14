@@ -28,7 +28,7 @@ export function setupChecklist({getProject, stored, roomLabel, render, persist, 
   let complete=0,pending=0,issues=0;
   project.rooms.forEach((room,index)=>{
    const rows=fieldRows(room,toleranceOf(project));
-   const remaining=rows.filter(row=>row.status!=='Registrada');
+   const remaining=rows.filter(row=>row.status==='Pendente'||row.status==='Revisar');
    pending+=remaining.filter(row=>row.status==='Pendente').length;
    issues+=remaining.filter(row=>row.status==='Revisar').length;
    const details=document.createElement('details'),summary=document.createElement('summary');
@@ -46,7 +46,7 @@ export function setupChecklist({getProject, stored, roomLabel, render, persist, 
     const item=document.createElement('li'),button=document.createElement('button');
     button.type='button';
     button.className='ds-btn ds-btn--quiet';
-    button.textContent=row.label+(row.status==='Pendente'?' · Pendente':row.status==='Revisar'?' · Revisar':' · '+row.value.metres.toLocaleString('pt-BR')+' m');
+    button.textContent=row.label+(row.status==='Pendente'?' · Pendente':row.status==='Revisar'?' · Revisar':row.status==='Opcional'?' · Opcional (não medida)':row.status==='Calculada'?' · Calculada: '+row.value.metres.toLocaleString('pt-BR',{maximumFractionDigits:4})+' m':' · '+row.value.metres.toLocaleString('pt-BR')+' m');
     button.onclick=()=>editMeasure(index,row.index);
     item.append(button);
     if(row.issue){

@@ -29,7 +29,7 @@ test('projeto vazio: documento completo, sem inventar APs nem grupos', () => {
  assert.ok(html.includes('Nenhum ponto de acesso'));
  assert.ok(html.includes('Nenhum grupo de uso'));
  assert.ok(html.includes('Nenhum corredor montado'));
- assert.ok(html.includes('0 de 9 cotas registradas'));
+ assert.ok(html.includes('0 de 7 cotas registradas'));
 });
 
 test('ambiente medido traz croqui, cotas e estado em texto', () => {

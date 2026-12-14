@@ -13,11 +13,12 @@ export function nextAction(project, cursor = null, ignore = -1) {
  const tolerance = toleranceOf(project);
  const rooms = project.rooms.map((room, index) => {
   const rows = fieldRows(room, tolerance);
-  const registered = rows.filter(row => row.value).length;
-  return {index, name: room.name, rows, registered, pending: rows.length - registered,
+  const counted = rows.filter(row => row.counted);
+  const registered = counted.filter(row => row.value).length;
+  return {index, name: room.name, rows, counted: counted.length, registered, pending: counted.length - registered,
    review: rows.filter(row => row.status === 'Revisar').length, measurements: room.measurements};
  }).filter(room => room.index !== ignore);
- const total = rooms.length * steps.length;
+ const total = rooms.reduce((sum, room) => sum + room.counted, 0);
  const registered = rooms.reduce((sum, room) => sum + room.registered, 0);
  const progress = {registered, total, roomsDone: rooms.filter(r => !r.pending && !r.review).length, roomsTotal: rooms.length};
  const base = {progress, room: null, step: 0, area: null};
@@ -34,7 +35,7 @@ export function nextAction(project, cursor = null, ignore = -1) {
  if (room) {
   const step = nextMeasurementStep(room.measurements);
   return {...base, kind: 'measure', room: room.index, step,
-   label: 'Continuar: medir ' + room.name + ', cota ' + (step + 1) + ' de ' + steps.length,
+   label: 'Continuar: medir ' + room.name + ', cota ' + (room.rows.slice(0, step + 1).filter(row => row.counted).length || 1) + ' de ' + room.counted,
    description: room.rows[step].label + '. ' + steps[step][2]};
  }
  const check = rooms.find(r => r.index === cursor?.room && r.review) ?? rooms.find(r => r.review);

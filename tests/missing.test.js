@@ -21,9 +21,20 @@ test('ambiente vazio: a primeira cota que falta é a parede A → B', () => {
  assert.match(b.text, /Falta medir/);
 });
 
-test('contorno completo sem porta: falta a posição da porta', () => {
+test('contorno completo sem porta: falta a largura da porta (a posição é opcional)', () => {
  const b = roomBlocker(room('Sala', first(5)));
- assert.deepEqual([b.kind, b.key, b.index], ['missing', 'offset', 5]);
+ assert.deepEqual([b.kind, b.key, b.index], ['missing', 'door', 6]);
+});
+
+test('sem a posição da porta e sem a diagonal: nada impede (porta no meio, diagonal calculada)', () => {
+ const { offset, ac, ...rest } = FULL;
+ assert.equal(roomBlocker(room('Sala', rest)), null);
+});
+
+test('paredes opostas diferentes sem diagonal: falta a diagonal', () => {
+ const { ac, ...rest } = FULL;
+ const b = roomBlocker(room('Sala', { ...rest, cd: m(4.5) }));
+ assert.deepEqual([b.kind, b.key], ['missing', 'ac']);
 });
 
 test('sem altura do forro: aponta a altura do forro', () => {

@@ -1,7 +1,7 @@
 // Prancheta da medição guiada: lista de cotas e croqui em escala. Só lê os dados; não mexe em geometria nem em cálculo.
 // O SVG usa um viewBox em pixels do tamanho real do espaço (escala explícita): a grade, a barra de escala e o desenho
 // saem do mesmo `k` (px por metro) e são refeitos quando o espaço muda, então nunca divergem.
-import {steps, geometry} from "./project.ts";
+import {steps, geometry, diagonalOf, doorOffset} from "./project.ts";
 import {fieldRows} from "./field.js";
 import {DRAW} from "./draw-colors.js";
 
@@ -9,7 +9,7 @@ export const WALL_KEYS = ['ab', 'bc', 'cd', 'da'];
 export const WALL_NAMES = ['A–B', 'B–C', 'C–D', 'D–A'];
 const CORNERS = 'ABCD';
 const GROUPS = [['Paredes', 0, 4], ['Conferência', 4, 5], ['Porta e forro', 5, 9]];
-const STATE_TEXT = {ok: 'Salva', rev: 'Salva · revisar', cur: 'Em edição', pen: 'Pendente'};
+const STATE_TEXT = {ok: 'Salva', rev: 'Salva · revisar', cur: 'Em edição', pen: 'Pendente', opt: 'Opcional', calc: 'Calculada'};
 const C = {ink: DRAW.wall, ink2: DRAW.dim, ink3: DRAW.ink3, guide: DRAW.guide, accent: DRAW.ap, band: DRAW.band,
  ok: DRAW.door, warn: DRAW.warn, warnInk: DRAW.warnMark, grid: DRAW.grid, canvas: DRAW.canvas};
 
@@ -66,14 +66,15 @@ export function fitPlan(points, width, height, margin, maxScale = 140) {
 /** As nove cotas como camadas: estado (cur > rev > ok > pen), texto de estado e valor. */
 export function cotaRows(room, tolerance, current) {
  return fieldRows(room, tolerance).map(row => {
-  const state = row.index === current ? 'cur' : row.value ? (row.issue ? 'rev' : 'ok') : 'pen';
-  return {index: row.index, key: steps[row.index][0], label: row.label, state, text: STATE_TEXT[state],
+  const state = row.index === current ? 'cur' : row.status === 'Calculada' ? 'calc' : row.status === 'Opcional' ? 'opt' : row.value ? (row.issue ? 'rev' : 'ok') : 'pen';
+  return {index: row.index, key: steps[row.index][0], label: row.label, state, text: STATE_TEXT[state], counted: row.counted,
    value: row.value ? formatMetres(row.value.metres) : '—'};
  });
 }
 
 export function cotaSummary(rows) {
- return {saved: rows.filter(r => r.value !== '—').length, review: rows.filter(r => r.state === 'rev').length, total: rows.length};
+ const counted = rows.filter(r => r.counted !== false);
+ return {saved: counted.filter(r => r.value !== '—').length, review: rows.filter(r => r.state === 'rev').length, total: counted.length};
 }
 
 /** Estado de cada parede no desenho. `value` só existe onde há medida (salva ou rascunho da ativa). */
@@ -212,15 +213,16 @@ export function planSvg({measurements, tolerance, active, draft = null, width, h
  }
 
  // Diagonal (só se medida ou em edição), porta (cota de posição e largura) e cantos.
- const diagonalOn = Boolean(m.ac) || active === 'ac';
+ const diagonal = diagonalOf(m);
+ const diagonalOn = Boolean(diagonal) || active === 'ac';
  if (diagonalOn) {
   const hot = active === 'ac';
   body += '<line x1="' + f(P[0][0]) + '" y1="' + f(P[0][1]) + '" x2="' + f(P[2][0]) + '" y2="' + f(P[2][1]) + '" stroke="' + (hot ? C.accent : C.guide) +
    '" stroke-width="' + (hot ? 2 : 1.5) + '" stroke-dasharray="5 5"/>';
   if (!tiny) labels += text(P[0][0] + (P[2][0] - P[0][0]) * .8, P[0][1] + (P[2][1] - P[0][1]) * .8 - 11,
-   m.ac ? formatMetres(m.ac.metres) : '— m', {fill: hot ? C.accent : C.ink2, size: 14});
+   diagonal ? formatMetres(diagonal.metres) + (diagonal.derived ? ' (calc.)' : '') : '— m', {fill: hot ? C.accent : C.ink2, size: 14});
  }
- const wall = m.ab?.metres, offset = m.offset?.metres, doorW = m.door?.metres;
+ const wall = m.ab?.metres, offset = doorOffset(m)?.metres, doorW = m.door?.metres;
  let doorOn = false;
  if (wall && offset !== undefined && !(doorW !== undefined && offset + doorW > wall + 1e-9) && offset <= wall) {
   const dx = (P[1][0] - P[0][0]) / wall, dy = (P[1][1] - P[0][1]) / wall;

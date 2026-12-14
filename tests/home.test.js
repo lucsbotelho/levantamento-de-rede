@@ -14,16 +14,23 @@ test('projeto sem nenhuma cota: começar a medir o primeiro ambiente', () => {
  assert.equal(a.kind, 'start');
  assert.equal(a.room, 0);
  assert.match(a.label, /Ambiente 1/);
- assert.deepEqual(a.progress, { registered: 0, total: 9, roomsDone: 0, roomsTotal: 1 });
+ assert.deepEqual(a.progress, { registered: 0, total: 7, roomsDone: 0, roomsTotal: 1 });
 });
 
-test('ambiente com 4 de 9 cotas: continuar na cota 5', () => {
+test('quatro paredes iguais duas a duas: a diagonal é calculada e a posição da porta é opcional; segue na largura da porta', () => {
  const a = nextAction(project(room('Quarto 02', first(4))));
  assert.equal(a.kind, 'measure');
- assert.equal(a.step, 4);
- assert.equal(a.label, 'Continuar: medir Quarto 02, cota 5 de 9');
- assert.match(a.description, /Diagonal A → C/);
+ assert.equal(a.step, 6);
+ assert.equal(a.label, 'Continuar: medir Quarto 02, cota 5 de 7');
+ assert.match(a.description, /Largura da porta/);
  assert.equal(a.progress.registered, 4);
+});
+
+test('paredes opostas diferentes: a diagonal deixa de ser opcional e vira a próxima cota', () => {
+ const a = nextAction(project(room('Sala torta', { ab: m(4), bc: m(3), cd: m(4.5), da: m(3) })));
+ assert.equal(a.step, 4);
+ assert.match(a.description, /Diagonal A → C/);
+ assert.equal(a.progress.total, 8);
 });
 
 test('cota pendente fora de ordem: aponta a primeira pendente', () => {
@@ -71,7 +78,7 @@ test('pendência vem antes de revisão, mesmo em outro ambiente', () => {
 test('ambiente ignorado (exemplo) não conta no progresso nem é escolhido', () => {
  const a = nextAction(project(room('A', first(3)), room('Exemplo', FULL)), null, 1);
  assert.equal(a.room, 0);
- assert.deepEqual(a.progress, { registered: 3, total: 9, roomsDone: 0, roomsTotal: 1 });
+ assert.deepEqual(a.progress, { registered: 3, total: 7, roomsDone: 0, roomsTotal: 1 });
 });
 
 test('a ação sempre aponta para uma cota existente', () => {

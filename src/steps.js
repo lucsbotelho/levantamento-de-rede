@@ -11,7 +11,7 @@ export function stepStatus(project, ignoreRoomIndex = -1) {
  const tolerance = toleranceOf(project);
  const rooms = project.rooms.map((room, index) => ({room, index})).filter(r => r.index !== ignoreRoomIndex);
  const rows = rooms.map(r => fieldRows(r.room, tolerance));
- const complete = rows.filter(r => r.every(row => row.status === 'Registrada')).length;
+ const complete = rows.filter(r => r.every(row => row.status !== 'Pendente' && row.status !== 'Revisar')).length;
  const review = rows.reduce((sum, r) => sum + r.filter(row => row.status === 'Revisar').length, 0);
  const placed = rooms.filter(({index}) =>
   (project.corridors ?? []).some(c => c.rooms.some(cr => cr.room === index && cr.at !== null))).length;

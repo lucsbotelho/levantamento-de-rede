@@ -1,4 +1,4 @@
-import {explainInvalid, steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCapacityPlan, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {doorOffset, diagonalOf, explainInvalid, steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCapacityPlan, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget, waveRings,apCenter} from "./wifi.js";
 import {roomFrame, roomPreviewFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -213,7 +213,7 @@ function roomModel(draft = null) {
  const face=(points,fill,opacity='')=>'<polygon points="'+map(points)+'" fill="'+fill+'"'+(opacity?' fill-opacity="'+opacity+'"':'')+' stroke="'+DRAW.dim+'" stroke-width="1.4" stroke-linejoin="round"/>';
  const wall=(a,b,bottom,top)=>face([lift(a,bottom),lift(b,bottom),lift(b,top),lift(a,top)],DRAW.ap,'.1');
  const [a,b]=corners;
- const offset=m.offset?.metres, opening=m.door?.metres, top=m.doorHeight?.metres;
+ const offset=doorOffset(m)?.metres, opening=m.door?.metres, top=m.doorHeight?.metres;
  const length=m.ab.metres;
  const doorReady=offset!==undefined && opening!==undefined && top!==undefined && offset+opening<=length+1e-9 && top<=height+1e-9;
  const along=d=>a.map((v,i)=>v+(b[i]-v)*Math.min(length,d)/length);

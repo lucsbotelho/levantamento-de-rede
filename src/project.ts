@@ -3,11 +3,11 @@ export const steps = [
  ['bc','Parede B → C','Continue no mesmo sentido até o próximo canto, C.'],
  ['cd','Parede C → D','Meça a parede até o canto D.'],
  ['da','Parede D → A','Meça a última parede até voltar ao ponto inicial.'],
- ['ac','Diagonal A → C','Estique a trena entre os cantos opostos A e C. Essa medida ajuda a conferir o esquadro.'],
- ['offset','Posição da porta','Na parede A–B, meça do canto A até a primeira borda da porta.'],
+ ['ac','Diagonal A → C (opcional)','Opcional: o app calcula a diagonal sozinho quando as paredes opostas são iguais. Meça só se o ambiente não for retangular.'],
+ ['offset','Distância do canto A até a porta (opcional)','Opcional: na parede A–B, meça do canto A até a borda da porta mais próxima. Se não souber, pule: o app desenha a porta no meio da parede.'],
  ['door','Largura da porta','Na parede A–B, meça a abertura entre as duas bordas da porta.'],
  ['height','Altura do forro','Meça do piso acabado até a face inferior do forro.'],
- ['doorHeight','Altura da abertura','Na parede A–B, meça do piso acabado até a borda superior da abertura.']
+ ['doorHeight','Altura da porta','Na parede A–B, meça do piso acabado até a borda de cima da porta (o topo do vão).']
 ] as const;
 
 export const featureNames={corredor:'Corredor',parede:'Parede',espaco:'Espaço aberto',porta:'Porta de outro ambiente'};
@@ -96,11 +96,11 @@ export interface EntryReview {
  conflict: string;
 }
 
-export function reviewEntry(raw: string, key: MeasurementKey, m: Measurements, tolerance = DEFAULT_TOLERANCE): EntryReview {
+export function reviewEntry(raw: string, key: MeasurementKey, m: Measurements, tolerance = DEFAULT_TOLERANCE, unit: Unit = 'm'): EntryReview {
  const text = raw.trim();
- const metres = previewMeasurement(text, key);
- if (metres === null) return {metres, problem: text ? 'Informe uma medida válida, como 3,25 ou 325 cm.' : '', conflict: ''};
- return {metres, problem: '', conflict: measurementError({...m, [key]: {metres}}, key, tolerance) || sizeWarning(raw, key, metres)};
+ const metres = previewMeasurement(text, key, unit);
+ if (metres === null) return {metres, problem: text ? 'Informe uma medida válida, como ' + (unit === 'cm' ? '325 ou 3,25 m' : '3,25 ou 325 cm') + '.' : '', conflict: ''};
+ return {metres, problem: '', conflict: measurementError({...m, [key]: {metres}}, key, tolerance) || sizeWarning(raw, key, metres, unit)};
 }
 
 /**
@@ -109,14 +109,14 @@ export function reviewEntry(raw: string, key: MeasurementKey, m: Measurements, t
  */
 export const PLAUSIBLE_MAX: Record<string, number> = {ab: 60, bc: 60, cd: 60, da: 60, ac: 85, offset: 60, door: 10, height: 15, doorHeight: 15};
 
-export function sizeWarning(raw: string, key: string, metres: number): string {
+export function sizeWarning(raw: string, key: string, metres: number, unit: Unit = 'm'): string {
  const max = PLAUSIBLE_MAX[key];
  if (max === undefined || metres <= max) return '';
  const label = (steps.find(([k]) => k === key)?.[1] ?? 'esta cota').toLowerCase();
  const shown = metres.toLocaleString('pt-BR', {maximumFractionDigits: 2});
  const bare = /^[\d.,\s]+$/.test(raw.trim());
- const asCm = Number.isInteger(metres) ? ' Se foi em centímetros, escreva ' + metres + ' cm.' : '';
- return shown + ' m é muito para ' + label + '.' + (bare ? ' Número sem unidade vale metros.' : '') + asCm;
+ const asCm = unit === 'm' && Number.isInteger(metres) ? ' Se foi em centímetros, escreva ' + metres + ' cm ou mude a unidade para centímetros.' : '';
+ return shown + ' m é muito para ' + label + '.' + (bare ? ' Número sem unidade vale ' + (unit === 'cm' ? 'centímetros' : 'metros') + ' (unidade escolhida).' : '') + asCm;
 }
 
 /** Por que um arquivo foi recusado, em palavras (o aviso genérico "versão incompatível" escondia a causa). */
@@ -241,15 +241,51 @@ export function openingError(m: Measurements, openings: Opening[], index: number
   return 'A altura da abertura deve ser de até '+format(ceiling)+' (o pé-direito).';
  const others: [number,number,string][]=openings.flatMap((other,i)=>i!==index&&validOpening(other)&&other.wall===item.wall?
   [[other.offset.metres,other.offset.metres+other.width.metres,'outra abertura']] as [number,number,string][]:[]);
- const door=m.offset&&m.door;
- if(item.wall==='ab'&&door)others.push([m.offset!.metres,m.offset!.metres+m.door!.metres,'a porta do corredor']);
+ const doorAt=doorOffset(m);
+ if(item.wall==='ab'&&doorAt&&m.door)others.push([doorAt.metres,doorAt.metres+m.door.metres,'a porta do corredor']);
  for(const [from,to,name] of others)
   if(start<to-tolerance-1e-9&&from<end-tolerance-1e-9)return 'A abertura se sobrepõe a '+name+' na '+label+'.';
  return '';
 }
 
+/** Cotas que podem ficar sem valor: a diagonal (calculada) e a distância do canto A até a porta (presumida no meio). */
+export const OPTIONAL_KEYS: readonly string[] = ['ac','offset'];
+export const isOptional = (key: string) => OPTIONAL_KEYS.includes(key);
+
+/** Quanto as paredes opostas podem diferir (m) para o ambiente ser tratado como retângulo. */
+export const RECTANGLE_TOLERANCE = 0.05;
+
+/**
+ * Diagonal A–C: a medida, se existe; senão, calculada (Pitágoras) quando as paredes opostas são iguais (retângulo).
+ * `null` se faltam paredes ou se o ambiente não é retangular (aí a diagonal precisa ser medida para definir a forma).
+ */
+export function diagonalOf(m: Measurements): {metres: number; derived: boolean} | null {
+ if (m.ac) return {metres: m.ac.metres, derived: false};
+ const [ab,bc,cd,da] = (['ab','bc','cd','da'] as const).map(key => m[key]?.metres);
+ if (ab===undefined || bc===undefined || cd===undefined || da===undefined) return null;
+ if (Math.abs(ab-cd) > RECTANGLE_TOLERANCE+1e-9 || Math.abs(bc-da) > RECTANGLE_TOLERANCE+1e-9) return null;
+ return {metres: Math.round(Math.hypot((ab+cd)/2,(bc+da)/2)*10000)/10000, derived: true};
+}
+
+/** A diagonal precisa ser medida: as quatro paredes estão medidas, mas as opostas diferem e não dá para calculá-la. */
+export function diagonalNeeded(m: Measurements): boolean {
+ return !m.ac && (['ab','bc','cd','da'] as const).every(key => m[key]) && diagonalOf(m) === null;
+}
+
+/**
+ * Distância do canto A até a porta: a medida, se existe; senão, a porta no meio da parede A–B (presumida).
+ * `null` se faltam a parede ou a largura da porta.
+ */
+export function doorOffset(m: Measurements): {metres: number; presumed: boolean} | null {
+ if (m.offset) return {metres: m.offset.metres, presumed: false};
+ const wall=m.ab?.metres, door=m.door?.metres;
+ if (wall===undefined || door===undefined) return null;
+ return {metres: Math.max(0,Math.round((wall-door)/2*10000)/10000), presumed: true};
+}
+
 export function geometry(m: Measurements): [number, number][] | false | null {
- const [ab,bc,cd,da,ac] = steps.slice(0,5).map(([key]) => m[key]?.metres);
+ const [ab,bc,cd,da] = steps.slice(0,4).map(([key]) => m[key]?.metres);
+ const ac = diagonalOf(m)?.metres;
  if (ab===undefined || bc===undefined || cd===undefined || da===undefined || ac===undefined) return null;
  if (Math.abs(ab-bc) >= ac || ab+bc <= ac || Math.abs(da-cd) >= ac || da+cd <= ac) return false;
  const bx = (ab*ab+ac*ac-bc*bc)/(2*ac);
@@ -260,15 +296,18 @@ export function geometry(m: Measurements): [number, number][] | false | null {
 /**
  * Lê a medida como o usuário fala, devolvendo metros ou `null` se não der para entender.
  * Aceita `2,40`, `2.40`, `2,4 m`, `240 cm`, `2m40` e `2 m 40` (após o "m", dois dígitos são centímetros).
- * Número sem unidade é metro: nunca se adivinha a unidade.
+ * Número sem unidade vale a unidade escolhida pela pessoa (`unit`, metros por padrão): nunca se adivinha a unidade.
  */
-export function parseMeasure(raw: string): number | null {
+export type Unit = 'm' | 'cm';
+
+export function parseMeasure(raw: string, unit: Unit = 'm'): number | null {
  const text = raw.trim().toLowerCase().replace(/\s+/g, '');
  const number = '(\\d+(?:[,.]\\d+)?)';
  const decimal = (s: string) => Number(s.replace(',', '.'));
  let match: RegExpMatchArray | null;
  let metres: number;
- if ((match = text.match(new RegExp('^' + number + '(?:m|metros?)?$')))) metres = decimal(match[1]);
+ if ((match = text.match(new RegExp('^' + number + '$')))) metres = decimal(match[1]) / (unit === 'cm' ? 100 : 1); // sem unidade: vale a unidade escolhida
+ else if ((match = text.match(new RegExp('^' + number + '(?:m|metros?)$')))) metres = decimal(match[1]);
  else if ((match = text.match(new RegExp('^' + number + 'cm$')))) metres = decimal(match[1]) / 100;
  else if ((match = text.match(/^(\d+)m(\d{2})(?:cm)?$/))) metres = Number(match[1]) + Number(match[2]) / 100;
  else return null;
@@ -279,8 +318,8 @@ export function parseMeasure(raw: string): number | null {
  * Medida digitada em um campo com limites próprios, em metros. Reaproveita `parseMeasure` (vírgula, ponto, "cm", "2m70"):
  * `null` se estiver vazia, for inválida ou ficar fora de `[min, max]`.
  */
-export function measureInRange(raw: string, min: number, max: number): number | null {
- const value = parseMeasure(raw);
+export function measureInRange(raw: string, min: number, max: number, unit: Unit = 'm'): number | null {
+ const value = parseMeasure(raw, unit);
  return value !== null && value >= min && value <= max ? value : null;
 }
 
@@ -289,10 +328,10 @@ export function measureInRange(raw: string, min: number, max: number): number | 
  * A grandeza vem de `parseMeasure` (vírgula, ponto, "cm", "2m70"), a mesma regra das cotas; só o sinal é novo.
  * Separador decimal no fim ("1,", durante a digitação) vale como o inteiro. Vale apenas para coordenadas: dimensões físicas continuam sem aceitar negativos. `-0` vira `0`.
  */
-export function coordinateInRange(raw: string, min: number, max: number): number | null {
+export function coordinateInRange(raw: string, min: number, max: number, unit: Unit = 'm'): number | null {
  const text = raw.trim().replace(/^([-\u2212+])\s*/, '').replace(/(\d)[,.]$/, '$1');
  const negative = /^[-\u2212]/.test(raw.trim());
- const magnitude = parseMeasure(text);
+ const magnitude = parseMeasure(text, unit);
  if (magnitude === null) return null;
  const value = negative && magnitude !== 0 ? -magnitude : magnitude;
  return value >= min && value <= max ? value : null;
@@ -311,8 +350,8 @@ export function parseDecimal(raw: string, min = -Infinity, max = Infinity): numb
  return Number.isFinite(clean) && clean >= min && clean <= max ? clean : null;
 }
 
-export function previewMeasurement(raw: string, key: string) {
- const value = parseMeasure(raw);
+export function previewMeasurement(raw: string, key: string, unit: Unit = 'm') {
+ const value = parseMeasure(raw, unit);
  return value !== null && value <= 1000 && (key === 'offset' ? value >= 0 : value > 0) ? value : null;
 }
 
@@ -396,7 +435,7 @@ export function validCapacity(item: any){
 
 
 export function nextMeasurementStep(measurements: Measurements): number {
- const pending=steps.findIndex(([key])=>!measurements[key]);
+ const pending=steps.findIndex(([key])=>!measurements[key] && key!=='offset' && !(key==='ac' && !diagonalNeeded(measurements)));
  if(pending!==-1)return pending;
  const inconsistent=steps.findIndex(([key])=>measurementError(measurements,key));
  return inconsistent===-1?steps.length:inconsistent;
