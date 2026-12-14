@@ -38,15 +38,16 @@ function table(headers, rows, caption) {
 function roomSection(room, label, tolerance) {
  const rows = fieldRows(room, tolerance);
  const open = openingRows(room, tolerance);
- const done = rows.filter(r => r.status === 'Registrada').length;
+ const counted = rows.filter(r => r.counted);
+ const done = counted.filter(r => r.value).length;
  const pending = rows.filter(r => r.status === 'Pendente').length;
  const review = rows.filter(r => r.status === 'Revisar').length;
- const summary = done + ' de ' + rows.length + ' cotas registradas' +
+ const summary = done + ' de ' + counted.length + ' cotas registradas' +
   (review ? ', ' + review + ' a revisar' : '') + (pending ? ', ' + pending + ' pendentes' : '') + '.';
  let html = '<section class="room"><h3>' + esc(label) + '</h3><p>' + esc(summary) + '</p>';
  html += '<div class="sketch">' + croqui(room.measurements, null, null, true, room.openings ?? []) + '</div>';
  html += table(['Cota', 'Medida', 'Estado', 'Observação'],
-  rows.map(r => [r.label, r.value ? metres(r.value.metres) : '—', r.status, r.issue || '']), 'Cotas de ' + label);
+  rows.map(r => [r.label, r.value ? metres(r.value.metres) : '—', r.status === 'Opcional' ? 'Opcional (porta no meio da parede)' : r.status === 'Calculada' ? 'Calculada pelas paredes' : r.status, r.issue || '']), 'Cotas de ' + label);
  if (open.length) {
   html += table(['Abertura', 'Posição', 'Largura', 'Altura', 'Estado', 'Observação'],
    open.map(o => [o.label, metres(o.opening.offset.metres), metres(o.opening.width.metres), metres(o.opening.height.metres), o.status, o.issue || '']),

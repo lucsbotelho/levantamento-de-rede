@@ -4,10 +4,10 @@ Protótipo desenvolvido para uso no meu local de trabalho para medir ambientes c
 
 ## Uso
 
-1. Abra o `index.html` gerado em `dist/` (veja **Desenvolvimento**) no Chrome ou Edge. É um arquivo único: funciona offline e pode ser copiado para o celular. Para **instalar** no Android (PWA), a pasta `dist/` inteira precisa ser servida por HTTPS; por `file://` o navegador não instala. A cada push, o GitHub também publica esse arquivo como artefato do CI, com o nome `Rede-Levantamento`.
+1. Online: https://lucsbotelho.github.io/levantamento-de-rede/ (no Chrome do Android, menu ⋮ → Instalar app). Ou abra o `index.html` gerado em `dist/` (veja **Desenvolvimento**) no Chrome ou Edge. É um arquivo único: funciona offline e pode ser copiado para o celular. Para **instalar** no Android (PWA), a pasta `dist/` inteira precisa ser servida por HTTPS; por `file://` o navegador não instala. A cada push, o GitHub também publica esse arquivo como artefato do CI, com o nome `Rede-Levantamento`.
 2. Para testar com dados fictícios, use **Importar projeto** e selecione [Rede-Demo-Enlace.json](demos/Rede-Demo-Enlace.json). Importar o mesmo arquivo de novo não duplica ambientes nem ligações.
 3. No **Início**, abra o **Checklist de campo** para revisar pendências e inconsistências por ambiente, ajustar a tolerância e exportar o CSV das cotas e do estado. A barra de etapas (Medir, Pavimento, Wi-Fi, Capacidade) mostra o que está concluído, pendente ou a revisar.
-4. Use **Exportar JSON** para guardar o levantamento. Em **Pavimento** e **Wi-Fi** há exportação da planta (SVG) e do inventário de APs (CSV). Use **Relatório** para baixar um HTML imprimível (salve em PDF pelo navegador). Arquivos com dados operacionais devem ficar fora do repositório.
+4. Use **Exportar JSON** para guardar o levantamento. Escolha **Metros** ou **Centímetros** no seletor de unidade: número sem unidade vale a unidade escolhida. A diagonal é calculada sozinha e a distância até a porta é opcional (sem ela, a porta é desenhada no meio da parede). Em **Pavimento** e **Wi-Fi** há exportação da planta (SVG) e do inventário de APs (CSV). Use **Relatório** para baixar um HTML imprimível (salve em PDF pelo navegador). Arquivos com dados operacionais devem ficar fora do repositório.
 5. **Excluir** remove o ambiente ativo e as ligações dele, e cada ligação e AP tem seu próprio botão. **Novo projeto** limpa tudo no navegador, por isso exporte antes. **Abrir exemplo** mostra uma sala fictícia só na tela: ela não é salva nem exportada e some ao recarregar.
 
 ## Demonstrações
@@ -75,3 +75,7 @@ O comando constrói o `dist/` antes. Roda em 1440 px e em 375 px e leva cerca de
 **CI:** o workflow atual não roda o e2e, de propósito. Para incluir quando for decidido, acrescente depois de `npm run build` no `.github/workflows/ci.yml`: `PW_CHANNEL=chrome npx playwright test` (o Chrome já vem no `ubuntu-latest`, então não há download), de preferência num job separado com `continue-on-error: true` até estabilizar, e envie `test-results/` como artefato em caso de falha.
 
 O núcleo de validação, geometria e leitura do projeto está em `src/project.ts`. A interface roda em `src/app.js` e consome esse núcleo. A lógica pura (Wi-Fi, pavimento, desenhos, CSV) fica em módulos próprios de `src/`, com testes em `tests/`. O registro das decisões está em [docs/DECISOES.md](docs/DECISOES.md) e os requisitos em [docs/REQUISITOS.md](docs/REQUISITOS.md). `npm run build` verifica os tipos e gera `dist/index.html`, um arquivo único com script e estilo embutidos, que abre direto no navegador sem servidor. Essa é a única fonte do HTML autônomo; não edite cópias à mão.
+
+## Direitos autorais
+
+© 2026 lucsbotelho. **Todos os direitos reservados.** O código está público apenas para consulta; não há licença para copiar, modificar ou distribuir sem autorização por escrito. Veja [LICENSE](LICENSE). Componentes de terceiros mantêm as próprias licenças ([THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)).

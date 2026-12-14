@@ -60,7 +60,9 @@ test('cotaRows: estados e valores; a etapa atual vence os demais', () => {
  const ok = cotaRows({name: 'S', measurements: RECT}, 0.02, 0);
  assert.equal(ok[0].state, 'cur');
  assert.deepEqual(ok.slice(1, 5).map(r => r.state), ['ok', 'ok', 'ok', 'ok']);
- assert.deepEqual(cotaSummary(ok), {saved: 5, review: 0, total: 9});
+ assert.deepEqual(cotaSummary(ok), {saved: 5, review: 0, total: 8});
+ assert.equal(ok[5].state, 'opt');
+ assert.equal(ok[5].text, 'Opcional');
 });
 
 test('wallInfos e legenda: só o que existe; parede sem medida não ganha valor', () => {

@@ -1,5 +1,5 @@
 // RF-13: o que falta para desenhar, dito em linguagem de campo e com a ação que leva ao campo certo.
-import {steps,geometry,measurementError,DEFAULT_TOLERANCE} from "./project.ts";
+import {steps,geometry,measurementError,DEFAULT_TOLERANCE,doorOffset} from "./project.ts";
 import {fieldRows} from "./field.js";
 
 const CONTOUR=['ab','bc','cd','da','ac'];
@@ -18,7 +18,7 @@ export function roomBlocker(room,tolerance=DEFAULT_TOLERANCE,only=steps.map(([ke
    text:kind==='missing'?'Falta medir: '+row.label+'.':'Revisar '+row.label+': '+detail+'.',
    action:(kind==='missing'?'Medir: ':'Revisar: ')+row.label};
  };
- const gap=rows.find(row=>!row.value);
+ const gap=rows.find(row=>row.status==='Pendente');
  if(gap)return make(gap,'missing');
  const full=only.includes('door');
  const hit=row=>row.issue&&(full||CONTOUR.includes(steps[row.index][0])&&!/porta/.test(row.issue));
@@ -32,7 +32,7 @@ export function roomBlocker(room,tolerance=DEFAULT_TOLERANCE,only=steps.map(([ke
  }
  const byKey=key=>rows.find(row=>steps[row.index][0]===key);
  if(only.includes('ac')&&geometry(m)===false)return make(byKey('ac'),'review','as paredes e a diagonal não fecham o ambiente');
- if(only.includes('door')&&m.offset.metres+m.door.metres>m.ab.metres+EPS)return make(byKey('door'),'review','a porta passa da parede A–B');
+ if(only.includes('door')&&doorOffset(m).metres+m.door.metres>m.ab.metres+EPS)return make(byKey('door'),'review','a porta passa da parede A–B');
  if(only.includes('doorHeight')&&m.doorHeight.metres>m.height.metres+EPS)return make(byKey('doorHeight'),'review','a abertura passa do forro');
  return null;
 }

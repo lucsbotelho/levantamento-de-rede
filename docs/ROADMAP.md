@@ -12,6 +12,31 @@ Sete etapas. Cada uma termina com PR e aprovação do usuário antes de mesclar.
 | 06 | Evolução do 3D | **Concluída e aprovada pelo usuário** (PR #24, integrada em `af137a8`; [`docs/etapa-06/`](etapa-06/FASE-6A.md)). Three.js 0.187.0 (WebGL 2) como renderizador principal, SVG como contingência; câmera orbital, presets, enquadramento, seleção sincronizada com a planta 2D, rótulos com oclusão, cotas das medidas, camadas/modos, vista ampliada, ondas ilustrativas 2D e 3D, 3D do Medir. Desempenho medido só em software, sem GPU física nem celular real |
 | 07 | Homologação | Não iniciada |
 
+## Ciclos de requisitos (A a E): encerrados
+
+Entregues em PRs separados, cada um com testes e registro em [DECISOES.md](DECISOES.md) (itens 14 a 28). Estado por requisito em [REQUISITOS.md](REQUISITOS.md).
+
+| Ciclo | Entrega |
+|---|---|
+| A | Desfazer exclusão, importar com escolha, auto-backup (RF-04, RF-19, RF-21 parcial) |
+| B | Modelos de AP, sugerir posição, perfis de capacidade (RF-14 parcial, RF-15, RF-16) |
+| C | Várias portas e aberturas por ambiente (RF-08) |
+| D | Relatório final imprimível (RF-22) e PWA instalável e offline (RF-24 parcial) |
+| E | Rótulos de sinal (RF-18), capacidade em palavras (RF-17), exportar planta SVG e inventário CSV (RF-23) |
+
+**Publicado:** https://lucsbotelho.github.io/levantamento-de-rede/ (GitHub Pages, a cada push na `main`; `.github/workflows/pages.yml`).
+
+**Ficou parcial ou de fora, de propósito:**
+- **RF-24:** instalação e uso offline **ainda não testados num Android real** (só em localhost com Chromium).
+- **RF-21:** salvar em pasta escolhida (File System Access API não existe no Chrome Android).
+- **RF-14:** catálogo de fabricantes (exige ficha técnica para cada valor).
+- **RF-17:** um AP por ambiente no modelo; o app diz quantos faltam, não resolve com vários.
+- **RF-23:** a planta exportada não desenha APs e não entra no relatório.
+- **RNF-03 e RNF-06:** parciais (telas ainda em `app.js`; formato do JSON segue `version: 1`).
+- **Não iniciados (P2):** RF-09 (ambiente em L), RF-10 (foto), RF-25 (mãos ocupadas), RF-26 (observação por cota).
+
+**Para a etapa 07 (homologação), além do que já está listado acima:** instalar o PWA no Chrome Android e abrir em modo avião; conferir a atualização do app depois de uma nova versão; ver as frases de capacidade com grupos ligados a ambientes que têm AP.
+
 ## Pendências
 
 **Resolvidas na etapa 04 (aprovadas pelo usuário):** (1) posição da porta decimal com negativos: `coordinateInRange`, 7 testes unitários + 14 e2e; (2) contraste dos anéis Wi-Fi: contornos com 3,0 a 10,1:1, testados em `draw-colors.test.js` (os preenchimentos vizinhos continuam < 3:1; limitação documentada); (3) matriz de viewports: 60 combinações, 0 erros, 0 rolagens horizontais, 0 alvos < 44 px.

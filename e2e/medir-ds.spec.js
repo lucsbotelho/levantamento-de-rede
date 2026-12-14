@@ -74,7 +74,7 @@ async function iniciar(page, nome = 'Sala DS') {
   await page.getByLabel('Nome do primeiro ambiente').fill(nome);
   await page.getByRole('button', {name: 'Iniciar medições'}).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('Etapa 1 de 9')).toBeVisible();
+  await expect(dialog.getByText('Etapa 1 de 7')).toBeVisible();
   return dialog;
 }
 
@@ -128,7 +128,7 @@ for (const [w, h] of VIEWPORTS) {
       await page.getByRole('button', {name: 'Retomar medição guiada'}).click();
       await dialog.getByLabel('Medida em metros').fill('4');
       await dialog.getByRole('button', {name: 'Salvar e avançar'}).click();
-      await expect(dialog.getByText('Etapa 2 de 9')).toBeVisible();
+      await expect(dialog.getByText('Etapa 2 de 7')).toBeVisible();
       await dialog.getByRole('button', {name: 'Pausar'}).click();
       await expect(dialog).toBeHidden();
       // Pausado: o formulário do ambiente na página é secundário (o primário da página é o do Início)
@@ -136,7 +136,7 @@ for (const [w, h] of VIEWPORTS) {
       expect(await primarios(page, '#home')).toBe(1);
       expect(await auditar(page, '.app-context, main')).toEqual([]);
       await page.getByRole('button', {name: 'Retomar medição guiada'}).click();
-      await expect(dialog.getByText('Etapa 2 de 9')).toBeVisible();
+      await expect(dialog.getByText('Etapa 2 de 7')).toBeVisible();
       // Revisão
       await medirTudo(page, ['3', '4', '3', '5', '0,5', '0,9', '2,7', '2,1']);
       await expect(dialog.getByRole('heading', {name: 'Revisão'})).toBeVisible();

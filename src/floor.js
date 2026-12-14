@@ -1,5 +1,5 @@
 // Pavimento: posiciona um ambiente no corredor (`roomFrame`) e monta a cena 3D (`floorScene`).
-import {geometry, validOpening, openingWalls} from "./project.ts";
+import {geometry, validOpening, openingWalls, doorOffset} from "./project.ts";
 import {apInRoom} from "./wifi.js";
 import {buildSceneModel,facePolygons,doorOutlines} from "./scene/model.js";
 
@@ -22,7 +22,7 @@ export function openingSegments(points,m,openings,height){
 export function roomFrame(room,side,centre,face){
  const corners=geometry(room.measurements);
  const m=room.measurements;
- const height=m.height?.metres, offset=m.offset?.metres, width=m.door?.metres, top=m.doorHeight?.metres;
+ const height=m.height?.metres, offset=doorOffset(m)?.metres, width=m.door?.metres, top=m.doorHeight?.metres;
  if(!corners||!height||offset===undefined||!width||!top||offset+width>m.ab.metres+1e-8||top>height+1e-8)return null;
  const [a,b,c]=corners;
  const ux=(b[0]-a[0])/m.ab.metres,uy=(b[1]-a[1])/m.ab.metres;
@@ -58,7 +58,7 @@ export function roomPreviewFrame(measurements,name,ap,openings){
  const height=measurements.height?.metres;
  if(!corners||!height)return null;
  const m=measurements,length=m.ab.metres,[a,b]=corners;
- const offset=m.offset?.metres,width=m.door?.metres,top=m.doorHeight?.metres;
+ const offset=doorOffset(m)?.metres,width=m.door?.metres,top=m.doorHeight?.metres;
  const doorReady=offset!==undefined&&width!==undefined&&top!==undefined&&offset+width<=length+1e-9&&top<=height+1e-9;
  const along=d=>a.map((v,i)=>v+(b[i]-v)*Math.min(length,d)/length);
  const local=apInRoom(corners,ap);

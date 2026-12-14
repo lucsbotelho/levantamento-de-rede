@@ -217,3 +217,47 @@ test('measureInRange reaproveita parseMeasure e aplica os limites de cada campo'
  assert.equal(measureInRange('0', 0, 200), 0, 'zero é aceito na largura');
  assert.equal(measureInRange('280', 0.01, 30), null, '"2,80" sem a vírgula (o defeito do campo numérico) não vira 2,8');
 });
+
+// --- unidade esquecida: 414 digitado sem "cm" vira 414 m (caso real de campo) ---
+import {sizeWarning, explainInvalid, PLAUSIBLE_MAX} from '../src/project.ts';
+
+test('414 sem unidade numa parede: avisa, sugere "414 cm" e ainda deixa salvar mesmo assim', () => {
+ const review = reviewEntry('414', 'ab', {});
+ assert.equal(review.metres, 414);
+ assert.match(review.conflict, /414 m é muito para parede a → b/i);
+ assert.match(review.conflict, /Número sem unidade vale metros/);
+ assert.match(review.conflict, /escreva 414 cm/);
+ assert.equal(canSave(review, false), false);
+ assert.equal(canSave(review, true), true);
+});
+
+test('414 cm e 4,14 são lidos certo e não geram aviso', () => {
+ for (const text of ['414 cm', '4,14', '4m14']) {
+  const review = reviewEntry(text, 'ab', {});
+  assert.equal(review.metres, 4.14);
+  assert.equal(review.conflict, '');
+ }
+});
+
+test('limites por cota: parede grande demais, porta grande demais, pé-direito', () => {
+ assert.equal(sizeWarning('60', 'ab', 60), '');
+ assert.notEqual(sizeWarning('61', 'ab', 61), '');
+ assert.notEqual(sizeWarning('110', 'door', 110), '');
+ assert.notEqual(sizeWarning('300', 'height', 300), '');
+ assert.equal(sizeWarning('2,7', 'height', 2.7), '');
+ assert.equal(sizeWarning('1', 'doorHeight', 1), '');
+ assert.ok(Object.keys(PLAUSIBLE_MAX).length >= 9);
+});
+
+test('valor com unidade escrita não repete a dica de "sem unidade"', () => {
+ assert.ok(!/sem unidade/.test(sizeWarning('414 m', 'ab', 414)));
+});
+
+test('explainInvalid diz o motivo em vez de "versão incompatível"', () => {
+ assert.match(explainInvalid('{'), /não é um JSON/);
+ assert.match(explainInvalid('{"version":2,"rooms":[]}'), /versão do arquivo é 2/);
+ assert.match(explainInvalid('{"version":1,"rooms":[]}'), /não tem ambientes/);
+ const cm = {version: 1, rooms: [{name: 'Quarto 204', measurements: {ab: {metres: 414, method: 'trena'}}}], corridors: [{width: 190, height: null, rooms: []}]};
+ assert.match(explainInvalid(JSON.stringify(cm)), /centímetros gravados como metros/);
+ assert.match(explainInvalid(JSON.stringify(cm)), /Quarto 204/);
+});

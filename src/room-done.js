@@ -4,7 +4,7 @@ import {fieldRows} from "./field.js";
 
 /** Contagem das cotas do ambiente. Registrada não é conferida: `review` conta à parte. */
 export function roomSummary(room, tolerance) {
- const rows = fieldRows(room, tolerance);
+ const rows = fieldRows(room, tolerance).filter(row => row.counted);
  const registered = rows.filter(row => row.value).length;
  return {registered, total: rows.length, pending: rows.length - registered,
   review: rows.filter(row => row.status === 'Revisar').length};

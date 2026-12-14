@@ -10,7 +10,7 @@ async function iniciar(page, nome) {
   await page.getByLabel('Nome do primeiro ambiente').fill(nome);
   await page.getByRole('button', {name: 'Iniciar medições'}).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByText('Etapa 1 de 9')).toBeVisible();
+  await expect(dialog.getByText('Etapa 1 de 7')).toBeVisible();
   return dialog;
 }
 
@@ -41,7 +41,7 @@ test.describe('erro de entrada', () => {
       await expect(mensagem, 'mensagem para "' + ruim + '"').toBeVisible();
       await expect(campo, 'aria-invalid para "' + ruim + '"').toHaveAttribute('aria-invalid', 'true');
       await expect(campo, 'foco para "' + ruim + '"').toBeFocused();
-      await expect(dialog.getByText('Etapa 1 de 9'), 'não avança com "' + ruim + '"').toBeVisible();
+      await expect(dialog.getByText('Etapa 1 de 7'), 'não avança com "' + ruim + '"').toBeVisible();
       await naLista(page, async lista => {
         await expect(linha(lista, 'Parede A → B')).toContainText('Em edição');
         await expect(linha(lista, 'Parede A → B')).toContainText('—');
@@ -50,19 +50,19 @@ test.describe('erro de entrada', () => {
 
     // Nada foi salvo: ao pausar, o Início ainda conta 0 cotas.
     await dialog.getByRole('button', {name: 'Pausar'}).click();
-    await expect(page.getByRole('region', {name: 'Início'})).toContainText('0 de 9 cotas registradas');
+    await expect(page.getByRole('region', {name: 'Início'})).toContainText('0 de 7 cotas registradas');
     await page.getByRole('button', {name: 'Retomar medição guiada'}).click();
-    await expect(dialog.getByText('Etapa 1 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 1 de 7')).toBeVisible();
 
     // Aceita vírgula e centímetros e grava o mesmo valor.
     await campo.fill('3,25');
     await expect(campo).toHaveAttribute('aria-invalid', 'false');
     await campo.press('Enter');
-    await expect(dialog.getByText('Etapa 2 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 2 de 7')).toBeVisible();
     await campo.fill('325 cm');
-    await expect(dialog.getByRole('status').filter({hasText: 'Lido como 3,25 m.'})).toBeVisible();
+    await expect(dialog.getByRole('status').filter({hasText: 'Lido como 3,25 m (325 cm).'})).toBeVisible();
     await campo.press('Enter');
-    await expect(dialog.getByText('Etapa 3 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 3 de 7')).toBeVisible();
     await naLista(page, async lista => {
       await expect(linha(lista, 'Parede A → B')).toContainText('3,25 m');
       await expect(linha(lista, 'Parede B → C')).toContainText('3,25 m');
@@ -75,23 +75,24 @@ test.describe('pendência', () => {
   test('"Deixar pendente" avança; a lista, o Início e o aviso do pavimento contam e levam à cota certa (RF-13)', async ({page}) => {
     const dialog = await iniciar(page, 'Sala Pend');
     await dialog.getByRole('button', {name: 'Deixar pendente'}).click();
-    await expect(dialog.getByText('Etapa 2 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 2 de 7')).toBeVisible();
     await naLista(page, async lista => {
       await expect(linha(lista, 'Parede A → B')).toContainText('Pendente');
       await expect(linha(lista, 'Parede A → B')).toContainText('—');
     });
 
     await medirTudo(page, ['3', '4', '3']);
-    await expect(dialog.getByText('Etapa 5 de 9')).toBeVisible();
+    // Sem a parede A–B não há diagonal a calcular: o passo seguinte é a distância opcional até a porta.
+    await expect(dialog.getByText('Medida opcional')).toBeVisible();
     await dialog.getByRole('button', {name: 'Pausar'}).click();
     await expect(dialog).toBeHidden();
 
     // Início e checklist contam a cota pulada como pendente; a ação do Início aponta para ela.
     const inicio = page.getByRole('region', {name: 'Início'});
-    await expect(inicio).toContainText('3 de 9 cotas registradas');
-    await expect(page.getByRole('button', {name: 'Continuar: medir Sala Pend, cota 1 de 9'})).toBeVisible();
+    await expect(inicio).toContainText('3 de 7 cotas registradas');
+    await expect(page.getByRole('button', {name: 'Continuar: medir Sala Pend, cota 1 de 7'})).toBeVisible();
     await page.getByText('Checklist de campo').first().click();
-    await expect(page.getByText(/6 cotas pendentes · 0 para revisar/)).toBeVisible();
+    await expect(page.getByText(/4 cotas pendentes · 0 para revisar/)).toBeVisible();
 
     // O aviso do pavimento leva à cota que falta e, ao salvar, volta ao aviso e se atualiza.
     await area(page, 'Pavimento').click();
@@ -106,39 +107,41 @@ test.describe('pendência', () => {
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
     await expect(aviso).not.toContainText('Falta medir: Parede A → B.');
-    await expect(aviso).toContainText('Falta medir: Diagonal A → C.');
+    await expect(aviso).toContainText('Falta medir: Largura da porta.');
     await expect(area(page, 'Pavimento')).toHaveAttribute('aria-pressed', 'true');
     await expect(aviso.getByRole('button').first()).toBeFocused();
 
     // Retoma pelo Início na etapa certa (a primeira que ainda falta) e termina.
-    await page.getByRole('button', {name: 'Continuar: medir Sala Pend, cota 5 de 9'}).click();
-    await expect(dialog.getByText('Etapa 5 de 9')).toBeVisible();
-    await expect(dialog.getByRole('heading', {name: 'Diagonal A → C'})).toBeVisible();
-    await medirTudo(page, ['5', '0,5', '0,9', '2,7', '2,1']);
+    await page.getByRole('button', {name: 'Continuar: medir Sala Pend, cota 5 de 7'}).click();
+    await expect(dialog.getByText('Etapa 5 de 7')).toBeVisible();
+    await expect(dialog.getByRole('heading', {name: 'Largura da porta'})).toBeVisible();
+    await medirTudo(page, ['0,9', '2,7', '2,1']);
     await expect(dialog.getByRole('heading', {name: 'Revisão'})).toBeVisible();
     await dialog.getByRole('button', {name: 'Concluir por agora'}).click();
     await expect(dialog).toBeHidden();
     await area(page, 'Pavimento').click();
     await expect(aviso).not.toContainText('Falta medir');
-    await expect(inicio).toContainText('9 de 9 cotas registradas');
+    await expect(inicio).toContainText('7 de 7 cotas registradas');
   });
 });
 
 test.describe('revisão', () => {
   test('cota incompatível é salva e sinalizada; a Revisão abre, cancela com Esc e corrigir limpa o estado', async ({page}) => {
     const dialog = await iniciar(page, 'Sala Revisão');
-    await medirTudo(page, ['4', '3', '4', '3']);
+    // Paredes opostas diferentes (ambiente irregular): só então a diagonal é pedida.
+    await medirTudo(page, ['4', '3', '4', '3,5']);
     const campo = dialog.getByLabel('Medida em metros');
-    await expect(dialog.getByText('Etapa 5 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 5 de 8')).toBeVisible();
+    await expect(dialog.getByText('As paredes opostas são diferentes: meça a diagonal para definir a forma do ambiente.')).toBeVisible();
 
     // Diagonal de 10 m com paredes de 4 e 3 m: recusada até confirmar.
     await campo.fill('10');
     await campo.press('Enter');
     await expect(dialog.getByRole('status').filter({hasText: 'Medida incompatível com triângulo A–B–C'})).toBeVisible();
     await expect(dialog.getByRole('button', {name: 'Salvar mesmo assim'})).toBeFocused();
-    await expect(dialog.getByText('Etapa 5 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 5 de 8')).toBeVisible();
     await dialog.getByRole('button', {name: 'Salvar mesmo assim'}).click();
-    await expect(dialog.getByText('Etapa 6 de 9')).toBeVisible();
+    await expect(dialog.getByText('Medida opcional')).toBeVisible();
 
     // Sinalização: lista, desenho e status.
     await naLista(page, async lista => {
@@ -198,7 +201,7 @@ test.describe('pausa e retomada', () => {
       const exportar = page.locator('#save'); // Exportar JSON; no celular fica atrás do acionador "Projeto" (fora da árvore de acessibilidade)
       expect(await exportar.evaluate(el => Boolean(el.closest('[inert]')))).toBe(true);
       await medirTudo(page, ['4', '3']);
-      await expect(dialog.getByText('Etapa 3 de 9')).toBeVisible();
+      await expect(dialog.getByText('Etapa 3 de 7')).toBeVisible();
 
       await fechar(page);
       await expect(dialog).toBeHidden();
@@ -212,7 +215,7 @@ test.describe('pausa e retomada', () => {
       await area(page, 'Medir').click();
 
       await retomar.click();
-      await expect(dialog.getByText('Etapa 3 de 9')).toBeVisible();
+      await expect(dialog.getByText('Etapa 3 de 7')).toBeVisible();
       await expect(dialog.getByRole('heading', {name: 'Parede C → D'})).toBeVisible();
       await naLista(page, async lista => {
         await expect(linha(lista, 'Parede A → B')).toContainText('4,00 m');
@@ -224,14 +227,14 @@ test.describe('pausa e retomada', () => {
   test('recarregar a página e retomar continua na mesma etapa', async ({page}) => {
     const dialog = await iniciar(page, 'Sala Recarga');
     await medirTudo(page, ['4', '3', '4']);
-    await expect(dialog.getByText('Etapa 4 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 4 de 7')).toBeVisible();
     await dialog.getByRole('button', {name: 'Pausar'}).click();
     await expect(dialog).toBeHidden();
 
     await page.reload();
     await expect(dialog).toBeHidden();
     await page.getByRole('button', {name: 'Retomar medição guiada'}).click();
-    await expect(dialog.getByText('Etapa 4 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 4 de 7')).toBeVisible();
     await expect(dialog.getByRole('heading', {name: 'Parede D → A'})).toBeVisible();
     await naLista(page, async lista => {
       await expect(linha(lista, 'Parede C → D')).toContainText('4,00 m');
@@ -246,23 +249,24 @@ test.describe('retorno à origem (RF-13)', () => {
     await dialog.getByRole('button', {name: 'Pausar'}).click();
     await expect(dialog).toBeHidden();
 
-    const continuar = page.getByRole('button', {name: 'Continuar: medir Sala Retorno, cota 3 de 9'});
+    const continuar = page.getByRole('button', {name: 'Continuar: medir Sala Retorno, cota 3 de 7'});
     await continuar.click();
-    await expect(dialog.getByText('Etapa 3 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 3 de 7')).toBeVisible();
     await dialog.getByRole('button', {name: 'Pausar'}).click();
     await expect(dialog).toBeHidden();
     await expect(continuar).toBeFocused(); // origem: a ação do Início
     await expect(area(page, 'Medir')).toHaveAttribute('aria-pressed', 'true');
 
     await continuar.click();
-    await expect(dialog.getByText('Etapa 3 de 9')).toBeVisible(); // o cursor continua na mesma cota
+    await expect(dialog.getByText('Etapa 3 de 7')).toBeVisible(); // o cursor continua na mesma cota
     await medirTudo(page, MEDIDAS.slice(2));
     await expect(dialog.getByRole('heading', {name: 'Revisão'})).toBeVisible();
     await dialog.getByRole('button', {name: 'Concluir por agora'}).click();
     await expect(dialog).toBeHidden();
     await expect(page.getByRole('button', {name: 'Ver o pavimento'})).toBeFocused(); // a mesma ação do Início, agora com o próximo passo
     await expect(area(page, 'Medir')).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('region', {name: 'Início'})).toContainText('9 de 9 cotas registradas');
+    // As oito medidas feitas (a diagonal é calculada); a distância até a porta, uma vez medida, passa a contar.
+    await expect(page.getByRole('region', {name: 'Início'})).toContainText('8 de 8 cotas registradas');
   });
 });
 
@@ -274,8 +278,8 @@ test.describe('escala da prancheta', () => {
 
   test('a barra de escala tem os metros que diz ter, em px por metro da grade, e a página não rola na horizontal', async ({page}, testInfo) => {
     const dialog = await iniciar(page, 'Sala Escala');
-    await medirTudo(page, ['4', '3', '4', '3', '5']);
-    await expect(dialog.getByText('Etapa 6 de 9')).toBeVisible();
+    await medirTudo(page, ['4', '3', '4', '3']);
+    await expect(dialog.getByText('Medida opcional')).toBeVisible();
     const croqui = dialog.getByRole('img', {name: /^Croqui de Sala Escala/});
 
     // O ResizeObserver troca o SVG: se o resolvido já saiu da página, devolve null e quem chama mede de novo.
@@ -364,9 +368,9 @@ test.describe('integridade do layout', () => {
     await campo.fill('4'); // o rascunho da etapa 1 aparece como cota no desenho
     await emTodos('etapa 1');
     await campo.press('Enter');
-    await medirTudo(page, ['3', '4', '3', '5']);
-    await expect(dialog.getByText('Etapa 6 de 9')).toBeVisible();
-    await emTodos('etapa 6');
+    await medirTudo(page, ['3', '4', '3']);
+    await expect(dialog.getByText('Medida opcional')).toBeVisible();
+    await emTodos('etapa opcional');
     await dialog.getByRole('button', {name: 'Revisar'}).click();
     await expect(dialog.getByRole('heading', {name: 'Revisão'})).toBeVisible();
     await emTodos('revisão');
@@ -391,7 +395,9 @@ test.describe('teclado virtual simulado', () => {
     };
 
     for (const [i, valor] of MEDIDAS.entries()) {
-      await expect(dialog.getByText('Etapa ' + (i + 1) + ' de 9')).toBeVisible();
+      // A diagonal é calculada e pulada: a 5ª medida (distância até a porta) é opcional e não recebe número;
+      // depois de medida, ela passa a contar (de 7 para 8).
+      await expect(dialog.getByText(i === 4 ? 'Medida opcional' : 'Etapa ' + (i + 1) + ' de ' + (i < 4 ? 7 : 8))).toBeVisible();
       await dentro('campo (etapa ' + (i + 1) + ')', campo);
       await dentro('Salvar e avançar (etapa ' + (i + 1) + ')', salvar);
       await campo.focus();
@@ -437,7 +443,7 @@ test.describe('passagem entre ambientes', () => {
 
     await nome.fill('Quarto 02');
     await dialog.getByRole('button', {name: 'Salvar passagem e medir ambiente'}).click();
-    await expect(dialog.getByText('Etapa 1 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 1 de 7')).toBeVisible();
     await expect(dialog.getByRole('heading', {name: 'Parede A → B'})).toBeVisible();
     await expect(dialog.getByLabel('Medida em metros')).toBeFocused();
     await expect(dialog.getByText('Quarto 02').first()).toBeVisible();

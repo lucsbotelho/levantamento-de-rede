@@ -1,4 +1,5 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCapacityPlan, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {doorOffset, diagonalOf, explainInvalid, steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCapacityPlan, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep, diagonalNeeded, isOptional} from "./project.ts";
+import {loadUnit, saveUnit, UNITS, unitExample, unitHelp, unitLabel, readAs} from "./units.js";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget, waveRings,apCenter} from "./wifi.js";
 import {roomFrame, roomPreviewFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -40,6 +41,24 @@ const storageKey = 'rede-levantamento-v1';
 let project = {version:1, rooms:[newRoom('Ambiente 1')]};
 try { const saved = JSON.parse(localStorage.getItem(storageKey)); if (valid(saved)) project = upgradeProject(saved); } catch {}
 let corridorIndex = 0;
+/** Unidade em que as medidas são DIGITADAS (preferência deste aparelho); o projeto e a exibição seguem em metros. */
+/** `localStorage` pode lançar erro só de ser lido (armazenamento bloqueado): nunca o use fora de try. */
+const safeStorage=()=>{try{return localStorage;}catch{return null;}};
+let unit = loadUnit(safeStorage());
+/** Texto de uma medida salva para repor num campo: em centímetros leva " m", para não ser relida como cm. */
+const metresText = metres => String(metres).replace('.', ',') + (unit === 'cm' ? ' m' : '');
+/** Passo que a medição guiada pula sozinha: a diagonal, enquanto ela é calculada (ou ainda não há as quatro paredes). */
+const autoSkipped = (index, m) => steps[index]?.[0] === 'ac' && !m.ac && !diagonalNeeded(m);
+/** Seletor de unidade montado junto com os campos que ele afeta (a janela de medição torna o resto da página inerte). */
+const unitSelectHtml = () => '<label class="app-unit wk-unit"><span class="app-unit__label">Unidade<span class="app-unit__more"> das medidas</span></span><span class="ds-select-wrap"><select class="ds-select unit-select" data-unit-select>'+
+ UNITS.map(([value,label])=>'<option value="'+value+'"'+(value===unit?' selected':'')+'>'+label+'</option>').join('')+'</select></span></label>';
+/** A vista frontal lê só a distância medida; sem ela, usa a porta no meio da parede (a mesma presunção do croqui e do 3D). */
+const withDoorOffset = m => {
+ const door=doorOffset(m);
+ return door?.presumed?{...m,offset:{metres:door.metres,method:'presumida'}}:m;
+};
+const nextStep = (from, m) => { let i = from + 1; while (i < steps.length && autoSkipped(i, m)) i++; return i; };
+const prevStep = (from, m) => { let i = from - 1; while (i > 0 && autoSkipped(i, m)) i--; return Math.max(i, 0); };
 let flBetween = false, flSelected = null, flView = {frames: [], corridor: null, pending: 0, blockers: []}, floorBoxes = '';
 let selected = 0;
 let step = 0;
@@ -213,7 +232,7 @@ function roomModel(draft = null) {
  const face=(points,fill,opacity='')=>'<polygon points="'+map(points)+'" fill="'+fill+'"'+(opacity?' fill-opacity="'+opacity+'"':'')+' stroke="'+DRAW.dim+'" stroke-width="1.4" stroke-linejoin="round"/>';
  const wall=(a,b,bottom,top)=>face([lift(a,bottom),lift(b,bottom),lift(b,top),lift(a,top)],DRAW.ap,'.1');
  const [a,b]=corners;
- const offset=m.offset?.metres, opening=m.door?.metres, top=m.doorHeight?.metres;
+ const offset=doorOffset(m)?.metres, opening=m.door?.metres, top=m.doorHeight?.metres;
  const length=m.ab.metres;
  const doorReady=offset!==undefined && opening!==undefined && top!==undefined && offset+opening<=length+1e-9 && top<=height+1e-9;
  const along=d=>a.map((v,i)=>v+(b[i]-v)*Math.min(length,d)/length);
@@ -339,14 +358,14 @@ byId('guided-passage').onsubmit=event=>{
  if(!guidedCursor?.passage)return;
  const read=field=>byId('passage-'+field).value.trim();
  const name=read('name');
- const item={from:selected,to:project.rooms.length,start:read('start'),end:read('end'),kind:read('kind'),metres:previewMeasurement(read('metres'),'distance')};
+ const item={from:selected,to:project.rooms.length,start:read('start'),end:read('end'),kind:read('kind'),metres:previewMeasurement(read('metres'),'distance',unit)};
  if(!name||name.length>120){
   byId('passage-error').textContent='Informe o nome do próximo ambiente.';
   byId('passage-name').focus();
   return;
  }
  if(!validDistance(item,project.rooms.length+1)){
-  byId('passage-error').textContent='Informe os dois pontos e uma distância válida em metros.';
+  byId('passage-error').textContent='Informe os dois pontos e uma distância válida, como '+(unit==='cm'?'240 ou 2,4 m':'2,4 ou 240 cm')+'.';
   return;
  }
  project.rooms.push(newRoom(name));
@@ -449,22 +468,22 @@ function openingsSection(){
  form.id='opening-form';form.className='wk-opening-form';form.noValidate=true;
  form.innerHTML='<label class="ds-field"><span class="ds-label">Parede</span><span class="ds-select-wrap"><select id="opening-wall" class="ds-select">'+
   openingWalls.map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('')+'</select></span></label>'+
-  [['offset','Posição (m)'],['width','Largura (m)'],['height','Altura (m)']].map(([key,label])=>
-   '<label class="ds-field"><span class="ds-label">'+label+'</span><input id="opening-'+key+'" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off"></label>').join('')+
-  '<p id="opening-hint" class="ds-hint"></p><p id="opening-problem" class="ds-alert ds-alert--warn" role="status" hidden></p>'+
+  [['offset','Posição'],['width','Largura'],['height','Altura']].map(([key,label])=>
+   '<label class="ds-field"><span class="ds-label">'+label+' ('+unit+')</span><input id="opening-'+key+'" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="'+unitExample(unit)+'"></label>').join('')+
+  unitSelectHtml()+'<p id="opening-hint" class="ds-hint"></p><p id="opening-problem" class="ds-alert ds-alert--warn" role="status" hidden></p>'+
   '<div class="wk-opening-form__actions"><button class="ds-btn ds-btn--primary">Salvar abertura</button><button type="button" id="opening-cancel" class="ds-btn">Cancelar</button>'+
   (editing?'<button type="button" id="opening-remove" class="ds-btn ds-btn--quiet">Excluir abertura</button>':'')+'</div>';
  box.append(form);
  const field=id=>form.querySelector('#opening-'+id);
  if(editing){
   field('wall').value=editing.wall;
-  for(const key of ['offset','width','height'])field(key).value=String(editing[key].metres).replace('.',',');
+  for(const key of ['offset','width','height']){field(key).value=field(key).dataset.prefill=metresText(editing[key].metres);}
  }
  const read=()=>buildOpening({wall:field('wall').value,
-  offset:measureInRange(field('offset').value,0,1000),width:measureInRange(field('width').value,0,1000),height:measureInRange(field('height').value,0,1000)});
+  offset:measureInRange(field('offset').value,0,1000,unit),width:measureInRange(field('width').value,0,1000,unit),height:measureInRange(field('height').value,0,1000,unit)});
  const refresh=()=>{
   const corner=field('wall').value.toUpperCase()[0];
-  form.querySelector('#opening-hint').textContent='Posição: do canto '+corner+' até a primeira borda. Largura: entre as duas bordas. Altura: do piso até o topo.';
+  form.querySelector('#opening-hint').textContent='Posição: do canto '+corner+' até a primeira borda. Largura: entre as duas bordas. Altura: do piso até o topo. '+unitHelp(unit);
   const problem=form.querySelector('#opening-problem'),{opening}=read();
   const list=[...(room.openings??[])];
   if(opening){if(editing)list[openingEdit.index]=opening;else list.push(opening);}
@@ -584,22 +603,26 @@ function render() {
  byId('guided-pause').textContent=reviewEdit?'Cancelar edição':'Pausar';
  const m = current().measurements;
  const panel = byId('wizard');
+ if(!reviewEdit&&step<steps.length&&autoSkipped(step,m))step=nextStep(step,m);
  if (step === steps.length) {
   const rows=cotaRows(current(),toleranceOf(project),-1);
   panel.innerHTML=(guidedActive()?'<small class="step-indicator">'+progressHtml(rows,steps.length)+'</small>':'')+'<div class="wk-body"><h2>Revisão</h2><ul id="review" class="ds-list" tabindex="-1"></ul></div>';
-  steps.forEach(([key,label],index)=>{
+  steps.forEach(([key],index)=>{
    const line=document.createElement('li');
    const button=document.createElement('button');
    const state=rows[index].state;
    const mark=document.createElement('span');
-   mark.className='ds-list__mark';mark.textContent={ok:'\u2713',rev:'!',pen:'\u25CB'}[state];
-   if(state!=='pen')mark.dataset.state=state==='ok'?'ok':'warn';
+   mark.className='ds-list__mark';mark.textContent={ok:'✓',rev:'!',pen:'○',opt:'–',calc:'='}[state];
+   if(state==='ok'||state==='rev')mark.dataset.state=state==='ok'?'ok':'warn';
    mark.setAttribute('aria-hidden','true');
    const name=document.createElement('span');
-   name.append(label,Object.assign(document.createElement('span'),{className:'ds-sr-only',textContent:' — '}));
+   name.append(rows[index].label,Object.assign(document.createElement('span'),{className:'ds-sr-only',textContent:' — '}));
    const value=document.createElement('span');
-   value.className='ds-list__val';value.textContent=m[key] ? m[key].metres.toLocaleString('pt-BR')+' m'+(state==='rev'?' · revisar':'') : 'Pendente';
-   button.className='ds-list__item';
+   value.className='ds-list__val';
+   // Calculada e Opcional aparecem com o estado em texto (nunca só pela marca) e continuam editáveis.
+   value.textContent=m[key] ? m[key].metres.toLocaleString('pt-BR')+' m'+(state==='rev'?' · revisar':'')
+    : state==='calc' ? 'Calculada: '+rows[index].value : state==='opt' ? rows[index].text+' · porta no meio da parede' : 'Pendente';
+   button.className='ds-list__item'+(state==='calc'||state==='opt'?' ds-list__item--long':'');
    if(state==='rev')button.title='Cota para revisar';
    button.append(mark,name,value);
    button.id='review-measure-'+index;
@@ -621,28 +644,35 @@ function render() {
    panel.querySelector('.wk-body').append(actions);
   }
  } else {
-  const [key,label,prompt] = steps[step];
-  const progress=guidedActive()?progressHtml(cotaRows(current(),toleranceOf(project),step),step):'Etapa '+(step+1)+' de '+steps.length;
+  const [key,,stepPrompt] = steps[step];
+  const rowsNow=cotaRows(current(),toleranceOf(project),step),label=rowsNow[step].label;
+  const needsDiagonal=key==='ac'&&diagonalNeeded(m);
+  const prompt=needsDiagonal?'As paredes opostas são diferentes: meça a diagonal para definir a forma do ambiente.':stepPrompt;
+  const optionalStep=isOptional(key)&&!needsDiagonal;
+  const {total:countedTotal}=cotaSummary(rowsNow);
+  const progress=guidedActive()?progressHtml(rowsNow,step):'Etapa '+(rowsNow.slice(0,step+1).filter(r=>r.counted!==false).length||1)+' de '+countedTotal;
   const heading=reviewEdit
    ? '<small class="step-indicator edit-indicator">Editando cota</small>'
    : '<small class="step-indicator">'+progress+'</small>';
   const savedValue=reviewEdit
-   ? '<p class="wk-saved">'+(m[key]?'Medida salva: <strong>'+m[key].metres.toLocaleString('pt-BR')+' m</strong>':'Cota pendente')+'</p>'
+   ? '<p class="wk-saved">'+(m[key]?'Medida salva: <strong>'+m[key].metres.toLocaleString('pt-BR')+' m</strong>'
+    :rowsNow[step].state==='calc'?'Calculada pelas paredes: <strong>'+rowsNow[step].value+'</strong>'
+    :rowsNow[step].state==='opt'?'Sem medida (opcional): a porta fica no meio da parede.':'Cota pendente')+'</p>'
    : '';
-  panel.innerHTML=heading+'<div class="wk-body"><h2>'+label+'</h2>' +savedValue+'<p class="wk-ins">'+prompt+'</p><form id="entry"><label class="ds-field"><span class="ds-label">Medida em metros</span><input id="value" class="ds-input ds-input--num" aria-describedby="measurement-feedback" inputmode="text" placeholder="Ex. 3,25 ou 325 cm" autocomplete="off"></label><p class="wk-hint ds-hint">Metros ou cm. Método: trena</p><p id="measurement-feedback" class="ds-hint" role="status"></p><div class="med-actions"><button class="'+(guidedActive()?'ds-btn ds-btn--primary':'ds-btn')+'">Salvar e avançar</button><button type="button" id="save-anyway" class="ds-btn" hidden>Salvar mesmo assim</button><button type="button" id="back" class="ds-btn">Voltar</button><button type="button" id="skip" class="ds-btn">Deixar pendente</button><button type="button" id="reviewNow" class="ds-btn">Revisar</button></div></form>'+(guidedActive()&&step>=5?doorParams(m):'')+'</div>';
+  panel.innerHTML=heading+'<div class="wk-body"><h2>'+label+'</h2>' +savedValue+'<p class="wk-ins">'+prompt+'</p><form id="entry"><div class="wk-entry"><label class="ds-field"><span class="ds-label">'+unitLabel(unit)+'</span><input id="value" class="ds-input ds-input--num" aria-describedby="measurement-feedback" inputmode="text" placeholder="'+unitExample(unit)+'" autocomplete="off"></label>'+unitSelectHtml()+'</div>'+(key==='offset'?'<p class="ds-hint wk-optional">Sem esta medida, o app desenha a porta no meio da parede.</p>':'')+'<p class="wk-hint ds-hint">'+unitHelp(unit)+' Método: trena</p><p id="measurement-feedback" class="ds-hint" role="status"></p><div class="med-actions"><button class="'+(guidedActive()?'ds-btn ds-btn--primary':'ds-btn')+'">Salvar e avançar</button><button type="button" id="save-anyway" class="ds-btn" hidden>Salvar mesmo assim</button><button type="button" id="back" class="ds-btn">Voltar</button><button type="button" id="skip" class="ds-btn">'+(optionalStep?'Pular (opcional)':'Deixar pendente')+'</button><button type="button" id="reviewNow" class="ds-btn">Revisar</button></div></form>'+(guidedActive()&&step>=5?doorParams(m):'')+'</div>';
   const showError=error=>{byId('measurement-feedback').textContent=error;byId('measurement-feedback').className=error?'ds-msg':'ds-hint';byId('value').setAttribute('aria-invalid',String(Boolean(error)));};
   function feedback() {
    const raw=byId('value').value.trim();
-   const {metres:value,problem,conflict}=reviewEntry(raw,key,m,toleranceOf(project));
+   const {metres:value,problem,conflict}=reviewEntry(raw,key,m,toleranceOf(project),unit);
    const error=problem||(conflict&&conflict+' Meça de novo ou salve mesmo assim e confira depois.');
    byId('save-anyway').hidden=!conflict;
    byId('drawing').innerHTML=croqui(current().measurements,steps[step]?.[0],value,false,current().openings);
-   byId('elevation').innerHTML=elevation(current().measurements,steps[step]?.[0],value);
+   byId('elevation').innerHTML=elevation(withDoorOffset(current().measurements),steps[step]?.[0],value);
    fitSvgText(byId('drawing'),byId('elevation'));
    drawRoomModel(value);
    drawWorkspace(value);
    showError(error);
-   if(!error&&value!==null&&!/^\d+(?:[,.]\d+)?$/.test(raw))byId('measurement-feedback').textContent='Lido como '+value.toLocaleString('pt-BR')+' m.';
+   if(!error&&value!==null&&(unit==='cm'||!/^\d+(?:[,.]\d+)?$/.test(raw)))byId('measurement-feedback').textContent='Lido como '+readAs(value)+'.';
   }
   byId('value').onfocus=()=>setTimeout(()=>byId('value')?.scrollIntoView({block:'nearest'}),250);
   byId('value').oninput=feedback;
@@ -651,23 +681,23 @@ function render() {
    byId('entry').querySelector('button:not([type="button"])').textContent='Salvar cota';
    for(const id of ['skip','back','reviewNow'])byId(id).hidden=true;
   }
-  byId('value').value=m[key]?.metres.toString().replace('.',',') ?? '';
-  byId('back').onclick=()=>{step--;render();rememberGuide();focusGuide();};
+  byId('value').value=byId('value').dataset.prefill=m[key]?metresText(m[key].metres):'';
+  byId('back').onclick=()=>{step=prevStep(step,m);render();rememberGuide();focusGuide();};
   byId('reviewNow').onclick=()=>{step=steps.length;render();rememberGuide();focusGuide();};
-  byId('skip').onclick=()=>{m[key]=null;advance();};
+  byId('skip').onclick=()=>{if(optionalStep)delete m[key];else m[key]=null;advance();};
   byId('entry').onsubmit=event=>{
    event.preventDefault();
-   const review=reviewEntry(byId('value').value,key,m,toleranceOf(project));
+   const review=reviewEntry(byId('value').value,key,m,toleranceOf(project),unit);
    if(!canSave(review,false)){
     feedback();
     if(review.conflict)byId('save-anyway').focus();
-    else showError(review.problem||'Informe uma medida válida, como 3,25 ou 325 cm.');
+    else showError(review.problem||'Informe uma medida válida, como '+(unit==='cm'?'325 ou 3,25 m':'3,25 ou 325 cm')+'.');
     return;
    }
    saveValue(review.metres);
   };
   byId('save-anyway').onclick=()=>{
-   const review=reviewEntry(byId('value').value,key,m,toleranceOf(project));
+   const review=reviewEntry(byId('value').value,key,m,toleranceOf(project),unit);
    if(!canSave(review,true))return;
    saveValue(review.metres);
    setStatus('Cota salva para revisar: confira no Checklist.');
@@ -682,11 +712,12 @@ function render() {
    advance();
   }
  }
- const done=steps.filter(([key])=>m[key]).length;
+ const {saved:done,total}=cotaSummary(cotaRows(current(),toleranceOf(project),-1));
+ byId('progress').max=total;
  byId('progress').value=done;
- byId('progress-label').textContent=done+' de '+steps.length+' medidas salvas';
+ byId('progress-label').textContent=done+' de '+total+' medidas salvas';
  byId('drawing').innerHTML = croqui(current().measurements,steps[step]?.[0],null,false,current().openings);
- byId('elevation').innerHTML = elevation(current().measurements,steps[step]?.[0]);
+ byId('elevation').innerHTML = elevation(withDoorOffset(current().measurements),steps[step]?.[0]);
  fitSvgText(byId('drawing'),byId('elevation'));
  drawRoomModel();
  byId('svg').disabled = !geometry(m);
@@ -699,8 +730,12 @@ function render() {
 }
 /** Porta e forro já medidos (só dados salvos), para conferir ao medir as cotas de encaixe. */
 function doorParams(m){
- const rows=[['offset','Distância até a porta'],['door','Largura da porta'],['height','Altura do forro'],['doorHeight','Altura da abertura']];
- return '<div class="wk-params"><h3>Porta e forro já medidos</h3><dl class="ds-props">'+rows.map(([key,label])=>'<dt>'+label+'</dt><dd class="ds-num">'+(m[key]?formatMetres(m[key].metres):'—')+'</dd>').join('')+'</dl></div>';
+ const rows=[['offset','Distância até a porta'],['door','Largura da porta'],['height','Altura do forro'],['doorHeight','Altura da porta']];
+ const shown=key=>{
+  if(key==='offset'){const d=doorOffset(m);return d?formatMetres(d.metres)+(d.presumed?' (no meio, presumida)':''):'—';}
+  return m[key]?formatMetres(m[key].metres):'—';
+ };
+ return '<div class="wk-params"><h3>Porta e forro já medidos</h3><dl class="ds-props">'+rows.map(([key,label])=>'<dt>'+label+'</dt><dd class="ds-num">'+shown(key)+'</dd>').join('')+'</dl></div>';
 }
 const plan=createPrancheta(byId('wk-plan'),result=>{
  byId('wk-legend').innerHTML=legendHtml(result.legend)+(result.noteInside?'':'<span class="wk-key">'+result.note+'</span>');
@@ -721,7 +756,7 @@ function drawWorkspace(draft){
 }
 byId('replay-guide').onclick=()=>plan.replay();
 function advance(){
- step++;
+ step=nextStep(step,current().measurements);
  if(guidedActive())guidedCursor={room:selected,step};
  render();persist();focusGuide();
 }
@@ -736,7 +771,7 @@ byId('model').onclick=event=>{
 };
 function refreshModel(){
  const input=byId('wizard').querySelector('#value');
- const draft=input ? previewMeasurement(input.value.trim(),steps[step][0]) : null;
+ const draft=input ? previewMeasurement(input.value.trim(),steps[step][0],unit) : null;
  drawRoomModel(draft);
 }
 for(const id of ['angle-x','angle-y','angle']) byId(id).oninput=refreshModel;
@@ -877,8 +912,10 @@ function askImportMode(names){
 byId('file').onchange=async()=>{
  const file=byId('file').files[0];byId('file').value='';
  if (!file) return;
+ let importedText='';
  try {
-  const incoming=parseProject(await file.text());
+  importedText=await file.text();
+  const incoming=parseProject(importedText);
   const conflicts=classifyIncoming(project.rooms,incoming.rooms).filter(i=>i.kind==='conflict').map(i=>incoming.rooms[i.index].name);
   let mode='ignore';
   if(conflicts.length){
@@ -914,7 +951,7 @@ byId('file').onchange=async()=>{
   syncBackup();persist();
   const message=(parts.length?parts.join(', ')+'.':'Nada novo: esses ambientes já estavam no projeto.')+(keptLayout?' Os corredores já existentes foram mantidos.':'');
   if(parts.length)offerUndo(before,message);else setStatus(message);
- } catch {setStatus('Arquivo inválido ou versão incompatível.');}
+ } catch {setStatus('Arquivo inválido: '+explainInvalid(importedText));}
 };
 byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(current().measurements,null,null,true,current().openings),'image/svg+xml');
 function openArea(area) {
@@ -1353,10 +1390,10 @@ byId('distance-form').onsubmit=event=>{
  const item={
   from:Number(byId('distance-from').value),to:Number(byId('distance-to').value),
   start:byId('point-from').value.trim(),end:byId('point-to').value.trim(),
-  kind:byId('distance-kind').value,metres:previewMeasurement(byId('distance-value').value.trim(),'distance')
+  kind:byId('distance-kind').value,metres:previewMeasurement(byId('distance-value').value.trim(),'distance',unit)
  };
  if(!validDistance(item,project.rooms.length)){
-  setStatus('Escolha ambientes diferentes, identifique os dois pontos e informe uma distância válida em metros.');
+  setStatus('Escolha ambientes diferentes, identifique os dois pontos e informe uma distância válida, como '+(unit==='cm'?'1240 ou 12,4 m':'12,4 ou 1240 cm')+'.');
   return;
  }
  project.distances??=[];
@@ -1436,7 +1473,7 @@ function loadLayout(){
  byId('corridor-name').value=corridor?.name??'Corredor 1';
  for(const key of ['width','height']){
   const field=byId('corridor-'+key);
-  field.value=corridor?.[key]==null?'':corridor[key].toLocaleString('pt-BR');
+  field.value=corridor?.[key]==null?'':metresText(corridor[key]);
   field.removeAttribute('aria-invalid');
  }
  renderCorridorRooms();
@@ -1467,11 +1504,11 @@ function renderCorridorRooms(){
   side.append(new Option('Cima',-1),new Option('Baixo',1));
   side.value=String(entry.side);
   pick.className=side.className='ds-select';
-  Object.assign(at,{type:'text',inputMode:'decimal',autocomplete:'off',className:'ds-input ds-input--num',placeholder:'Ex. 3,50 ou -1,2',value:entry.at===null?'':String(entry.at).replace('.',',')});
+  Object.assign(at,{type:'text',inputMode:'decimal',autocomplete:'off',className:'ds-input ds-input--num',placeholder:unitExample(unit),value:entry.at===null?'':metresText(entry.at)});
   const sign=document.createElement('button');
   sign.type='button';sign.className='ds-btn fl-sign';sign.textContent='±';sign.title='Inverter o sinal (o teclado numérico do celular pode não ter o “−”)';sign.setAttribute('aria-label','Inverter o sinal da posição da porta');
   sign.onclick=()=>{const t=at.value.trim();if(t==='')return;at.value=/^[-\u2212]/.test(t)?t.replace(/^[-\u2212]\s*/,''):'-'+t.replace(/^\+\s*/,'');at.oninput();at.focus();};
-  const atBox=document.createElement('div');atBox.className='fl-at';atBox.append(field([['Porta (m)',false,true],['Posição da porta (m desde o início do corredor)',true]],at),sign);
+  const atBox=document.createElement('div');atBox.className='fl-at';atBox.append(field([['Porta ('+unit+')',false,true],['Posição da porta ('+unit+' desde o início do corredor)',true]],at),sign);
   remove.type='button';
   remove.className='ds-btn ds-btn--quiet ds-btn--err fl-remove';
   remove.append('Remover');{const sr=document.createElement('span');sr.className='ds-sr-only';sr.textContent=' do corredor';remove.append(sr);}
@@ -1481,7 +1518,7 @@ function renderCorridorRooms(){
    entry.room=index;corridorChanged();
   };
   side.onchange=()=>{entry.side=Number(side.value);corridorChanged();};
-  at.oninput=()=>{entry.at=coordinateInRange(at.value,-200,200);corridorChanged();};
+  at.oninput=()=>{entry.at=coordinateInRange(at.value,-200,200,unit);corridorChanged();};
   remove.onclick=()=>{if(flSelected===entry)flSelected=null;rooms.splice(n,1);renderCorridorRooms();corridorChanged();};
   const head=document.createElement('div');head.className='fl-room__head';
   head.append(field([['Ambiente',true]],pick),remove);
@@ -1519,7 +1556,7 @@ byId('corridor-name').oninput=()=>{
 for(const [key,min,max] of [['width',0,200],['height',.01,30]]){
  const field=byId('corridor-'+key);
  field.oninput=()=>{
-  const value=measureInRange(field.value,min,max);
+  const value=measureInRange(field.value,min,max,unit);
   if(value!==null||field.value.trim()==='')field.removeAttribute('aria-invalid');
   ensureCorridor()[key]=value;
   corridorChanged();
@@ -1527,7 +1564,7 @@ for(const [key,min,max] of [['width',0,200],['height',.01,30]]){
  // Ao sair do campo, mostra como a medida foi lida ("280cm" vira "2,8"); texto inválido fica como está e é marcado.
  field.onchange=()=>{
   const value=currentCorridor()?.[key];
-  if(value!=null)field.value=value.toLocaleString('pt-BR');
+  if(value!=null)field.value=metresText(value);
   else if(field.value.trim()!=='')field.setAttribute('aria-invalid','true');
  };
 }
@@ -1925,7 +1962,8 @@ function renderLink(scene){
  if(!linkPoint){output.textContent='Marque um ponto no piso para calcular o sinal.';return null;}
  const room=options[Number(select.value)];
  const read=(id,min,max)=>{
-  return parseDecimal(byId('link-'+id).value,min,max)??NaN;
+  const raw=byId('link-'+id).value;
+  return (id==='height'?measureInRange(raw,min,max,unit):parseDecimal(raw,min,max))??NaN;
  };
  const height=read('height',0,10),gain=read('gain',-30,30),wall=read('wall',0,80),door=read('door',0,80);
  if([height,gain,wall,door].some(n=>!Number.isFinite(n))){output.textContent='Confira os valores do receptor e das perdas.';return null;}
@@ -2108,6 +2146,34 @@ byId('capacity-form').onsubmit=event=>{
  byId('capacity-profile-note').textContent='';
  renderCapacity();persist();
 };
+/** Seletor "Unidade das medidas" (barra do projeto e janela de medição): sempre a mesma escolha, salva neste aparelho. */
+function syncUnitUi(){
+ for(const select of document.querySelectorAll('[data-unit-select]')){
+  if(!select.options.length)select.append(...UNITS.map(([value,label])=>new Option(label,value)));
+  select.value=unit;
+ }
+ for(const node of document.querySelectorAll('[data-unit-word]'))node.textContent=unit==='cm'?'centímetros':'metros';
+ for(const node of document.querySelectorAll('[data-unit-abbr]'))node.textContent=unit;
+ for(const input of document.querySelectorAll('[data-unit-example]'))input.placeholder=unitExample(unit);
+}
+function setUnit(next,source){
+ if(next===unit)return;
+ // O que a pessoa digitou fica como está; só o valor reposto de uma cota salva (prefill) é refeito na nova unidade.
+ const drafts=[...document.querySelectorAll('#value, #opening-form input')].map(input=>[input.id,input.value,input.value===input.dataset.prefill]);
+ unit=next;
+ if(!saveUnit(safeStorage(),unit))setStatus('Não foi possível guardar a unidade neste aparelho: ela vale só nesta sessão.');
+ syncUnitUi();
+ render();
+ if(source&&!source.isConnected)document.querySelector('#measurement-dialog[open] [data-unit-select], #wizard [data-unit-select]')?.focus();
+ for(const [id,value,isPrefill] of drafts){
+  const input=byId(id);
+  if(!input||isPrefill)continue;
+  input.value=value;
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+}
+document.addEventListener('change',event=>{if(event.target.matches?.('[data-unit-select]'))setUnit(event.target.value,event.target);});
+syncUnitUi();
 const renderField=setupChecklist({getProject:()=>project,stored,roomLabel,render,persist,download,
  editMeasure:(room,index)=>{selected=room;step=steps.length;openArea('rooms');editReviewedMeasure(index);}});
 render();

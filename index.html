@@ -23,7 +23,7 @@
 </nav>
 <div class="app-project">
 <button id="project-toggle" class="ds-btn ds-btn--quiet app-project__toggle" type="button" aria-expanded="false" aria-controls="project-actions">Projeto</button>
-<div id="project-actions" class="app-project__menu" role="group" aria-label="Projeto"><button id="open" class="ds-btn ds-btn--quiet" type="button">Importar projeto</button><button id="save" class="ds-btn ds-btn--quiet" type="button">Exportar JSON</button><button id="report" class="ds-btn ds-btn--quiet" type="button">Relatório</button><button id="new-project" class="ds-btn ds-btn--quiet" type="button">Novo projeto</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+<div id="project-actions" class="app-project__menu" role="group" aria-label="Projeto"><button id="open" class="ds-btn ds-btn--quiet" type="button">Importar projeto</button><button id="save" class="ds-btn ds-btn--quiet" type="button">Exportar JSON</button><button id="report" class="ds-btn ds-btn--quiet" type="button">Relatório</button><label class="app-unit"><span class="app-unit__label">Unidade<span class="app-unit__more"> das medidas</span></span><span class="ds-select-wrap"><select class="ds-select unit-select" data-unit-select></select></span></label><button id="new-project" class="ds-btn ds-btn--quiet" type="button">Novo projeto</button><input type="file" id="file" accept=".json,application/json" hidden></div>
 </div>
 </header>
 <div class="app-context">
@@ -82,15 +82,15 @@
 <div class="fl-btns"><button id="corridor-new" class="ds-btn" type="button">Novo corredor</button><button id="corridor-delete" class="ds-btn ds-btn--quiet ds-btn--err" type="button">Excluir corredor</button></div>
 <label class="ds-field"><span class="ds-label">Nome do corredor</span><input id="corridor-name" class="ds-input" maxlength="120" placeholder="Ex. Ala norte"></label>
 <div class="fl-pair">
-<label class="ds-field"><span class="ds-label">Largura<span class="ds-sr-only"> entre as paredes</span> (m)</span><input id="corridor-width" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,40" aria-describedby="corridor-width-help"></label>
-<label class="ds-field"><span class="ds-label">Altura<span class="ds-sr-only"> do piso ao teto</span> (m)</span><input id="corridor-height" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,70"></label>
+<label class="ds-field"><span class="ds-label">Largura<span class="ds-sr-only"> entre as paredes</span> (<span data-unit-abbr>m</span>)</span><input id="corridor-width" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,40" data-unit-example aria-describedby="corridor-width-help"></label>
+<label class="ds-field"><span class="ds-label">Altura<span class="ds-sr-only"> do piso ao teto</span> (<span data-unit-abbr>m</span>)</span><input id="corridor-height" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,70" data-unit-example></label>
 </div>
 <p id="corridor-width-help" class="ds-hint">Largura: de parede a parede, atravessando o corredor.</p>
 </div>
 </fieldset>
 <fieldset class="fl-group fl-rooms"><legend class="ds-panel__head">2. Ambientes no corredor</legend>
 <div class="ds-panel__sec">
-<p class="ds-hint">Lado de cada ambiente e posição da porta: distância, em metros, do início do corredor até o centro da porta.</p>
+<p class="ds-hint">Lado de cada ambiente e posição da porta: distância, em <span data-unit-word>metros</span>, do início do corredor até o centro da porta.</p>
 <div id="corridor-rooms"></div>
 <button id="corridor-add" class="ds-btn ds-btn--primary" type="button">Adicionar ambiente ao corredor</button>
 </div>
@@ -159,7 +159,7 @@
 <details class="ds-disclosure fl-disc"><summary>Teste de sinal Wi-Fi</summary><fieldset class="fl-group fl-link"><legend>Orçamento de enlace</legend>
 <label class="ds-field"><span class="ds-label">AP de teste</span><span class="ds-select-wrap"><select id="link-ap" class="ds-select"></select></span></label>
 <div class="ds-cluster"><button id="link-pick" class="ds-btn" type="button" aria-pressed="false">Marcar ponto no piso</button><button id="link-clear" class="ds-btn" type="button">Limpar ponto</button></div>
-<label class="ds-field"><span class="ds-label">Altura do receptor em metros</span><input id="link-height" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" value="1.2"></label>
+<label class="ds-field"><span class="ds-label">Altura do receptor em <span data-unit-word>metros</span></span><input id="link-height" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" value="1,2 m" data-unit-example></label>
 <label class="ds-field"><span class="ds-label">Ganho da antena do receptor em dBi</span><input id="link-gain" class="ds-input ds-input--num" type="text" inputmode="text" autocomplete="off" value="0"></label>
 <label class="ds-field"><span class="ds-label">Perda por parede em dB na frequência do AP</span><input id="link-wall" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" value="8"></label>
 <label class="ds-field"><span class="ds-label">Perda por porta em dB na frequência do AP</span><input id="link-door" class="ds-input ds-input--num" type="text" inputmode="decimal" autocomplete="off" value="2"></label>
@@ -268,12 +268,12 @@
 <label class="ds-field"><span class="ds-label">A qual ambiente chegou?</span><span class="ds-select-wrap"><select id="distance-to" class="ds-select" required></select></span></label>
 <label class="ds-field"><span class="ds-label">Até onde mediu?</span><input id="point-to" class="ds-input" required maxlength="120" placeholder="Ex. canto A da sala"></label>
 <label class="ds-field"><span class="ds-label">Tipo de medida</span><span class="ds-select-wrap"><select id="distance-kind" class="ds-select"><option value="reta">Direto entre os dois pontos</option><option value="percurso">Seguindo o caminho</option></select></span></label>
-<label class="ds-field"><span class="ds-label">Distância em metros</span><input id="distance-value" class="ds-input ds-input--num" inputmode="text" required placeholder="Ex. 12,40 ou 1240 cm"></label>
+<label class="ds-field"><span class="ds-label">Distância em <span data-unit-word>metros</span></span><input id="distance-value" class="ds-input ds-input--num" inputmode="text" required placeholder="Ex. 12,40 ou 1240 cm" data-unit-example></label>
 </div>
 <div class="ds-cluster"><button id="distance-save" class="ds-btn ds-btn--primary">Salvar ligação</button><button id="distance-cancel" class="ds-btn" type="button">Cancelar</button></div>
 </form>
 </section>
-<div id="room-views" class="med-views"><div id="wizard-home" class="med-zone"><div id="wizard" class="med-wizard"></div></div><div class="med-zone med-sheet"><div class="med-head"><h2>Croqui do ambiente</h2><div class="med-progress"><label id="progress-label" class="ds-label" for="progress"></label><progress id="progress" class="ds-progress" max="9"></progress></div></div><div id="drawing" class="med-drawing"></div><details class="ds-disclosure"><summary>Vista frontal</summary><div id="elevation" class="med-drawing"></div></details><details class="ds-disclosure"><summary>Vista 3D do ambiente</summary><div class="med-3d"><div id="model" class="ds-viewport"></div>
+<div id="room-views" class="med-views"><div id="wizard-home" class="med-zone"><div id="wizard" class="med-wizard"></div></div><div class="med-zone med-sheet"><div class="med-head"><h2>Croqui do ambiente</h2><div class="med-progress"><label id="progress-label" class="ds-label" for="progress"></label><progress id="progress" class="ds-progress" max="7"></progress></div></div><div id="drawing" class="med-drawing"></div><details class="ds-disclosure"><summary>Vista frontal</summary><div id="elevation" class="med-drawing"></div></details><details class="ds-disclosure"><summary>Vista 3D do ambiente</summary><div class="med-3d"><div id="model" class="ds-viewport"></div>
 <p class="med-3d__help ds-hint">Arraste para girar. Shift + arraste ou botão do meio para deslocar. Role para aproximar. Teclado: setas orbitam, + e − aproximam, 0 enquadra.</p>
 <div class="med-3d__views" role="group" aria-label="Vistas do ambiente">
 <button type="button" class="ds-btn ds-btn--quiet" data-m3-preset="iso" aria-pressed="false">Isométrica</button>
@@ -293,6 +293,8 @@
 <symbol id="wk-i-ok" viewBox="0 0 16 16"><path d="M3 8.5l3.2 3.2L13 4.8" fill="none" stroke="currentColor" stroke-width="2"/></symbol>
 <symbol id="wk-i-cur" viewBox="0 0 16 16"><path d="M4 2.5l9 5.5-9 5.5z" fill="currentColor"/></symbol>
 <symbol id="wk-i-pen" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5"/></symbol>
+<symbol id="wk-i-opt" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2"/></symbol>
+<symbol id="wk-i-calc" viewBox="0 0 16 16"><path d="M3 6h10M3 10h10" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
 <symbol id="wk-i-rev" viewBox="0 0 16 16"><path d="M8 2l7 12H1z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 6.5v4M8 11.5v1.5" stroke="currentColor" stroke-width="1.6"/></symbol>
 </svg>
 <header class="wk-top app-top app-wrap">
@@ -342,7 +344,7 @@
 <label class="ds-field"><span class="ds-label">Ponto de partida</span><input id="passage-start" class="ds-input" required maxlength="120" placeholder="Ex. Centro da porta do posto"></label>
 <label class="ds-field"><span class="ds-label">Ponto de chegada</span><input id="passage-end" class="ds-input" required maxlength="120" placeholder="Ex. Borda esquerda da porta do quarto"></label>
 <label class="ds-field"><span class="ds-label">Tipo de medida</span><span class="ds-select-wrap"><select id="passage-kind" class="ds-select"><option value="reta">Linha reta</option><option value="percurso">Percurso medido</option></select></span></label>
-<label class="ds-field"><span class="ds-label">Distância em metros</span><input id="passage-metres" class="ds-input ds-input--num" inputmode="text" required placeholder="Ex. 2,40 ou 240 cm" aria-describedby="passage-error"></label>
+<div class="wk-entry"><label class="ds-field"><span class="ds-label">Distância em <span data-unit-word>metros</span></span><input id="passage-metres" class="ds-input ds-input--num" inputmode="text" required placeholder="Ex. 2,40 ou 240 cm" data-unit-example aria-describedby="passage-error"></label><label class="app-unit wk-unit"><span class="app-unit__label">Unidade<span class="app-unit__more"> das medidas</span></span><span class="ds-select-wrap"><select class="ds-select unit-select" data-unit-select></select></span></label></div>
 <p id="passage-error" class="ds-msg" role="status"></p>
 <div class="wk-passage__actions"><button class="ds-btn ds-btn--primary">Salvar passagem e medir ambiente</button><button id="passage-back" class="ds-btn" type="button">Voltar à revisão</button></div>
 </form>
