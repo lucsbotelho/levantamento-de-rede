@@ -21,7 +21,7 @@ import {roomSummary, summaryText, nextRoomToMeasure} from "./room-done.js";
 import {setupChecklist} from "./checklist.js";
 import {stepStatus} from "./steps.js";
 import {createUndo} from "./undo.js";
-import {GENERIC_MODELS, MODELS_KEY, parseModels, upsertModel, removeModel, modelOf} from "./ap-models.js";
+import {GENERIC_MODELS, CATALOG_MODELS, DEFAULT_MODEL, MODELS_KEY, parseModels, upsertModel, removeModel, modelOf} from "./ap-models.js";
 import {completedNames, backupName} from "./backup.js";
 import {buildReport, reportName} from "./report.js";
 import {setupPwa} from "./pwa.js";
@@ -1063,14 +1063,14 @@ function renderModels(selected=''){
   list.forEach((m,i)=>optgroup.append(new Option(m.name+' · EIRP '+decimal(m.eirp)+' dBm',prefix+i)));
   return optgroup;
  };
- select.replaceChildren(new Option('Escolher o modelo…',''),group('Referências genéricas',GENERIC_MODELS,'g'),
+ select.replaceChildren(new Option('Escolher o modelo…',''),group('Referências genéricas',GENERIC_MODELS,'g'),group('Catálogo de fabricantes',CATALOG_MODELS,'c'),
   ...(apModels.length?[group('Meus modelos',apModels,'u')]:[]),new Option('Outro (preencher à mão)','other'));
  select.value=selected;
  byId('ap-model-remove').disabled=!select.value.startsWith('u');
 }
 const chosenModel=()=>{
  const value=byId('ap-model').value;
- return value[0]==='g'?GENERIC_MODELS[Number(value.slice(1))]:value[0]==='u'?apModels[Number(value.slice(1))]:null;
+ return value[0]==='g'?GENERIC_MODELS[Number(value.slice(1))]:value[0]==='c'?CATALOG_MODELS[Number(value.slice(1))]:value[0]==='u'?apModels[Number(value.slice(1))]:null;
 };
 byId('ap-model').onchange=()=>{
  const model=chosenModel();
@@ -1103,12 +1103,12 @@ function loadAP() {
  const ap=current().ap;
  apPosition=ap ? [ap.x,ap.y] : null;
  byId('ap-name').value=String(ap?.name??''); // identificação: texto livre, nunca reformatada
- for(const [id,key,fallback] of [['frequency','frequency',5.18],['eirp','eirp',''],['target','target',-67],['loss','loss',0]]) {
+ for(const [id,key,fallback] of [['frequency','frequency',DEFAULT_MODEL.frequency],['eirp','eirp',DEFAULT_MODEL.eirp],['target','target',-67],['loss','loss',0]]) {
   byId('ap-'+id).value=String(ap?.[key]??fallback).replace('.',',');
  }
  const known=modelOf(apModels,ap);
- const generic=known?GENERIC_MODELS.indexOf(known):-1;
- renderModels(known?(generic>=0?'g'+generic:'u'+apModels.indexOf(known)):ap?'other':'');
+ const generic=known?GENERIC_MODELS.indexOf(known):-1,catalog=known?CATALOG_MODELS.indexOf(known):-1;
+ renderModels(known?(generic>=0?'g'+generic:catalog>=0?'c'+catalog:'u'+apModels.indexOf(known)):ap?'other':'c'+CATALOG_MODELS.indexOf(DEFAULT_MODEL));
  byId('ap-tech').open=!known;
  renderAP();
 }
