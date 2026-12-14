@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { GENERIC_MODELS, validModel, parseModels, upsertModel, removeModel, modelOf } from '../src/ap-models.js';
+import { GENERIC_MODELS, CATALOG_MODELS, validModel, parseModels, upsertModel, removeModel, modelOf } from '../src/ap-models.js';
 import { validAP } from '../src/project.ts';
 
 const own = {name: 'AP-sala 5 GHz', eirp: 24, frequency: 5.2};
@@ -54,4 +54,14 @@ test('modelOf pré-seleciona pelos dados do equipamento e prefere o mesmo nome',
  assert.equal(modelOf([own, twin], {name: 'gêmeo', eirp: 24, frequency: 5.2}).name, 'Gêmeo');
  assert.equal(modelOf([own], {name: own.name, eirp: 25, frequency: 5.2}), null);
  assert.equal(modelOf([own], null), null);
+});
+
+test('o catálogo (EAP615-Wall) é válido, tem fonte e vira um AP válido', () => {
+ assert.ok(CATALOG_MODELS.some(m => m.name.includes('EAP615-Wall')));
+ for (const m of CATALOG_MODELS) {
+  assert.ok(validModel(m) && m.source, m.name);
+  assert.ok(validAP({name: m.name, eirp: m.eirp, frequency: m.frequency, target: -67, loss: 0, x: 0.5, y: 0.5}), m.name);
+  assert.deepEqual(upsertModel([], m), []);
+ }
+ assert.equal(modelOf([], {name: 'AP-01', eirp: 24, frequency: 5.18}).name, CATALOG_MODELS[1].name);
 });

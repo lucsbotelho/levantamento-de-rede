@@ -10,6 +10,19 @@ export const GENERIC_MODELS = [
  {name: 'Referência genérica · 5 GHz', eirp: 23, frequency: 5.18},
 ];
 
+/**
+ * Catálogo de fabricante: cada valor vem da ficha técnica citada em `source`.
+ * EIRP = potência máxima de transmissão em EIRP (região CE, a única que a ficha rotula como EIRP);
+ * frequência = canal de referência da banda. Ajuste a EIRP no AP conforme a região e o Transmit Power Control.
+ */
+export const CATALOG_MODELS = [
+ {name: 'TP-Link EAP615-Wall · 2,4 GHz', eirp: 24, frequency: 2.437, source: 'Ficha técnica EAP615-Wall: CE 7–24 dBm EIRP (2,4 GHz); antenas 2× 3 dBi; até 574 Mbps'},
+ {name: 'TP-Link EAP615-Wall · 5 GHz', eirp: 24, frequency: 5.18, source: 'Ficha técnica EAP615-Wall: CE 7–24 dBm EIRP (5 GHz, U-NII-1); antenas 2× 4 dBi; até 1201 Mbps'},
+];
+
+/** Tudo o que vem embutido (não editável nem removível pelo usuário). */
+export const BUILTIN_MODELS = [...GENERIC_MODELS, ...CATALOG_MODELS];
+
 /** Mesmos limites de validAP (project.ts) para EIRP e frequência. */
 export function validModel(model) {
  const between = (v, min, max) => Number.isFinite(v) && v >= min && v <= max;
@@ -32,10 +45,10 @@ export function parseModels(raw) {
  return out;
 }
 
-/** Acrescenta ou atualiza (mesmo nome) sem alterar a lista recebida. Nome de referência genérica é recusado. */
+/** Acrescenta ou atualiza (mesmo nome) sem alterar a lista recebida. Nome embutido (genérico ou de catálogo) é recusado. */
 export function upsertModel(list, model) {
  if (!validModel(model)) return list;
- if (GENERIC_MODELS.some(g => same(g, model))) return list;
+ if (BUILTIN_MODELS.some(g => same(g, model))) return list;
  const clean = {name: model.name.trim(), eirp: model.eirp, frequency: model.frequency};
  return list.some(m => same(m, clean)) ? list.map(m => same(m, clean) ? clean : m) : [...list, clean];
 }
@@ -45,6 +58,6 @@ export const removeModel = (list, name) => list.filter(m => !same(m, {name}));
 /** Modelo (genérico ou próprio) com a mesma EIRP e frequência do AP, para pré-selecionar; havendo mais de um, o de mesmo nome. */
 export function modelOf(list, ap) {
  if (!ap) return null;
- const equal = [...GENERIC_MODELS, ...list].filter(m => m.eirp === ap.eirp && m.frequency === ap.frequency);
+ const equal = [...BUILTIN_MODELS, ...list].filter(m => m.eirp === ap.eirp && m.frequency === ap.frequency);
  return equal.find(m => same(m, {name: String(ap.name ?? '')})) ?? equal[0] ?? null;
 }
