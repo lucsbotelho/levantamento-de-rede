@@ -22,9 +22,9 @@ test.describe('importação e checklist', () => {
     await expect(page.locator('#status')).toContainText('3 ambiente(s) acrescentado(s), 1 corredor(es) importado(s).');
 
     // O projeto novo já traz um "Ambiente 1" vazio; os 3 do demo estão completos.
-    await expect(page.getByRole('region', {name: 'Início'})).toContainText('27 de 36 cotas registradas · 3 de 4 ambientes completos');
+    await expect(page.getByRole('region', {name: 'Início'})).toContainText('27 de 34 cotas registradas · 3 de 4 ambientes completos');
     await page.getByText('Checklist de campo', {exact: false}).first().click();
-    await expect(page.getByText('9 cotas pendentes · 0 para revisar.')).toBeVisible();
+    await expect(page.getByText('7 cotas pendentes · 0 para revisar.')).toBeVisible();
     await page.getByText('Ambientes completos (3)').click();
     for (const room of demo.rooms) await expect(page.getByText(room.name).first()).toBeAttached();
 
@@ -34,7 +34,7 @@ test.describe('importação e checklist', () => {
     const m = demo.rooms[0].measurements;
     await expect(page.getByRole('button', {name: 'Parede A → B — ' + m.ab.metres.toLocaleString('pt-BR') + ' m'})).toBeVisible();
     await expect(page.getByRole('button', {name: 'Diagonal A → C — ' + m.ac.metres.toLocaleString('pt-BR') + ' m'})).toBeVisible();
-    await expect(page.getByRole('button', {name: 'Altura da abertura — ' + m.doorHeight.metres.toLocaleString('pt-BR') + ' m'})).toBeVisible();
+    await expect(page.getByRole('button', {name: 'Altura da porta — ' + m.doorHeight.metres.toLocaleString('pt-BR') + ' m'})).toBeVisible();
 
     // Reimportar o mesmo arquivo não duplica nada.
     await importDemo(page, 'Rede-Demo-Corredor.json');
@@ -112,11 +112,11 @@ test.describe('navegação', () => {
     await dialog.getByRole('button', {name: 'Salvar e avançar'}).click();
     await medida.fill('3');
     await dialog.getByRole('button', {name: 'Salvar e avançar'}).click();
-    await expect(dialog.getByText('Etapa 3 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 3 de 7')).toBeVisible();
     await expect(dialog.getByRole('heading', {name: 'Parede C → D'})).toBeVisible();
 
     await dialog.getByRole('button', {name: 'Voltar'}).click();
-    await expect(dialog.getByText('Etapa 2 de 9')).toBeVisible();
+    await expect(dialog.getByText('Etapa 2 de 7')).toBeVisible();
     await expect(dialog.getByRole('heading', {name: 'Parede B → C'})).toBeVisible();
 
     await dialog.getByRole('button', {name: 'Revisar'}).click();
@@ -178,16 +178,16 @@ test('continuidade entre ambientes na medição guiada', async ({page}) => {
   await dialog.getByRole('button', {name: 'Salvar passagem e medir ambiente'}).click();
 
   await expect(dialog.getByText('Quarto 02').first()).toBeVisible();
-  await expect(dialog.getByText('Etapa 1 de 9')).toBeVisible();
+  await expect(dialog.getByText('Etapa 1 de 7')).toBeVisible();
   await dialog.getByLabel('Medida em metros').fill('6');
   await dialog.getByRole('button', {name: 'Salvar e avançar'}).click();
-  await expect(dialog.getByText('Etapa 2 de 9')).toBeVisible();
+  await expect(dialog.getByText('Etapa 2 de 7')).toBeVisible();
 
   // A medição em andamento sobrevive a recarregar a página.
   await page.reload();
   await expect(page.getByRole('button', {name: 'Retomar medição guiada'})).toBeVisible();
   await page.getByRole('button', {name: 'Retomar medição guiada'}).click();
-  await expect(dialog.getByText('Etapa 2 de 9')).toBeVisible();
+  await expect(dialog.getByText('Etapa 2 de 7')).toBeVisible();
   await dialog.getByRole('button', {name: 'Pausar'}).click();
 
   const project = await exportar(page);
@@ -258,8 +258,9 @@ test('avisos de pendência levam ao campo faltante e se atualizam ao corrigir (R
 
   // Cotas: cada ação abre a cota exata, e o aviso passa para a próxima ao salvar.
   const dialog = page.getByRole('dialog');
-  const nomes = ['Parede A → B', 'Parede B → C', 'Parede C → D', 'Parede D → A', 'Diagonal A → C', 'Posição da porta', 'Largura da porta', 'Altura do forro', 'Altura da abertura'];
-  const valores = ['4', '3', '4', '3', '5', '0,5', '0,9', '2,7', '2,1'];
+  // A diagonal é calculada (paredes opostas iguais) e a distância até a porta é opcional: nenhuma das duas é "falta medir".
+  const nomes = ['Parede A → B', 'Parede B → C', 'Parede C → D', 'Parede D → A', 'Largura da porta', 'Altura do forro', 'Altura da porta'];
+  const valores = ['4', '3', '4', '3', '0,9', '2,7', '2,1'];
   for (const [i, nome] of nomes.entries()) {
     await expect(aviso).toContainText('Falta medir: ' + nome + '.');
     await aviso.getByRole('button', {name: 'Medir: ' + nome}).click();

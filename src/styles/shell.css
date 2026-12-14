@@ -1,7 +1,7 @@
 /* Casca do app (etapa 03): barra superior única, navegação das áreas, faixa de contexto (Início e ambiente ativo),
    mensagens de status e largura do conteúdo. Só usa tokens e componentes do Design System.
    Fica fora de layout.css de propósito: aquele arquivo é a casca genérica de três zonas (.ds-shell) e tem testes de
-   breakpoint próprios; aqui os breakpoints são os da aplicação (900 px celular/desktop; 1280 e 1360 px por largura medida). */
+   breakpoint próprios; aqui os breakpoints são os da aplicação (900 px celular/desktop; 1280 e 1680 px por largura medida). */
 @layer tokens, base, components, layout;
 
 @layer layout {
@@ -36,7 +36,7 @@
   .app-nav .ds-tab[data-state="review"] .step-word { color: var(--warn); font-weight: var(--fw-medium); }
   /* O detalhe ("3 de 4 ambientes") só cabe na barra em telas largas; nas demais continua no nome acessível. */
   .app-nav .step-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  @media (min-width: 1360px) { .app-nav .step-detail { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
+  @media (min-width: 1680px) { .app-nav .step-detail { position: static; width: auto; height: auto; overflow: visible; clip-path: none; } }
 
   @media (max-width: 899px) {
     .app-top { --top-h: calc(var(--control-h) + var(--sp-2)); align-items: center; gap: var(--sp-2); }
@@ -86,6 +86,15 @@
     .app-project__toggle { display: none; }
     .app-project__menu, .app-project__menu.is-open { position: static; display: flex; gap: var(--sp-1); width: auto; padding: 0; background: none; border: 0; }
     .app-project__menu .ds-btn { width: auto; }
+  }
+
+  /* Unidade das medidas (Metros ou Centímetros): no menu do projeto e na janela de medição; mesma escolha nos dois. */
+  .app-unit { flex: none; display: flex; align-items: center; gap: var(--sp-2); margin: 0; font-weight: inherit; }
+  .app-unit__label { font-size: var(--fs-sm); color: var(--ink-2); white-space: nowrap; }
+  .app-unit .ds-select-wrap { flex: 1 1 auto; min-width: 9rem; }
+  @media (min-width: 1280px) {
+    .app-unit .ds-select-wrap { flex: none; min-width: 0; }
+    .app-unit__more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   }
 
   /* Faixa de contexto: Início e ambiente ativo, logo abaixo da barra, iguais em todas as áreas. */

@@ -108,3 +108,8 @@ test('textos de ajuda acompanham a unidade', () => {
  assert.equal(unitLabel('cm'), 'Medida em centímetros');
  assert.equal(readAs(4.14), '4,14 m (414 cm)');
 });
+
+test('armazenamento indisponível (null): carregar dá metros e salvar avisa em vez de quebrar', () => {
+ assert.equal(loadUnit(null), 'm');
+ assert.equal(saveUnit(null, 'cm'), false);
+});

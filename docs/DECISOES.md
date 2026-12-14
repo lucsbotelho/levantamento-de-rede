@@ -276,6 +276,17 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Como:** `sizeWarning`, `PLAUSIBLE_MAX` e `explainInvalid` em `src/project.ts`; 5 testes novos. Arquivos já gravados não são alterados: o aviso só atua na digitação.
 - **Fora:** campos do corredor e da posição de ambiente (largura, posição) ainda aceitam valores grandes dentro dos limites de importação; reavaliar se aparecer outro caso.
 
+## 30. Diagonal calculada, posição da porta opcional e unidade das medidas
+
+- **Origem:** o técnico mede em centímetros, não entendia "a diferença até a porta" e a diagonal é redundante num quarto retangular. Pedido do dono do projeto, valendo para o projeto todo.
+- **Diagonal A→C:** calculada (Pitágoras) quando as paredes opostas diferem até 5 cm (`diagonalOf`, `RECTANGLE_TOLERANCE`); a medida digitada, se existir, vale mais. Com paredes opostas diferentes a diagonal **volta a ser exigida** (`diagonalNeeded`), porque sem ela a forma não fica definida. O passo é pulado sozinho; a prancheta e o croqui mostram "(calc.)". O arquivo exportado não traz `ac` quando ele foi calculado.
+- **Distância do canto A até a porta (`offset`):** opcional. Sem ela a porta fica no **meio** da parede A–B e isso é dito ("no meio, presumida") (`doorOffset`). "Altura da abertura" passou a **"Altura da porta"**, continua obrigatória. Se a porta não está no meio, a pessoa deve informar a distância: a presunção não substitui a medida.
+- **Contagens:** "n de N cotas" considera só as cotas obrigatórias e as já medidas (`counted`); estados novos **Calculada** e **Opcional**, sempre em texto. Um quarto completo e retangular é "7 de 7".
+- **Unidade:** seletor Metros/Centímetros na barra do projeto e dentro da medição guiada, para todos os campos de comprimento (cotas, aberturas, distâncias, corredor, posição, altura do receptor). **Número sem unidade vale a unidade escolhida**; quem escreve "cm" ou "m" vale o que escreveu. Isso **substitui a regra "sem unidade é metro" do item 7b**, mantendo o princípio de não adivinhar: agora a pessoa escolhe. Padrão: Metros. A escolha fica neste aparelho (`localStorage`, lido com acesso protegido: armazenamento bloqueado não derruba o app) e **não entra no arquivo**, que segue em metros. O aviso de valor grande (item 29) continua e cita a unidade escolhida. A exibição continua em metros; só a digitação muda.
+- **Bug relatado, não reproduzido:** "porta no canto pula para o meio". Medidos porta no canto A e no canto B no croqui, prancheta, vista frontal, 3D e Pavimento (2D e 3D, com arrastar e posição digitada): a porta fica onde foi medida. Hipótese de causa corrigida: "Deixar pendente" num passo já medido apagava a medida. Se voltar a acontecer, anotar a tela e os passos exatos.
+- **Validação:** 264 testes unitários (21 novos em `tests/units.test.js`, `project.test.js`, `home.test.js`, `missing.test.js`); e2e completa 267 passam, as mesmas 10 falhas que já existiam neste ambiente, nenhuma nova; `e2e/unidade-diagonal-porta.spec.js` (centímetros, diagonal calculada, pular a porta, ambiente irregular).
+- **Fora:** mensagens de abertura extra ainda dizem "em metros" mesmo em centímetros (`openings.js`).
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

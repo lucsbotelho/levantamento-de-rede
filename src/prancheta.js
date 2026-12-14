@@ -67,7 +67,10 @@ export function fitPlan(points, width, height, margin, maxScale = 140) {
 export function cotaRows(room, tolerance, current) {
  return fieldRows(room, tolerance).map(row => {
   const state = row.index === current ? 'cur' : row.status === 'Calculada' ? 'calc' : row.status === 'Opcional' ? 'opt' : row.value ? (row.issue ? 'rev' : 'ok') : 'pen';
-  return {index: row.index, key: steps[row.index][0], label: row.label, state, text: STATE_TEXT[state], counted: row.counted,
+  const key = steps[row.index][0];
+  // A diagonal só deixa de ser opcional quando precisa ser medida (paredes opostas diferentes).
+  const label = key === 'ac' && row.counted ? row.label.replace(' (opcional)', '') : row.label;
+  return {index: row.index, key, label, state, text: STATE_TEXT[state], counted: row.counted,
    value: row.value ? formatMetres(row.value.metres) : '—'};
  });
 }
@@ -125,13 +128,16 @@ export function cotasHtml(rows) {
  return GROUPS.map(([title, from, to]) => '<div class="wk-grp">' + title + '</div><ol class="wk-steps" start="' + (from + 1) + '">' +
   rows.slice(from, to).map(r => '<li class="' + r.state + '"' + (r.state === 'cur' ? ' aria-current="step"' : '') + '><span class="wk-n wk-num">' + (r.index + 1) +
    '</span><svg class="wk-i" aria-hidden="true"><use href="#wk-i-' + r.state + '"/></svg><span class="wk-t">' + esc(r.label) +
-   '<span class="wk-s">' + r.text + '</span></span><span class="wk-v wk-num">' + r.value + '</span></li>').join('') + '</ol>').join('');
+   '<span class="wk-s">' + r.text + (r.state === 'opt' && r.key === 'offset' ? ' · porta no meio da parede' : '') + '</span></span><span class="wk-v wk-num">' + r.value + '</span></li>').join('') + '</ol>').join('');
 }
 
 /** Faixa de progresso: texto e nove segmentos (os segmentos só aparecem no celular). */
 export function progressHtml(rows, step) {
- const {saved, review} = cotaSummary(rows);
- const label = step >= rows.length ? 'Revisão' : 'Etapa <span class="wk-num">' + (step + 1) + '</span> de <span class="wk-num">' + rows.length + '</span>';
+ const {saved, review, total} = cotaSummary(rows);
+ // N conta só as cotas que entram na contagem; a etapa opcional (ou calculada) não ganha número.
+ const n = rows.slice(0, step + 1).filter(r => r.counted !== false).length || 1;
+ const label = step >= rows.length ? 'Revisão' : rows[step].counted === false ? 'Medida opcional' :
+  'Etapa <span class="wk-num">' + n + '</span> de <span class="wk-num">' + total + '</span>';
  return '<span class="wk-lab">' + label + '</span>' + '<span class="wk-sum"><span class="wk-num">' + saved + '</span> salvas' +
   (review ? ' · <span class="wk-num">' + review + '</span> para revisar' : '') + '</span>' +
   '<span class="wk-seg" aria-hidden="true">' + rows.map(r => '<i class="' + r.state + '"></i>').join('') + '</span>';

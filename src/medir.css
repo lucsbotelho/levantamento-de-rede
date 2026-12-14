@@ -26,7 +26,7 @@ html.wk-open { overflow: hidden; }
 .wk-areas-bottom { display: none; }
 @media (min-width: 900px) and (max-width: 1099px) { .wk-top .app-brand { display: none; } .wk-amb { padding-left: 0; border-left: 0; } }
 /* O detalhe das áreas ("3 de 4 ambientes") só cabe na barra da janela em telas muito largas: o nome do ambiente tem prioridade. */
-@media (min-width: 1360px) and (max-width: 1599px) { .wk .app-nav .step-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+@media (min-width: 1360px) and (max-width: 1679px) { .wk .app-nav .step-detail { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 
 /* Três zonas */
 .wk-work { position: relative; display: grid; grid-template-columns: minmax(200px, var(--shell-left)) minmax(0, 1fr) minmax(280px, var(--shell-right)); min-height: 0; }
@@ -55,6 +55,17 @@ html.wk-open { overflow: hidden; }
 .wk-steps .cur .wk-s { font-weight: var(--fw-strong); }
 .wk-steps .pen .wk-i { color: var(--draw-guide); }
 .wk-steps .pen .wk-v { color: var(--ink-3); }
+.wk-steps :is(.opt, .calc) .wk-i, .wk-steps :is(.opt, .calc) .wk-v { color: var(--ink-3); }
+/* Revisão: Calculada e Opcional trazem o estado em texto, longo para a coluna do valor; o texto desce para a linha de baixo. */
+.wk .ds-list__item--long { grid-template-columns: auto minmax(0, 1fr); row-gap: 0; }
+.wk .ds-list__item--long .ds-list__val { grid-column: 2; font-family: var(--ui); font-size: var(--fs-sm); color: var(--ink-2); white-space: normal; }
+.wk-steps .calc .wk-s { color: var(--ink-2); font-weight: var(--fw-medium); }
+.wk-steps .calc .wk-v { color: var(--ink-2); }
+/* Seletor de unidade ao lado do campo da medida: o rótulo fica só para leitor de tela (o campo já diz "Medida em metros"). */
+.wk-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: end; }
+.wk-entry .ds-field { margin: 0; }
+.wk-unit .app-unit__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wk-unit .ds-select-wrap { flex: none; width: 9rem; min-width: 0; }
 
 /* Prancheta */
 .wk-sheet, .wk-plan { min-width: 0; }
@@ -103,6 +114,7 @@ html.wk-open { overflow: hidden; }
   .wk .wk-opening-form { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .wk .wk-opening-form > label:nth-of-type(n+2) { grid-column: auto; }
 }
+.wk .wk-opening-form > label.wk-unit:nth-of-type(n) { grid-column: 1 / -1; justify-self: start; }
 @container (max-width: 480px) {
   .wk .wk-openings .ds-list__item { grid-template-columns: auto minmax(0, 1fr); }
   .wk .wk-openings .ds-list__val { grid-column: 2; text-align: left; }
@@ -137,15 +149,17 @@ html.wk-open { overflow: hidden; }
   .wk #wizard .step-indicator { align-items: center; height: var(--control-h-touch); padding-block: 0; border-bottom: 0; font-weight: var(--fw-strong); color: var(--ink); }
   .wk #wizard .step-indicator .wk-sum { font-weight: var(--fw-regular); color: var(--ink-2); }
   .wk #wizard .step-indicator.edit-indicator { align-items: center; }
-  .wk #wizard .wk-seg { display: grid; grid-template-columns: repeat(9, 1fr); gap: 2px; height: 4px; position: absolute; left: 0; right: 0; bottom: 0; }
+  .wk #wizard .wk-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; height: 4px; position: absolute; left: 0; right: 0; bottom: 0; }
   .wk #wizard .wk-seg i { background: var(--bg-press); }
   .wk #wizard .wk-seg .ok { background: var(--ok); }
   .wk #wizard .wk-seg .rev { background: var(--warn-mark); }
   .wk #wizard .wk-seg .cur { background: var(--accent); }
+  .wk #wizard .wk-seg .calc { background: var(--ink-3); }
   .wk .wk-body { padding: var(--sp-2) var(--sp-4) var(--sp-3); }
   .wk #wizard h2 { margin-bottom: var(--sp-1); font-size: var(--fs-lg); }
   .wk #wizard .wk-ins { margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
-  .wk .wk-hint, .wk .wk-params { display: none; }
+  /* No celular, a frase "sem esta medida, a porta fica no meio" já está no enunciado da etapa: não repete sob o campo. */
+  .wk .wk-hint, .wk .wk-params, .wk .wk-optional { display: none; }
   .wk .tape-guide { display: none; }
   .wk .wk-passage { padding: var(--sp-3) var(--sp-4); }
   .wk #guided-storage-error, .wk #wk-status { margin-inline: var(--sp-4); }

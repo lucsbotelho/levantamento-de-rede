@@ -46,7 +46,7 @@ export async function importDemo(page, name) {
 }
 
 /** Mede um ambiente de 4 x 3 m na janela de medição guiada, até a revisão. */
-export const MEDIDAS = ['4', '3', '4', '3', '5', '0,5', '0,9', '2,7', '2,1'];
+export const MEDIDAS = ['4', '3', '4', '3', '0,5', '0,9', '2,7', '2,1'];
 export async function medirTudo(page, valores = MEDIDAS) {
   for (const valor of valores) {
     await page.getByLabel('Medida em metros').fill(valor);
