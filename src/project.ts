@@ -100,7 +100,35 @@ export function reviewEntry(raw: string, key: MeasurementKey, m: Measurements, t
  const text = raw.trim();
  const metres = previewMeasurement(text, key);
  if (metres === null) return {metres, problem: text ? 'Informe uma medida válida, como 3,25 ou 325 cm.' : '', conflict: ''};
- return {metres, problem: '', conflict: measurementError({...m, [key]: {metres}}, key, tolerance)};
+ return {metres, problem: '', conflict: measurementError({...m, [key]: {metres}}, key, tolerance) || sizeWarning(raw, key, metres)};
+}
+
+/**
+ * Teto do que é plausível, em metros, por cota. Acima disso quase sempre faltou a unidade (414 em vez de 414 cm).
+ * Não adivinha: só avisa, e a pessoa decide ("Salvar mesmo assim" continua valendo).
+ */
+export const PLAUSIBLE_MAX: Record<string, number> = {ab: 60, bc: 60, cd: 60, da: 60, ac: 85, offset: 60, door: 10, height: 15, doorHeight: 15};
+
+export function sizeWarning(raw: string, key: string, metres: number): string {
+ const max = PLAUSIBLE_MAX[key];
+ if (max === undefined || metres <= max) return '';
+ const label = (steps.find(([k]) => k === key)?.[1] ?? 'esta cota').toLowerCase();
+ const shown = metres.toLocaleString('pt-BR', {maximumFractionDigits: 2});
+ const bare = /^[\d.,\s]+$/.test(raw.trim());
+ const asCm = Number.isInteger(metres) ? ' Se foi em centímetros, escreva ' + metres + ' cm.' : '';
+ return shown + ' m é muito para ' + label + '.' + (bare ? ' Número sem unidade vale metros.' : '') + asCm;
+}
+
+/** Por que um arquivo foi recusado, em palavras (o aviso genérico "versão incompatível" escondia a causa). */
+export function explainInvalid(raw: string): string {
+ let data: any;
+ try { data = JSON.parse(raw); } catch { return 'O arquivo não é um JSON válido.'; }
+ if (data?.version !== 1) return 'A versão do arquivo é ' + (data?.version ?? 'desconhecida') + ' e este app lê a versão 1.';
+ if (!Array.isArray(data.rooms) || !data.rooms.length) return 'O arquivo não tem ambientes.';
+ const big = data.rooms.find((room: any) => steps.some(([key]) => (room?.measurements?.[key]?.metres ?? 0) > (PLAUSIBLE_MAX[key] ?? 1000)));
+ const corridorBig = (data.corridors ?? []).some((c: any) => c?.width > 200 || c?.height > 30 || (c?.rooms ?? []).some((e: any) => Math.abs(e?.at) > 200));
+ if (corridorBig || big) return 'Há medidas grandes demais' + (big ? ' (em "' + big.name + '")' : ' no corredor') + ': parecem centímetros gravados como metros (414 em vez de 4,14). Corrija as unidades e importe de novo.';
+ return 'O arquivo tem dados fora do formato esperado (versão 1).';
 }
 
 /**

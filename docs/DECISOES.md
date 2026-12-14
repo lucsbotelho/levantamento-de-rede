@@ -268,6 +268,14 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Fora:** a planta não desenha os APs (a vista de cima não os mostra hoje) e não entra no relatório; ficam como evolução.
 - **Como:** `apInventoryCSV` e `standalonePlanSvg` em `src/inventory.js` (puras, 6 testes); `csvCell` extraída de `field.js` e reutilizada.
 
+## 29. Aviso de unidade esquecida (caso real de campo)
+
+- **Evidência nova:** um levantamento de três quartos foi digitado em **centímetros sem a unidade** (`414`, `340`, `190`). Como número sem unidade vale metro (item 7b), o app gravou 414 m, aceitou cada cota isoladamente e só recusou o arquivo na importação, com a mensagem enganosa "versão incompatível". As medidas estavam certas (diagonais conferem com Pitágoras em 1 cm); só a unidade estava errada.
+- **Decisão:** a regra do item 7b **não muda** (nunca se adivinha a unidade). Acrescenta-se um **aviso**, não uma conversão: acima de um teto plausível por cota (parede 60 m, diagonal 85 m, porta 10 m, pé-direito e altura da abertura 15 m) a revisão diz "414 m é muito para parede A → B. Número sem unidade vale metros. Se foi em centímetros, escreva 414 cm." e o botão "Salvar mesmo assim" continua valendo.
+- **Importação:** `explainInvalid` diz o motivo (JSON quebrado, versão, sem ambientes, medidas grandes demais) em vez de "versão incompatível".
+- **Como:** `sizeWarning`, `PLAUSIBLE_MAX` e `explainInvalid` em `src/project.ts`; 5 testes novos. Arquivos já gravados não são alterados: o aviso só atua na digitação.
+- **Fora:** campos do corredor e da posição de ambiente (largura, posição) ainda aceitam valores grandes dentro dos limites de importação; reavaliar se aparecer outro caso.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).

@@ -1,4 +1,4 @@
-import {steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCapacityPlan, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
+import {explainInvalid, steps, valid, validDistance, validAP, measurementError, geometry, previewMeasurement, measureInRange, openingWalls, openingError, coordinateInRange, parseDecimal, validCapacity, validCapacityPlan, validCorridors, upgradeProject, withoutRoom, reviewEntry, canSave, toleranceOf, MAX_TOLERANCE, parseProject, serializeProject, nextMeasurementStep} from "./project.ts";
 import {cross, containsPoint, cameraProjector} from "./geometry.js";
 import {radiusFor, apInRoom, heatLayer, linkBudget, waveRings,apCenter} from "./wifi.js";
 import {roomFrame, roomPreviewFrame, floorScene, roomXRange, snapPosition} from "./floor.js";
@@ -877,8 +877,10 @@ function askImportMode(names){
 byId('file').onchange=async()=>{
  const file=byId('file').files[0];byId('file').value='';
  if (!file) return;
+ let importedText='';
  try {
-  const incoming=parseProject(await file.text());
+  importedText=await file.text();
+  const incoming=parseProject(importedText);
   const conflicts=classifyIncoming(project.rooms,incoming.rooms).filter(i=>i.kind==='conflict').map(i=>incoming.rooms[i.index].name);
   let mode='ignore';
   if(conflicts.length){
@@ -914,7 +916,7 @@ byId('file').onchange=async()=>{
   syncBackup();persist();
   const message=(parts.length?parts.join(', ')+'.':'Nada novo: esses ambientes já estavam no projeto.')+(keptLayout?' Os corredores já existentes foram mantidos.':'');
   if(parts.length)offerUndo(before,message);else setStatus(message);
- } catch {setStatus('Arquivo inválido ou versão incompatível.');}
+ } catch {setStatus('Arquivo inválido: '+explainInvalid(importedText));}
 };
 byId('svg').onclick=()=>download('Rede-croqui.svg',croqui(current().measurements,null,null,true,current().openings),'image/svg+xml');
 function openArea(area) {
