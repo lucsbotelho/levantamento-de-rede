@@ -1,6 +1,8 @@
 {
   "name": "levantamento-de-rede",
   "private": true,
+  "license": "UNLICENSED",
+  "author": "lucsbotelho",
   "type": "module",
   "engines": {
     "node": ">=22.18.0"

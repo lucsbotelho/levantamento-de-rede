@@ -17,3 +17,13 @@ test('THIRD-PARTY-NOTICES.md registra a versão fixa do Three.js', () => {
   assert.match(pkg.devDependencies.three, /^\d+\.\d+\.\d+$/, 'versão exata');
   assert.ok(readFileSync('THIRD-PARTY-NOTICES.md', 'utf8').includes('three (Three.js) ' + pkg.devDependencies.three));
 });
+
+test('direitos reservados ao titular; o aviso de terceiros segue separado', () => {
+  const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
+  assert.equal(pkg.license, 'UNLICENSED');
+  const licenca = readFileSync('LICENSE', 'utf8');
+  assert.match(licenca, /Todos os direitos reservados/);
+  assert.match(licenca, /All rights reserved/);
+  assert.ok(!/Permission is hereby granted/.test(licenca), 'o LICENSE não pode conceder nada');
+  assert.ok(readFileSync('THIRD-PARTY-NOTICES.md', 'utf8').includes('Licença MIT'));
+});
