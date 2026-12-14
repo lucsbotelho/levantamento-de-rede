@@ -31,7 +31,7 @@ Entregues em PRs separados, cada um com testes e registro em [DECISOES.md](DECIS
 - **RF-21:** salvar em pasta escolhida (File System Access API não existe no Chrome Android).
 - **RF-14:** catálogo de fabricantes (exige ficha técnica para cada valor).
 - **RF-17:** um AP por ambiente no modelo; o app diz quantos faltam, não resolve com vários.
-- **RF-23:** a planta exportada não desenha APs e não entra no relatório.
+- **RF-23:** o SVG avulso da planta não desenha APs (o relatório e a vista 3D em HTML, sim).
 - **RNF-03 e RNF-06:** parciais (telas ainda em `app.js`; formato do JSON segue `version: 1`).
 - **Não iniciados (P2):** RF-09 (ambiente em L), RF-10 (foto), RF-25 (mãos ocupadas), RF-26 (observação por cota).
 

@@ -287,6 +287,12 @@ Cada entrada diz o que foi decidido, por quê e como foi validado. Uma decisão 
 - **Validação:** 264 testes unitários (21 novos em `tests/units.test.js`, `project.test.js`, `home.test.js`, `missing.test.js`); e2e completa 267 passam, as mesmas 10 falhas que já existiam neste ambiente, nenhuma nova; `e2e/unidade-diagonal-porta.spec.js` (centímetros, diagonal calculada, pular a porta, ambiente irregular).
 - **Fora:** mensagens de abertura extra ainda dizem "em metros" mesmo em centímetros (`openings.js`).
 
+## 31. Planta com Wi-Fi no relatório e vista 3D em HTML
+
+- **Relatório:** nova seção "Planta com os pontos Wi-Fi": planta de cima com ambientes, portas, APs e a cobertura teórica (três anéis relativos ao limiar), tabela "sinal no ponto mais distante do AP" e vista 3D isométrica estática, por corredor. Ambientes sem posição ou medidas completas ficam de fora, e o texto diz quais.
+- **Exportar vista 3D (HTML):** arquivo autônomo e offline (sem Three.js, sem rede): SVG com a mesma câmera ortográfica do app, girar por arrastar ou setas, aproximar, presets e camadas. Dados embutidos como JSON; `<` escapado para o texto do usuário nunca fechar o `<script>`.
+- **Lógica pura** em `src/floor-export.js`; botão no Pavimento. A cobertura continua sendo alcance em espaço livre, sem paredes: é estimativa, não medição.
+
 ## Como proteger uma funcionalidade validada
 
 1. Registrar aqui (o quê, por quê, como foi validada).
