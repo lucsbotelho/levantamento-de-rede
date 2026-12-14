@@ -7,6 +7,7 @@ import {croqui} from "./room-drawings.js";
 import {radiusFor} from "./wifi.js";
 import {stepStatus} from "./steps.js";
 import {capacityReport} from "./capacity-plan.js";
+import {floorScenes, planSvg, isoSvg, coverageRows} from "./floor-export.js";
 
 const ESCAPES = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 export const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ESCAPES[c]);
@@ -80,6 +81,22 @@ function corridorSection(project, labels) {
  return html + '</section>';
 }
 
+/** Planta de cima com APs e cobertura, e vista 3D isométrica, por corredor. Só o que tem posição e medidas completas. */
+function planSection(project, labels, ignoreRoomIndex) {
+ const scenes = floorScenes(project, {labels, ignoreRoomIndex});
+ if (!scenes.length) return '';
+ let html = '<section><h2>Planta com os pontos Wi-Fi</h2>';
+ scenes.forEach((scene, i) => {
+  const rows = coverageRows(scene);
+  html += '<div class="room"><h3>' + esc(scene.name) + '</h3><div class="sketch">' + planSvg(scene, {idPrefix: 'plan' + i}) + '</div>';
+  if (rows.length) html += table(['Ambiente', 'AP', 'Distância ao canto mais distante', 'Sinal nesse ponto'], rows, 'Cobertura de ' + scene.name);
+  html += '<h3>Vista 3D</h3><div class="sketch">' + isoSvg(scene, {idPrefix: 'iso' + i}) + '</div>';
+  if (scene.skipped.length) html += '<p class="note">Fora da planta por falta de posição ou medidas: ' + esc(scene.skipped.join(', ')) + '.</p>';
+  html += '</div>';
+ });
+ return html + '<p class="note">A cobertura é teórica, em espaço livre, sem paredes nem móveis. As cores são relativas ao limiar de cada AP. O arquivo "Exportar vista 3D" traz esta vista interativa.</p></section>';
+}
+
 function wifiSection(project, labels) {
  const aps = project.rooms.flatMap((room, i) => room.ap && validAP(room.ap) ? [{room: labels[i], ap: room.ap}] : []);
  let html = '<section><h2>Wi-Fi</h2>';
@@ -151,7 +168,7 @@ export function buildReport(project, {date = '', ignoreRoomIndex = -1, margin = 
   table(['Etapa', 'Estado', 'Detalhe'], status.map(s => [s.label, STATE[s.state] ?? s.state, s.detail ?? '']), 'Etapas do trabalho') +
   '<p class="note">"Registrada" significa que a cota foi anotada, não que foi conferida em campo.</p></section>';
  body += '<section><h2>Ambientes</h2>' + (kept.length ? kept.map(i => roomSection(project.rooms[i], labels[i], tolerance)).join('') : '<p>Nenhum ambiente medido.</p>') + '</section>';
- body += corridorSection(project, labels) + wifiSection(project, labels) + capacitySection(project, margin, labels, ignoreRoomIndex);
+ body += corridorSection(project, labels) + planSection(project, all, ignoreRoomIndex) + wifiSection(project, labels) + capacitySection(project, margin, labels, ignoreRoomIndex);
 
  return '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
   '<title>' + esc(title) + '</title><style>' + STYLE + '</style></head><body>' + body + '</body></html>';

@@ -23,7 +23,8 @@ import {stepStatus} from "./steps.js";
 import {createUndo} from "./undo.js";
 import {GENERIC_MODELS, CATALOG_MODELS, DEFAULT_MODEL, MODELS_KEY, parseModels, upsertModel, removeModel, modelOf} from "./ap-models.js";
 import {completedNames, backupName} from "./backup.js";
-import {buildReport, reportName} from "./report.js";
+import {buildReport, reportName, roomLabels} from "./report.js";
+import {scene3dHtml, sceneName} from "./floor-export.js";
 import {setupPwa} from "./pwa.js";
 import {signalLabel, ringLabel} from "./signal.js";
 import {mergeRooms, classifyIncoming} from "./import-merge.js";
@@ -882,6 +883,13 @@ byId('plan-export').onclick=()=>{
  if(!svg){setStatus('Monte o corredor com ao menos um ambiente posicionado para exportar a planta.');return;}
  download(planName(),standalonePlanSvg(svg.outerHTML),'image/svg+xml');
  setStatus('Planta baixada.');
+};
+byId('scene3d-export').onclick=()=>{
+ const now=new Date(),ignoreRoomIndex=project.rooms.indexOf(exampleRoom);
+ const html=scene3dHtml(project,{labels:roomLabels(project.rooms),ignoreRoomIndex,date:now.toLocaleDateString('pt-BR')});
+ if(!html){setStatus('Monte o corredor com ao menos um ambiente posicionado para exportar a vista 3D.');return;}
+ download(sceneName(now),html,'text/html');
+ setStatus('Vista 3D baixada. Abra o arquivo no navegador: dá para girar e aproximar.');
 };
 byId('inventory-export').onclick=()=>{
  const ignoreRoomIndex=project.rooms.indexOf(exampleRoom);
