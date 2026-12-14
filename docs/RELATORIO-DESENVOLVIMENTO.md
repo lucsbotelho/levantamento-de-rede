@@ -7,6 +7,8 @@ Relatório baseado nos pull requests e merges do repositório `lucsbotelho/levan
 - **Autor e responsável pelo produto:** `lucsbotelho`. É dele o problema (levantamento de rede em campo: medir ambientes, montar o pavimento, planejar Wi-Fi e capacidade), a direção do produto, as prioridades, os testes em campo e as decisões. Exemplos de decisões e achados dele registrados nos PRs: unidade em metros ou centímetros, diagonal automática, posição da porta opcional, direitos reservados, escolha do EAP615-Wall como equipamento padrão, e o caso real de campo em que as medidas em centímetros eram lidas como metros.
 - **Como foi implementado:** com o Claude Code (assistente de programação), sob a direção do autor, usando um agente de interface (`frontend-specialist`) para o trabalho visual. Cada PR foi aberto e mesclado por pedido explícito do autor. Isto **não** é trabalho de assistente administrativo: é desenvolvimento de software, com código, testes automatizados, publicação e documentação.
 
+- **Declaração do autor sobre origem e recursos:** o produto foi desenvolvido pelo autor com a conta pessoal dele no Claude. Nenhuma ferramenta, conta, licença, infraestrutura ou código foi fornecido por instituição. O repositório, a publicação (GitHub Pages) e a licença (todos os direitos reservados) são do próprio autor.
+
 ## 2. Números
 
 | Item | Valor |
