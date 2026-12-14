@@ -20,6 +20,9 @@ export const CATALOG_MODELS = [
  {name: 'TP-Link EAP615-Wall · 5 GHz', eirp: 24, frequency: 5.18, source: 'Ficha técnica EAP615-Wall: CE 7–24 dBm EIRP (5 GHz, U-NII-1); antenas 2× 4 dBi; até 1201 Mbps'},
 ];
 
+/** Equipamento em uso: vem pré-selecionado em todo AP novo (5 GHz). */
+export const DEFAULT_MODEL = CATALOG_MODELS[1];
+
 /** Tudo o que vem embutido (não editável nem removível pelo usuário). */
 export const BUILTIN_MODELS = [...GENERIC_MODELS, ...CATALOG_MODELS];
 
